@@ -1,15 +1,15 @@
 {
- "stand": "2026-11-28T08:16:14.256Z",
+ "stand": "2026-11-29T09:49:34.332Z",
  "listen": {
   "alle": [
    {
-    "id": "12b10764-0ccb-472b-895c-7118fdfc572f",
+    "id": "9e28992f-64ce-426a-a149-1e1b134e27b4",
     "sha256": "f4ba0a1f85d563670b917691b4e918079c88cb476bea735b543ddf0dd5eb156c",
     "groesse": 275,
     "mimeType": "message/rfc822",
     "dateiname": "Ihre Rechnung HK-2026-1187.eml",
     "quelle": "mail",
-    "eingegangenAm": "2026-11-28T08:13:56.514Z",
+    "eingegangenAm": "2026-11-29T09:47:13.822Z",
     "asn": 11,
     "art": null,
     "fristBis": null,
@@ -22,13 +22,13 @@
     "ausschnitt": null
    },
    {
-    "id": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
-    "sha256": "6f9b63a6ac69312f134538e53383d090a8a0e555abd868666538c4fd0d929a23",
+    "id": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
+    "sha256": "be5c899f2100929d582b05df9c6d813c13f17c89812f3499efd6f6e5c55c2038",
     "groesse": 1241,
     "mimeType": "application/pdf",
     "dateiname": "Kontoauszug-2016-05.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.478Z",
+    "eingegangenAm": "2026-11-29T09:47:13.793Z",
     "asn": 10,
     "art": "beleg",
     "fristBis": "2024-12-31",
@@ -36,7 +36,7 @@
     "tags": [],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
      "name": "Musterbank eG"
     },
     "vorschaubild": true,
@@ -44,13 +44,13 @@
     "ausschnitt": null
    },
    {
-    "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-    "sha256": "e6cc17a1e2c4c02dd603c05d27d92893b26eaaa8bdba9fbbab150bad7e66e14a",
+    "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+    "sha256": "90f04a0170a9c01dc62132fc812c61f35a2cad76903b3ff9be28c7e77968a9ec",
     "groesse": 1479,
     "mimeType": "application/pdf",
     "dateiname": "Scan-Bewirtung.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.443Z",
+    "eingegangenAm": "2026-11-29T09:47:13.745Z",
     "asn": 9,
     "art": null,
     "fristBis": null,
@@ -63,13 +63,13 @@
     "ausschnitt": null
    },
    {
-    "id": "182740b6-6bc5-4615-a949-ca6ec502e3ce",
-    "sha256": "4a99326ff849cfaf25f27aa99f9be57b35fd8266af0e42f5325730b79e65e64a",
+    "id": "7f6fc50d-e234-4da7-a723-2dcbc7d349d7",
+    "sha256": "16452e0b99b7205cfd10a2af07fc89c136c3b94e6aaf2dba96fb56f995e08954",
     "groesse": 1367,
     "mimeType": "application/pdf",
     "dateiname": "Scan-Tankquittung.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.433Z",
+    "eingegangenAm": "2026-11-29T09:47:13.734Z",
     "asn": 8,
     "art": null,
     "fristBis": null,
@@ -82,26 +82,26 @@
     "ausschnitt": null
    },
    {
-    "id": "214253f5-d954-4686-be18-064136e2b637",
+    "id": "c28f271b-af3e-461c-85d3-66660c8f4dcb",
     "sha256": "c2e63e246a811a8dd44c238bb31560310b78a0f66600fc989e34a9e733d1a175",
     "groesse": 1474,
     "mimeType": "application/xml",
     "dateiname": "xrechnung-2026-77.xml",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.414Z",
+    "eingegangenAm": "2026-11-29T09:47:13.716Z",
     "asn": 7,
     "art": null,
     "fristBis": null,
     "titel": null,
     "tags": [
      {
-      "id": "2945953e-24c8-4c89-bd0e-02029e10a171",
+      "id": "6203bf10-296d-41bb-ba5b-85300940ab5f",
       "name": "Material",
       "farbe": "orange"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung"
     },
     "korrespondent": null,
@@ -110,13 +110,13 @@
     "ausschnitt": null
    },
    {
-    "id": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
-    "sha256": "437ed5d94412f03624aa0186bb37c763e0e7121147c15d9ebf35924f43da9dfc",
+    "id": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
+    "sha256": "6ac4c4b34abebd655c8155007154e7a16658245ce506806dd7a38c3747ced397",
     "groesse": 1521,
     "mimeType": "application/pdf",
     "dateiname": "Kontoauszug-2026-10.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.397Z",
+    "eingegangenAm": "2026-11-29T09:47:13.700Z",
     "asn": 6,
     "art": "beleg",
     "fristBis": "2034-12-31",
@@ -124,7 +124,7 @@
     "tags": [],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
      "name": "Musterbank eG"
     },
     "vorschaubild": true,
@@ -132,24 +132,24 @@
     "ausschnitt": null
    },
    {
-    "id": "274fc2e3-122d-48b2-ad1d-d0792e9e80f7",
-    "sha256": "c4cf2df05bac150a2bab24b7f8e6a47a12ff9cd2ca95fd8d8493e52a9e6be4e2",
+    "id": "118d7bd3-e87e-4fab-88c8-c38c721c860c",
+    "sha256": "cb81febf08e93db2d20a36e4878ecd0a9801742e330cb45d154819ddd744646a",
     "groesse": 1324,
     "mimeType": "application/pdf",
     "dateiname": "Police-Betriebshaftpflicht.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.370Z",
+    "eingegangenAm": "2026-11-29T09:47:13.671Z",
     "asn": 5,
     "art": "freiwillig",
     "fristBis": "2032-12-31",
     "titel": "Betriebshaftpflicht",
     "tags": [],
     "dokumenttyp": {
-     "id": "c1134fe4-b8cc-4152-b464-e2cbfdd0081d",
+     "id": "22d3a693-e28c-4ee7-9084-716d306ecb09",
      "name": "Vertrag"
     },
     "korrespondent": {
-     "id": "f05ce638-7162-429c-a058-d650eb663488",
+     "id": "7bad9e96-9f20-4dfd-a778-f29ae6213c26",
      "name": "Nordlicht Versicherung AG"
     },
     "vorschaubild": true,
@@ -157,27 +157,27 @@
     "ausschnitt": null
    },
    {
-    "id": "b375c350-7294-420f-bda4-69b9b3582611",
-    "sha256": "c75e7319b1b130455050890c317065d1b3c9903368127ba61b9244807c8cc5e3",
-    "groesse": 1545,
+    "id": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
+    "sha256": "7b7af99166bae20a3cbcecae3176fbb804749164a4d65704aff7adf9b62020b0",
+    "groesse": 1544,
     "mimeType": "application/pdf",
     "dateiname": "Angebot-Hobelbank.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.343Z",
+    "eingegangenAm": "2026-11-29T09:47:13.638Z",
     "asn": 4,
     "art": "geschaeftsbrief",
     "fristBis": "2032-12-31",
     "titel": "Angebot Hobelbank",
     "tags": [
      {
-      "id": "9fc4011d-14ef-4da7-b6c3-13cfbac49f78",
+      "id": "70abf336-de66-4c56-bd3f-7b42e0c20460",
       "name": "Büro",
       "farbe": "violett"
      }
     ],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "01cb5d0c-8ede-47ea-b0f6-24ef58e0b2ab",
+     "id": "f73f36ee-326c-401d-8331-3bcc6e90c491",
      "name": "Maschinenbau Petersen KG"
     },
     "vorschaubild": true,
@@ -185,35 +185,35 @@
     "ausschnitt": null
    },
    {
-    "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-    "sha256": "7423fcca173cb0950cb14b8bff05ed68bc3b9bebed09c9c5ae1759128f296de9",
+    "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+    "sha256": "51693df5c53727eb4efd9fb984ac454fa85a51b622baf67a88bfac0ff4f434c7",
     "groesse": 1394,
     "mimeType": "application/pdf",
     "dateiname": "Mietvertrag-Werkstatt.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.305Z",
+    "eingegangenAm": "2026-11-29T09:47:13.341Z",
     "asn": 3,
     "art": "freiwillig",
     "fristBis": "2034-02-28",
     "titel": "Mietvertrag Werkstatt",
     "tags": [
      {
-      "id": "9fc4011d-14ef-4da7-b6c3-13cfbac49f78",
+      "id": "70abf336-de66-4c56-bd3f-7b42e0c20460",
       "name": "Büro",
       "farbe": "violett"
      },
      {
-      "id": "99d2e505-83c4-40d7-a025-08d59b50da0a",
+      "id": "42025f48-6233-42d1-931d-13542bfff808",
       "name": "Fixkosten",
       "farbe": "gruen"
      }
     ],
     "dokumenttyp": {
-     "id": "c1134fe4-b8cc-4152-b464-e2cbfdd0081d",
+     "id": "22d3a693-e28c-4ee7-9084-716d306ecb09",
      "name": "Vertrag"
     },
     "korrespondent": {
-     "id": "54c255b8-8c1f-429b-90f1-62420b740b69",
+     "id": "89338d9a-6cc5-4795-b4cc-ba6880671b7f",
      "name": "Hausverwaltung Lindenhof"
     },
     "vorschaubild": true,
@@ -221,35 +221,35 @@
     "ausschnitt": null
    },
    {
-    "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
-    "sha256": "e28ac695c1588ec56faceac7b38f827f4b0af991cd7125dc460eaf0d267b0993",
+    "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
+    "sha256": "2804d6d26ddbb8f2a1a70b85ac4855f9706200c526cc079ef2533ef82a48fc5c",
     "groesse": 2534,
     "mimeType": "application/pdf",
     "dateiname": "HK-2026-1187.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.289Z",
+    "eingegangenAm": "2026-11-29T09:47:13.316Z",
     "asn": 2,
     "art": "beleg",
     "fristBis": "2034-12-31",
     "titel": "Rechnung HK-2026-1187",
     "tags": [
      {
-      "id": "2945953e-24c8-4c89-bd0e-02029e10a171",
+      "id": "6203bf10-296d-41bb-ba5b-85300940ab5f",
       "name": "Material",
       "farbe": "orange"
      },
      {
-      "id": "3a86de65-dccc-45df-8ca1-82ff6736d2c4",
+      "id": "825b1815-4137-42d1-938a-4b8db560e4cf",
       "name": "Steuer 2026",
       "farbe": "blau"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung"
     },
     "korrespondent": {
-     "id": "9f0f8ff4-19d2-46e4-a604-ab7443af7801",
+     "id": "bbb7ad16-513b-451c-9a74-547343f1ca56",
      "name": "Holzhandel Kranich GmbH"
     },
     "vorschaubild": true,
@@ -257,35 +257,35 @@
     "ausschnitt": null
    },
    {
-    "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-    "sha256": "6d8c2282e2454d45131483fcea0c1ee10269b3430455b2c5798f294fe8fa3889",
+    "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+    "sha256": "fcd587ce3ee95b3d2bfdb5e5e189108ec415bd41867cd546fc1bf270df7027a5",
     "groesse": 1504,
     "mimeType": "application/pdf",
     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.210Z",
+    "eingegangenAm": "2026-11-29T09:47:13.255Z",
     "asn": 1,
     "art": "beleg",
     "fristBis": "2034-12-31",
     "titel": "Strom Oktober",
     "tags": [
      {
-      "id": "99d2e505-83c4-40d7-a025-08d59b50da0a",
+      "id": "42025f48-6233-42d1-931d-13542bfff808",
       "name": "Fixkosten",
       "farbe": "gruen"
      },
      {
-      "id": "3a86de65-dccc-45df-8ca1-82ff6736d2c4",
+      "id": "825b1815-4137-42d1-938a-4b8db560e4cf",
       "name": "Steuer 2026",
       "farbe": "blau"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung"
     },
     "korrespondent": {
-     "id": "483853cf-1bd4-4050-867c-59b2a65e9015",
+     "id": "6bbb06a4-7a57-456e-b4e2-023d84d9488a",
      "name": "Stadtwerke Musterstadt"
     },
     "vorschaubild": true,
@@ -295,13 +295,13 @@
   ],
   "offen": [
    {
-    "id": "12b10764-0ccb-472b-895c-7118fdfc572f",
+    "id": "9e28992f-64ce-426a-a149-1e1b134e27b4",
     "sha256": "f4ba0a1f85d563670b917691b4e918079c88cb476bea735b543ddf0dd5eb156c",
     "groesse": 275,
     "mimeType": "message/rfc822",
     "dateiname": "Ihre Rechnung HK-2026-1187.eml",
     "quelle": "mail",
-    "eingegangenAm": "2026-11-28T08:13:56.514Z",
+    "eingegangenAm": "2026-11-29T09:47:13.822Z",
     "asn": 11,
     "art": null,
     "fristBis": null,
@@ -314,13 +314,13 @@
     "ausschnitt": null
    },
    {
-    "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-    "sha256": "e6cc17a1e2c4c02dd603c05d27d92893b26eaaa8bdba9fbbab150bad7e66e14a",
+    "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+    "sha256": "90f04a0170a9c01dc62132fc812c61f35a2cad76903b3ff9be28c7e77968a9ec",
     "groesse": 1479,
     "mimeType": "application/pdf",
     "dateiname": "Scan-Bewirtung.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.443Z",
+    "eingegangenAm": "2026-11-29T09:47:13.745Z",
     "asn": 9,
     "art": null,
     "fristBis": null,
@@ -333,13 +333,13 @@
     "ausschnitt": null
    },
    {
-    "id": "182740b6-6bc5-4615-a949-ca6ec502e3ce",
-    "sha256": "4a99326ff849cfaf25f27aa99f9be57b35fd8266af0e42f5325730b79e65e64a",
+    "id": "7f6fc50d-e234-4da7-a723-2dcbc7d349d7",
+    "sha256": "16452e0b99b7205cfd10a2af07fc89c136c3b94e6aaf2dba96fb56f995e08954",
     "groesse": 1367,
     "mimeType": "application/pdf",
     "dateiname": "Scan-Tankquittung.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.433Z",
+    "eingegangenAm": "2026-11-29T09:47:13.734Z",
     "asn": 8,
     "art": null,
     "fristBis": null,
@@ -352,26 +352,26 @@
     "ausschnitt": null
    },
    {
-    "id": "214253f5-d954-4686-be18-064136e2b637",
+    "id": "c28f271b-af3e-461c-85d3-66660c8f4dcb",
     "sha256": "c2e63e246a811a8dd44c238bb31560310b78a0f66600fc989e34a9e733d1a175",
     "groesse": 1474,
     "mimeType": "application/xml",
     "dateiname": "xrechnung-2026-77.xml",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.414Z",
+    "eingegangenAm": "2026-11-29T09:47:13.716Z",
     "asn": 7,
     "art": null,
     "fristBis": null,
     "titel": null,
     "tags": [
      {
-      "id": "2945953e-24c8-4c89-bd0e-02029e10a171",
+      "id": "6203bf10-296d-41bb-ba5b-85300940ab5f",
       "name": "Material",
       "farbe": "orange"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung"
     },
     "korrespondent": null,
@@ -382,13 +382,13 @@
   ],
   "pflicht": [
    {
-    "id": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
-    "sha256": "6f9b63a6ac69312f134538e53383d090a8a0e555abd868666538c4fd0d929a23",
+    "id": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
+    "sha256": "be5c899f2100929d582b05df9c6d813c13f17c89812f3499efd6f6e5c55c2038",
     "groesse": 1241,
     "mimeType": "application/pdf",
     "dateiname": "Kontoauszug-2016-05.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.478Z",
+    "eingegangenAm": "2026-11-29T09:47:13.793Z",
     "asn": 10,
     "art": "beleg",
     "fristBis": "2024-12-31",
@@ -396,7 +396,7 @@
     "tags": [],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
      "name": "Musterbank eG"
     },
     "vorschaubild": true,
@@ -404,13 +404,13 @@
     "ausschnitt": null
    },
    {
-    "id": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
-    "sha256": "437ed5d94412f03624aa0186bb37c763e0e7121147c15d9ebf35924f43da9dfc",
+    "id": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
+    "sha256": "6ac4c4b34abebd655c8155007154e7a16658245ce506806dd7a38c3747ced397",
     "groesse": 1521,
     "mimeType": "application/pdf",
     "dateiname": "Kontoauszug-2026-10.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.397Z",
+    "eingegangenAm": "2026-11-29T09:47:13.700Z",
     "asn": 6,
     "art": "beleg",
     "fristBis": "2034-12-31",
@@ -418,7 +418,7 @@
     "tags": [],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
      "name": "Musterbank eG"
     },
     "vorschaubild": true,
@@ -426,27 +426,27 @@
     "ausschnitt": null
    },
    {
-    "id": "b375c350-7294-420f-bda4-69b9b3582611",
-    "sha256": "c75e7319b1b130455050890c317065d1b3c9903368127ba61b9244807c8cc5e3",
-    "groesse": 1545,
+    "id": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
+    "sha256": "7b7af99166bae20a3cbcecae3176fbb804749164a4d65704aff7adf9b62020b0",
+    "groesse": 1544,
     "mimeType": "application/pdf",
     "dateiname": "Angebot-Hobelbank.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.343Z",
+    "eingegangenAm": "2026-11-29T09:47:13.638Z",
     "asn": 4,
     "art": "geschaeftsbrief",
     "fristBis": "2032-12-31",
     "titel": "Angebot Hobelbank",
     "tags": [
      {
-      "id": "9fc4011d-14ef-4da7-b6c3-13cfbac49f78",
+      "id": "70abf336-de66-4c56-bd3f-7b42e0c20460",
       "name": "Büro",
       "farbe": "violett"
      }
     ],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "01cb5d0c-8ede-47ea-b0f6-24ef58e0b2ab",
+     "id": "f73f36ee-326c-401d-8331-3bcc6e90c491",
      "name": "Maschinenbau Petersen KG"
     },
     "vorschaubild": true,
@@ -454,35 +454,35 @@
     "ausschnitt": null
    },
    {
-    "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
-    "sha256": "e28ac695c1588ec56faceac7b38f827f4b0af991cd7125dc460eaf0d267b0993",
+    "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
+    "sha256": "2804d6d26ddbb8f2a1a70b85ac4855f9706200c526cc079ef2533ef82a48fc5c",
     "groesse": 2534,
     "mimeType": "application/pdf",
     "dateiname": "HK-2026-1187.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.289Z",
+    "eingegangenAm": "2026-11-29T09:47:13.316Z",
     "asn": 2,
     "art": "beleg",
     "fristBis": "2034-12-31",
     "titel": "Rechnung HK-2026-1187",
     "tags": [
      {
-      "id": "2945953e-24c8-4c89-bd0e-02029e10a171",
+      "id": "6203bf10-296d-41bb-ba5b-85300940ab5f",
       "name": "Material",
       "farbe": "orange"
      },
      {
-      "id": "3a86de65-dccc-45df-8ca1-82ff6736d2c4",
+      "id": "825b1815-4137-42d1-938a-4b8db560e4cf",
       "name": "Steuer 2026",
       "farbe": "blau"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung"
     },
     "korrespondent": {
-     "id": "9f0f8ff4-19d2-46e4-a604-ab7443af7801",
+     "id": "bbb7ad16-513b-451c-9a74-547343f1ca56",
      "name": "Holzhandel Kranich GmbH"
     },
     "vorschaubild": true,
@@ -490,35 +490,35 @@
     "ausschnitt": null
    },
    {
-    "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-    "sha256": "6d8c2282e2454d45131483fcea0c1ee10269b3430455b2c5798f294fe8fa3889",
+    "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+    "sha256": "fcd587ce3ee95b3d2bfdb5e5e189108ec415bd41867cd546fc1bf270df7027a5",
     "groesse": 1504,
     "mimeType": "application/pdf",
     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.210Z",
+    "eingegangenAm": "2026-11-29T09:47:13.255Z",
     "asn": 1,
     "art": "beleg",
     "fristBis": "2034-12-31",
     "titel": "Strom Oktober",
     "tags": [
      {
-      "id": "99d2e505-83c4-40d7-a025-08d59b50da0a",
+      "id": "42025f48-6233-42d1-931d-13542bfff808",
       "name": "Fixkosten",
       "farbe": "gruen"
      },
      {
-      "id": "3a86de65-dccc-45df-8ca1-82ff6736d2c4",
+      "id": "825b1815-4137-42d1-938a-4b8db560e4cf",
       "name": "Steuer 2026",
       "farbe": "blau"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung"
     },
     "korrespondent": {
-     "id": "483853cf-1bd4-4050-867c-59b2a65e9015",
+     "id": "6bbb06a4-7a57-456e-b4e2-023d84d9488a",
      "name": "Stadtwerke Musterstadt"
     },
     "vorschaubild": true,
@@ -528,24 +528,24 @@
   ],
   "freiwillig": [
    {
-    "id": "274fc2e3-122d-48b2-ad1d-d0792e9e80f7",
-    "sha256": "c4cf2df05bac150a2bab24b7f8e6a47a12ff9cd2ca95fd8d8493e52a9e6be4e2",
+    "id": "118d7bd3-e87e-4fab-88c8-c38c721c860c",
+    "sha256": "cb81febf08e93db2d20a36e4878ecd0a9801742e330cb45d154819ddd744646a",
     "groesse": 1324,
     "mimeType": "application/pdf",
     "dateiname": "Police-Betriebshaftpflicht.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.370Z",
+    "eingegangenAm": "2026-11-29T09:47:13.671Z",
     "asn": 5,
     "art": "freiwillig",
     "fristBis": "2032-12-31",
     "titel": "Betriebshaftpflicht",
     "tags": [],
     "dokumenttyp": {
-     "id": "c1134fe4-b8cc-4152-b464-e2cbfdd0081d",
+     "id": "22d3a693-e28c-4ee7-9084-716d306ecb09",
      "name": "Vertrag"
     },
     "korrespondent": {
-     "id": "f05ce638-7162-429c-a058-d650eb663488",
+     "id": "7bad9e96-9f20-4dfd-a778-f29ae6213c26",
      "name": "Nordlicht Versicherung AG"
     },
     "vorschaubild": true,
@@ -553,35 +553,35 @@
     "ausschnitt": null
    },
    {
-    "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-    "sha256": "7423fcca173cb0950cb14b8bff05ed68bc3b9bebed09c9c5ae1759128f296de9",
+    "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+    "sha256": "51693df5c53727eb4efd9fb984ac454fa85a51b622baf67a88bfac0ff4f434c7",
     "groesse": 1394,
     "mimeType": "application/pdf",
     "dateiname": "Mietvertrag-Werkstatt.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.305Z",
+    "eingegangenAm": "2026-11-29T09:47:13.341Z",
     "asn": 3,
     "art": "freiwillig",
     "fristBis": "2034-02-28",
     "titel": "Mietvertrag Werkstatt",
     "tags": [
      {
-      "id": "9fc4011d-14ef-4da7-b6c3-13cfbac49f78",
+      "id": "70abf336-de66-4c56-bd3f-7b42e0c20460",
       "name": "Büro",
       "farbe": "violett"
      },
      {
-      "id": "99d2e505-83c4-40d7-a025-08d59b50da0a",
+      "id": "42025f48-6233-42d1-931d-13542bfff808",
       "name": "Fixkosten",
       "farbe": "gruen"
      }
     ],
     "dokumenttyp": {
-     "id": "c1134fe4-b8cc-4152-b464-e2cbfdd0081d",
+     "id": "22d3a693-e28c-4ee7-9084-716d306ecb09",
      "name": "Vertrag"
     },
     "korrespondent": {
-     "id": "54c255b8-8c1f-429b-90f1-62420b740b69",
+     "id": "89338d9a-6cc5-4795-b4cc-ba6880671b7f",
      "name": "Hausverwaltung Lindenhof"
     },
     "vorschaubild": true,
@@ -592,13 +592,13 @@
   "frei": [],
   "loeschbar": [
    {
-    "id": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
-    "sha256": "6f9b63a6ac69312f134538e53383d090a8a0e555abd868666538c4fd0d929a23",
+    "id": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
+    "sha256": "be5c899f2100929d582b05df9c6d813c13f17c89812f3499efd6f6e5c55c2038",
     "groesse": 1241,
     "mimeType": "application/pdf",
     "dateiname": "Kontoauszug-2016-05.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.478Z",
+    "eingegangenAm": "2026-11-29T09:47:13.793Z",
     "asn": 10,
     "art": "beleg",
     "fristBis": "2024-12-31",
@@ -606,7 +606,7 @@
     "tags": [],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
      "name": "Musterbank eG"
     },
     "vorschaubild": true,
@@ -622,7 +622,7 @@
    "status": 200,
    "json": [
     {
-     "id": "8a71875e-b6c9-41fe-8e35-9e65ae3f8c35",
+     "id": "e73e8b15-f477-4790-b809-fdc903b9c70a",
      "name": "Steuer 2026",
      "parameter": {
       "suche": "Rechnung"
@@ -1348,26 +1348,26 @@
     }
    }
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00": {
    "status": 200,
    "json": {
-    "id": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
-    "sha256": "437ed5d94412f03624aa0186bb37c763e0e7121147c15d9ebf35924f43da9dfc",
+    "id": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
+    "sha256": "6ac4c4b34abebd655c8155007154e7a16658245ce506806dd7a38c3747ced397",
     "groesse": 1521,
     "mimeType": "application/pdf",
     "dateiname": "Kontoauszug-2026-10.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.397Z",
+    "eingegangenAm": "2026-11-29T09:47:13.700Z",
     "asn": 6,
     "einordnung": {
-     "id": "1f78507b-c27f-4950-a936-9db115b875fd",
-     "dokumentId": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
+     "id": "d4cf4e86-4b4c-4470-82ad-ad808c1597da",
+     "dokumentId": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
      "art": "beleg",
      "entstanden": "2026-10-31",
      "fristBis": "2034-12-31",
      "titel": "Kontoauszug Oktober",
      "korrespondent": "Musterbank eG",
-     "erstelltAm": "2026-11-28T08:13:56.405Z"
+     "erstelltAm": "2026-11-29T09:47:13.708Z"
     },
     "vormalsAnders": true,
     "loeschung": null,
@@ -1376,24 +1376,24 @@
     "tags": [],
     "dokumenttyp": null,
     "korrespondent": {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
      "name": "Musterbank eG"
     },
     "felder": []
    }
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/ableitungen": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/ableitungen": {
    "status": 200,
    "json": {
     "aus": [],
     "daraus": []
    }
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/aehnliche": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/aehnliche": {
    "status": 200,
    "json": [
     {
-     "id": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
+     "id": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
      "asn": 10,
      "dateiname": "Kontoauszug-2016-05.pdf",
      "titel": "Kontoauszug Mai 2016",
@@ -1401,7 +1401,7 @@
      "vorschaubild": true
     },
     {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
      "asn": 1,
      "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
      "titel": "Strom Oktober",
@@ -1409,7 +1409,7 @@
      "vorschaubild": true
     },
     {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
      "asn": 3,
      "dateiname": "Mietvertrag-Werkstatt.pdf",
      "titel": "Mietvertrag Werkstatt",
@@ -1417,7 +1417,7 @@
      "vorschaubild": true
     },
     {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
      "asn": 9,
      "dateiname": "Scan-Bewirtung.pdf",
      "titel": null,
@@ -1426,17 +1426,17 @@
     }
    ]
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/datei": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/datei": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "fb1ebf213b6f2785.pdf"
+   "datei": "c5d9d51484521cd8.pdf"
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/datei?ansicht=1": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/datei?ansicht=1": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "fb2242bc8a4e09b7.pdf"
+   "datei": "c13e3e87b05fbca2.pdf"
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/inhalt": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/inhalt": {
    "status": 200,
    "json": {
     "erechnung": null,
@@ -1446,38 +1446,38 @@
     "pruefung": null
    }
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/links": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/links": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/mail": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/mail": {
    "status": 404,
    "json": {
     "fehler": "Keine Mail"
    }
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/notizen": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/notizen": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/seiten": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/seiten": {
    "status": 200,
    "json": {
     "anzahl": 1
    }
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/seiten/1": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/seiten/1": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "814c7e1c7fa6f272.jpg"
+   "datei": "756c41fcebbf5a5a.jpg"
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/verlauf": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/verlauf": {
    "status": 200,
    "json": {
     "ereignisse": [
      {
       "seq": 68,
-      "at": "2026-11-28T08:13:56.397Z",
+      "at": "2026-11-29T09:47:13.700Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokumente",
@@ -1485,7 +1485,7 @@
      },
      {
       "seq": 69,
-      "at": "2026-11-28T08:13:56.397Z",
+      "at": "2026-11-29T09:47:13.700Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
@@ -1493,7 +1493,7 @@
      },
      {
       "seq": 73,
-      "at": "2026-11-28T08:13:56.405Z",
+      "at": "2026-11-29T09:47:13.708Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "einordnungen",
@@ -1501,7 +1501,7 @@
      },
      {
       "seq": 74,
-      "at": "2026-11-28T08:13:56.405Z",
+      "at": "2026-11-29T09:47:13.708Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
@@ -1509,35 +1509,756 @@
      },
      {
       "seq": 75,
-      "at": "2026-11-28T08:13:56.405Z",
+      "at": "2026-11-29T09:47:13.708Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_korrespondenten",
       "detail": "Musterbank eG"
      }
     ],
-    "siegel": "f134ae4da7978e127c1a4622f48561796842e457f710af0f26ca3542fdd6c781"
+    "siegel": "1770c59e9323e1da45f03bd541ed87aba7a3ba99eb3d578881fd06053cd3157f"
    }
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/vorschaubild": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/vorschaubild": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "4c0e53e253a52723.jpg"
+   "datei": "e1f69501552686ff.jpg"
   },
-  "/api/dokumente/09ebe648-61e9-405b-b114-4b1d7ea040eb/weitergaben": {
+  "/api/dokumente/01101e75-b5a0-4dd2-8234-8b7a1afc8c00/weitergaben": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f": {
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c": {
    "status": 200,
    "json": {
-    "id": "12b10764-0ccb-472b-895c-7118fdfc572f",
+    "id": "118d7bd3-e87e-4fab-88c8-c38c721c860c",
+    "sha256": "cb81febf08e93db2d20a36e4878ecd0a9801742e330cb45d154819ddd744646a",
+    "groesse": 1324,
+    "mimeType": "application/pdf",
+    "dateiname": "Police-Betriebshaftpflicht.pdf",
+    "quelle": "upload",
+    "eingegangenAm": "2026-11-29T09:47:13.671Z",
+    "asn": 5,
+    "einordnung": {
+     "id": "d408439a-7ff9-4934-a5cf-e2ca2e6cbd74",
+     "dokumentId": "118d7bd3-e87e-4fab-88c8-c38c721c860c",
+     "art": "freiwillig",
+     "entstanden": "2026-01-02",
+     "fristBis": "2032-12-31",
+     "titel": "Betriebshaftpflicht",
+     "korrespondent": "Nordlicht Versicherung AG",
+     "erstelltAm": "2026-11-29T09:47:13.680Z"
+    },
+    "vormalsAnders": true,
+    "loeschung": null,
+    "ansicht": false,
+    "archivfassung": false,
+    "tags": [],
+    "dokumenttyp": {
+     "id": "22d3a693-e28c-4ee7-9084-716d306ecb09",
+     "name": "Vertrag",
+     "vorgabeArt": null
+    },
+    "korrespondent": {
+     "id": "7bad9e96-9f20-4dfd-a778-f29ae6213c26",
+     "name": "Nordlicht Versicherung AG"
+    },
+    "felder": []
+   }
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/ableitungen": {
+   "status": 200,
+   "json": {
+    "aus": [],
+    "daraus": []
+   }
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/aehnliche": {
+   "status": 200,
+   "json": [
+    {
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+     "asn": 3,
+     "dateiname": "Mietvertrag-Werkstatt.pdf",
+     "titel": "Mietvertrag Werkstatt",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+     "asn": 9,
+     "dateiname": "Scan-Bewirtung.pdf",
+     "titel": null,
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+     "asn": 1,
+     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
+     "titel": "Strom Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
+     "asn": 2,
+     "dateiname": "HK-2026-1187.pdf",
+     "titel": "Rechnung HK-2026-1187",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
+     "asn": 10,
+     "dateiname": "Kontoauszug-2016-05.pdf",
+     "titel": "Kontoauszug Mai 2016",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    }
+   ]
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/datei": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "847217ee78f3085a.pdf"
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/datei?ansicht=1": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "cabb33d328d37332.pdf"
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/inhalt": {
+   "status": 200,
+   "json": {
+    "erechnung": null,
+    "fehler": null,
+    "ocr": false,
+    "textLaenge": 307,
+    "pruefung": null
+   }
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/links": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/mail": {
+   "status": 404,
+   "json": {
+    "fehler": "Keine Mail"
+   }
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/notizen": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/seiten": {
+   "status": 200,
+   "json": {
+    "anzahl": 1
+   }
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/seiten/1": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "822680c5ef1af760.jpg"
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/verlauf": {
+   "status": 200,
+   "json": {
+    "ereignisse": [
+     {
+      "seq": 59,
+      "at": "2026-11-29T09:47:13.671Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokumente",
+      "detail": null
+     },
+     {
+      "seq": 60,
+      "at": "2026-11-29T09:47:13.671Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     },
+     {
+      "seq": 64,
+      "at": "2026-11-29T09:47:13.680Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "einordnungen",
+      "detail": "Nordlicht Versicherung AG"
+     },
+     {
+      "seq": 65,
+      "at": "2026-11-29T09:47:13.680Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     },
+     {
+      "seq": 66,
+      "at": "2026-11-29T09:47:13.680Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_korrespondenten",
+      "detail": "Nordlicht Versicherung AG"
+     },
+     {
+      "seq": 67,
+      "at": "2026-11-29T09:47:13.689Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_dokumenttypen",
+      "detail": "Vertrag"
+     }
+    ],
+    "siegel": "f827f87a18546b108e8bea11371f03fef67d6e11cf8b61a67d2a8ac75a882f91"
+   }
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/vorschaubild": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "d96b3858f7fc70c5.jpg"
+  },
+  "/api/dokumente/118d7bd3-e87e-4fab-88c8-c38c721c860c/weitergaben": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1": {
+   "status": 200,
+   "json": {
+    "id": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
+    "sha256": "be5c899f2100929d582b05df9c6d813c13f17c89812f3499efd6f6e5c55c2038",
+    "groesse": 1241,
+    "mimeType": "application/pdf",
+    "dateiname": "Kontoauszug-2016-05.pdf",
+    "quelle": "upload",
+    "eingegangenAm": "2026-11-29T09:47:13.793Z",
+    "asn": 10,
+    "einordnung": {
+     "id": "d1a16a8f-cbbb-41fe-b15c-647d83d14edb",
+     "dokumentId": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
+     "art": "beleg",
+     "entstanden": "2016-05-31",
+     "fristBis": "2024-12-31",
+     "titel": "Kontoauszug Mai 2016",
+     "korrespondent": "Musterbank eG",
+     "erstelltAm": "2026-11-29T09:47:13.803Z"
+    },
+    "vormalsAnders": true,
+    "loeschung": {
+     "id": "8eaf1530-bf8f-4b9f-864e-c6c3bef2264c",
+     "dokumentId": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
+     "beantragtVon": "nutzer:anna@example.org",
+     "beantragtAm": "2026-11-29T09:47:13.811Z",
+     "bestaetigtVon": null,
+     "bestaetigtAm": null
+    },
+    "ansicht": false,
+    "archivfassung": false,
+    "tags": [],
+    "dokumenttyp": null,
+    "korrespondent": {
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
+     "name": "Musterbank eG"
+    },
+    "felder": []
+   }
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/ableitungen": {
+   "status": 200,
+   "json": {
+    "aus": [],
+    "daraus": []
+   }
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/aehnliche": {
+   "status": 200,
+   "json": [
+    {
+     "id": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
+     "asn": 6,
+     "dateiname": "Kontoauszug-2026-10.pdf",
+     "titel": "Kontoauszug Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+     "asn": 3,
+     "dateiname": "Mietvertrag-Werkstatt.pdf",
+     "titel": "Mietvertrag Werkstatt",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+     "asn": 9,
+     "dateiname": "Scan-Bewirtung.pdf",
+     "titel": null,
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+     "asn": 1,
+     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
+     "titel": "Strom Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
+     "asn": 2,
+     "dateiname": "HK-2026-1187.pdf",
+     "titel": "Rechnung HK-2026-1187",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    }
+   ]
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/datei": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "858a52df11f1c535.pdf"
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/datei?ansicht=1": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "d5697a1742b34aa7.pdf"
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/inhalt": {
+   "status": 200,
+   "json": {
+    "erechnung": null,
+    "fehler": null,
+    "ocr": false,
+    "textLaenge": 222,
+    "pruefung": null
+   }
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/links": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/mail": {
+   "status": 404,
+   "json": {
+    "fehler": "Keine Mail"
+   }
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/notizen": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/seiten": {
+   "status": 200,
+   "json": {
+    "anzahl": 1
+   }
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/seiten/1": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "1327ee10ed2a923e.jpg"
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/verlauf": {
+   "status": 200,
+   "json": {
+    "ereignisse": [
+     {
+      "seq": 90,
+      "at": "2026-11-29T09:47:13.793Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokumente",
+      "detail": null
+     },
+     {
+      "seq": 91,
+      "at": "2026-11-29T09:47:13.793Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     },
+     {
+      "seq": 94,
+      "at": "2026-11-29T09:47:13.803Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "einordnungen",
+      "detail": "Musterbank eG"
+     },
+     {
+      "seq": 95,
+      "at": "2026-11-29T09:47:13.803Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     },
+     {
+      "seq": 96,
+      "at": "2026-11-29T09:47:13.803Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_korrespondenten",
+      "detail": "Musterbank eG"
+     }
+    ],
+    "siegel": "ef1fc9ea83024a009064fd619e89f35656302ee18bc6215d7d7950df5f7feb7e"
+   }
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/vorschaubild": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "b5b674bcb1ec2660.jpg"
+  },
+  "/api/dokumente/13f5c567-08fd-40fb-a642-aac1b95a0bf1/weitergaben": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047": {
+   "status": 200,
+   "json": {
+    "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+    "sha256": "90f04a0170a9c01dc62132fc812c61f35a2cad76903b3ff9be28c7e77968a9ec",
+    "groesse": 1479,
+    "mimeType": "application/pdf",
+    "dateiname": "Scan-Bewirtung.pdf",
+    "quelle": "upload",
+    "eingegangenAm": "2026-11-29T09:47:13.745Z",
+    "asn": 9,
+    "einordnung": null,
+    "vormalsAnders": false,
+    "loeschung": null,
+    "ansicht": false,
+    "archivfassung": false,
+    "tags": [],
+    "dokumenttyp": null,
+    "korrespondent": null,
+    "felder": []
+   }
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/ableitungen": {
+   "status": 200,
+   "json": {
+    "aus": [],
+    "daraus": []
+   }
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/aehnliche": {
+   "status": 200,
+   "json": [
+    {
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+     "asn": 1,
+     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
+     "titel": "Strom Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
+     "asn": 2,
+     "dateiname": "HK-2026-1187.pdf",
+     "titel": "Rechnung HK-2026-1187",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "7f6fc50d-e234-4da7-a723-2dcbc7d349d7",
+     "asn": 8,
+     "dateiname": "Scan-Tankquittung.pdf",
+     "titel": null,
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
+     "asn": 6,
+     "dateiname": "Kontoauszug-2026-10.pdf",
+     "titel": "Kontoauszug Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
+     "asn": 4,
+     "dateiname": "Angebot-Hobelbank.pdf",
+     "titel": "Angebot Hobelbank",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    }
+   ]
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/datei": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "6a5544dd3819b2f0.pdf"
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/datei?ansicht=1": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "888c416221dceeca.pdf"
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/inhalt": {
+   "status": 200,
+   "json": {
+    "erechnung": null,
+    "fehler": null,
+    "ocr": false,
+    "textLaenge": 310,
+    "pruefung": null
+   }
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/links": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/mail": {
+   "status": 404,
+   "json": {
+    "fehler": "Keine Mail"
+   }
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/notizen": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/seiten": {
+   "status": 200,
+   "json": {
+    "anzahl": 1
+   }
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/seiten/1": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "3f018c1061d879a0.jpg"
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/verlauf": {
+   "status": 200,
+   "json": {
+    "ereignisse": [
+     {
+      "seq": 86,
+      "at": "2026-11-29T09:47:13.745Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokumente",
+      "detail": null
+     },
+     {
+      "seq": 87,
+      "at": "2026-11-29T09:47:13.745Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     }
+    ],
+    "siegel": "34a3082cabf2ae7889aeda4ccf0b3cb22876145347a7f501e880211af8605c54"
+   }
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/vorschaubild": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "47c5f63c4079b6d2.jpg"
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/vorschlag": {
+   "status": 200,
+   "json": {
+    "vorschlag": null,
+    "zuordnung": null,
+    "gelernt": null,
+    "erechnung": null,
+    "ki": null,
+    "import": null
+   }
+  },
+  "/api/dokumente/3f15e87b-3b25-4d85-bd6a-176e9b41e047/weitergaben": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7": {
+   "status": 200,
+   "json": {
+    "id": "7f6fc50d-e234-4da7-a723-2dcbc7d349d7",
+    "sha256": "16452e0b99b7205cfd10a2af07fc89c136c3b94e6aaf2dba96fb56f995e08954",
+    "groesse": 1367,
+    "mimeType": "application/pdf",
+    "dateiname": "Scan-Tankquittung.pdf",
+    "quelle": "upload",
+    "eingegangenAm": "2026-11-29T09:47:13.734Z",
+    "asn": 8,
+    "einordnung": null,
+    "vormalsAnders": false,
+    "loeschung": null,
+    "ansicht": false,
+    "archivfassung": false,
+    "tags": [],
+    "dokumenttyp": null,
+    "korrespondent": null,
+    "felder": []
+   }
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/ableitungen": {
+   "status": 200,
+   "json": {
+    "aus": [],
+    "daraus": []
+   }
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/aehnliche": {
+   "status": 200,
+   "json": [
+    {
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+     "asn": 9,
+     "dateiname": "Scan-Bewirtung.pdf",
+     "titel": null,
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+     "asn": 1,
+     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
+     "titel": "Strom Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
+     "asn": 2,
+     "dateiname": "HK-2026-1187.pdf",
+     "titel": "Rechnung HK-2026-1187",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
+     "asn": 4,
+     "dateiname": "Angebot-Hobelbank.pdf",
+     "titel": "Angebot Hobelbank",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+     "asn": 3,
+     "dateiname": "Mietvertrag-Werkstatt.pdf",
+     "titel": "Mietvertrag Werkstatt",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    }
+   ]
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/datei": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "1ba8f541174a5772.pdf"
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/datei?ansicht=1": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "0630f490bbcc2d10.pdf"
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/inhalt": {
+   "status": 200,
+   "json": {
+    "erechnung": null,
+    "fehler": null,
+    "ocr": false,
+    "textLaenge": 230,
+    "pruefung": null
+   }
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/links": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/mail": {
+   "status": 404,
+   "json": {
+    "fehler": "Keine Mail"
+   }
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/notizen": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/seiten": {
+   "status": 200,
+   "json": {
+    "anzahl": 1
+   }
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/seiten/1": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "8f62f8080dedf3ab.jpg"
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/verlauf": {
+   "status": 200,
+   "json": {
+    "ereignisse": [
+     {
+      "seq": 82,
+      "at": "2026-11-29T09:47:13.734Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokumente",
+      "detail": null
+     },
+     {
+      "seq": 83,
+      "at": "2026-11-29T09:47:13.734Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     }
+    ],
+    "siegel": "6b48dda2b0a873d915318bc3df11d1949578266adf70cdf3bf1701c5c35eb9a3"
+   }
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/vorschaubild": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "074a83db9f692b15.jpg"
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/vorschlag": {
+   "status": 200,
+   "json": {
+    "vorschlag": null,
+    "zuordnung": null,
+    "gelernt": null,
+    "erechnung": null,
+    "ki": null,
+    "import": null
+   }
+  },
+  "/api/dokumente/7f6fc50d-e234-4da7-a723-2dcbc7d349d7/weitergaben": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4": {
+   "status": 200,
+   "json": {
+    "id": "9e28992f-64ce-426a-a149-1e1b134e27b4",
     "sha256": "f4ba0a1f85d563670b917691b4e918079c88cb476bea735b543ddf0dd5eb156c",
     "groesse": 275,
     "mimeType": "message/rfc822",
     "dateiname": "Ihre Rechnung HK-2026-1187.eml",
     "quelle": "mail",
-    "eingegangenAm": "2026-11-28T08:13:56.514Z",
+    "eingegangenAm": "2026-11-29T09:47:13.822Z",
     "asn": 11,
     "einordnung": null,
     "vormalsAnders": false,
@@ -1550,18 +2271,18 @@
     "felder": []
    }
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/ableitungen": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/ableitungen": {
    "status": 200,
    "json": {
     "aus": [],
     "daraus": []
    }
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/aehnliche": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/aehnliche": {
    "status": 200,
    "json": [
     {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
      "asn": 2,
      "dateiname": "HK-2026-1187.pdf",
      "titel": "Rechnung HK-2026-1187",
@@ -1569,7 +2290,7 @@
      "vorschaubild": true
     },
     {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
      "asn": 1,
      "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
      "titel": "Strom Oktober",
@@ -1577,7 +2298,7 @@
      "vorschaubild": true
     },
     {
-     "id": "214253f5-d954-4686-be18-064136e2b637",
+     "id": "c28f271b-af3e-461c-85d3-66660c8f4dcb",
      "asn": 7,
      "dateiname": "xrechnung-2026-77.xml",
      "titel": null,
@@ -1586,25 +2307,25 @@
     }
    ]
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/datei": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/datei": {
    "status": 200,
    "typ": "message/rfc822",
-   "datei": "d82eb6f7b22ec0a5.eml"
+   "datei": "11672b72f7477c0c.eml"
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/datei?ansicht=1": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/datei?ansicht=1": {
    "status": 200,
    "typ": "message/rfc822",
-   "datei": "60a582296fe1302c.eml"
+   "datei": "e19c0d064e77feba.eml"
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/inhalt": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/inhalt": {
    "status": 200,
    "json": null
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/links": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/links": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/mail": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/mail": {
    "status": 200,
    "json": {
     "messageId": "<screenshot-1@holzhandel-kranich.example>",
@@ -1618,7 +2339,7 @@
     "anhaenge": [],
     "unterhaltung": [
      {
-      "dokumentId": "12b10764-0ccb-472b-895c-7118fdfc572f",
+      "dokumentId": "9e28992f-64ce-426a-a149-1e1b134e27b4",
       "betreff": "Ihre Rechnung HK-2026-1187",
       "von": "rechnung@holzhandel-kranich.example",
       "gesendetAm": "2026-11-03T08:12:00.000Z"
@@ -1627,17 +2348,17 @@
     "ausMail": null
    }
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/notizen": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/notizen": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/verlauf": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/verlauf": {
    "status": 200,
    "json": {
     "ereignisse": [
      {
       "seq": 98,
-      "at": "2026-11-28T08:13:56.514Z",
+      "at": "2026-11-29T09:47:13.822Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokumente",
@@ -1645,17 +2366,17 @@
      },
      {
       "seq": 99,
-      "at": "2026-11-28T08:13:56.514Z",
+      "at": "2026-11-29T09:47:13.822Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
       "detail": null
      }
     ],
-    "siegel": "537707171648ac131d660ed720e61e04f191a6e2991990b3b8f8868d77c6a0a1"
+    "siegel": "eb8cbea8727bd560ebb0353992ff12e50c6e67b68b0d66438fc1bddda9d31f2d"
    }
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/vorschlag": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/vorschlag": {
    "status": 200,
    "json": {
     "vorschlag": null,
@@ -1666,60 +2387,62 @@
     "import": null
    }
   },
-  "/api/dokumente/12b10764-0ccb-472b-895c-7118fdfc572f/weitergaben": {
+  "/api/dokumente/9e28992f-64ce-426a-a149-1e1b134e27b4/weitergaben": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce": {
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147": {
    "status": 200,
    "json": {
-    "id": "182740b6-6bc5-4615-a949-ca6ec502e3ce",
-    "sha256": "4a99326ff849cfaf25f27aa99f9be57b35fd8266af0e42f5325730b79e65e64a",
-    "groesse": 1367,
+    "id": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
+    "sha256": "7b7af99166bae20a3cbcecae3176fbb804749164a4d65704aff7adf9b62020b0",
+    "groesse": 1544,
     "mimeType": "application/pdf",
-    "dateiname": "Scan-Tankquittung.pdf",
+    "dateiname": "Angebot-Hobelbank.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.433Z",
-    "asn": 8,
-    "einordnung": null,
-    "vormalsAnders": false,
+    "eingegangenAm": "2026-11-29T09:47:13.638Z",
+    "asn": 4,
+    "einordnung": {
+     "id": "a250d696-2a17-44db-87a7-8561bde32b84",
+     "dokumentId": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
+     "art": "geschaeftsbrief",
+     "entstanden": "2026-09-15",
+     "fristBis": "2032-12-31",
+     "titel": "Angebot Hobelbank",
+     "korrespondent": "Maschinenbau Petersen KG",
+     "erstelltAm": "2026-11-29T09:47:13.648Z"
+    },
+    "vormalsAnders": true,
     "loeschung": null,
     "ansicht": false,
     "archivfassung": false,
-    "tags": [],
+    "tags": [
+     {
+      "id": "70abf336-de66-4c56-bd3f-7b42e0c20460",
+      "name": "Büro",
+      "farbe": "violett"
+     }
+    ],
     "dokumenttyp": null,
-    "korrespondent": null,
+    "korrespondent": {
+     "id": "f73f36ee-326c-401d-8331-3bcc6e90c491",
+     "name": "Maschinenbau Petersen KG"
+    },
     "felder": []
    }
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/ableitungen": {
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/ableitungen": {
    "status": 200,
    "json": {
     "aus": [],
     "daraus": []
    }
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/aehnliche": {
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/aehnliche": {
    "status": 200,
    "json": [
     {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-     "asn": 9,
-     "dateiname": "Scan-Bewirtung.pdf",
-     "titel": null,
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-     "asn": 1,
-     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
-     "titel": "Strom Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
      "asn": 2,
      "dateiname": "HK-2026-1187.pdf",
      "titel": "Rechnung HK-2026-1187",
@@ -1727,7 +2450,234 @@
      "vorschaubild": true
     },
     {
-     "id": "b375c350-7294-420f-bda4-69b9b3582611",
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+     "asn": 3,
+     "dateiname": "Mietvertrag-Werkstatt.pdf",
+     "titel": "Mietvertrag Werkstatt",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+     "asn": 9,
+     "dateiname": "Scan-Bewirtung.pdf",
+     "titel": null,
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+     "asn": 1,
+     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
+     "titel": "Strom Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "7f6fc50d-e234-4da7-a723-2dcbc7d349d7",
+     "asn": 8,
+     "dateiname": "Scan-Tankquittung.pdf",
+     "titel": null,
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    }
+   ]
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/datei": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "111ae029a60edb7a.pdf"
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/datei?ansicht=1": {
+   "status": 200,
+   "typ": "application/pdf",
+   "datei": "8c2832b1994f7afa.pdf"
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/inhalt": {
+   "status": 200,
+   "json": {
+    "erechnung": null,
+    "fehler": null,
+    "ocr": false,
+    "textLaenge": 355,
+    "pruefung": null
+   }
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/links": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/mail": {
+   "status": 404,
+   "json": {
+    "fehler": "Keine Mail"
+   }
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/notizen": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/seiten": {
+   "status": 200,
+   "json": {
+    "anzahl": 1
+   }
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/seiten/1": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "d4c746675c3ad66a.jpg"
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/verlauf": {
+   "status": 200,
+   "json": {
+    "ereignisse": [
+     {
+      "seq": 50,
+      "at": "2026-11-29T09:47:13.638Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokumente",
+      "detail": null
+     },
+     {
+      "seq": 51,
+      "at": "2026-11-29T09:47:13.638Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     },
+     {
+      "seq": 55,
+      "at": "2026-11-29T09:47:13.648Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "einordnungen",
+      "detail": "Maschinenbau Petersen KG"
+     },
+     {
+      "seq": 56,
+      "at": "2026-11-29T09:47:13.648Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     },
+     {
+      "seq": 57,
+      "at": "2026-11-29T09:47:13.648Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_korrespondenten",
+      "detail": "Maschinenbau Petersen KG"
+     },
+     {
+      "seq": 58,
+      "at": "2026-11-29T09:47:13.657Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_tags",
+      "detail": "Büro"
+     }
+    ],
+    "siegel": "f684b70bb8d3c2baeafafe86e76c772c1121ea02e8ae5ba3ef50766bf99da4eb"
+   }
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/vorschaubild": {
+   "status": 200,
+   "typ": "image/jpeg",
+   "datei": "a6033c01ece3cd49.jpg"
+  },
+  "/api/dokumente/bcc22f09-6c71-43e2-adfa-efdcdfa83147/weitergaben": {
+   "status": 200,
+   "json": []
+  },
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7": {
+   "status": 200,
+   "json": {
+    "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+    "sha256": "51693df5c53727eb4efd9fb984ac454fa85a51b622baf67a88bfac0ff4f434c7",
+    "groesse": 1394,
+    "mimeType": "application/pdf",
+    "dateiname": "Mietvertrag-Werkstatt.pdf",
+    "quelle": "upload",
+    "eingegangenAm": "2026-11-29T09:47:13.341Z",
+    "asn": 3,
+    "einordnung": {
+     "id": "00b6f350-d884-40a6-91eb-617893916126",
+     "dokumentId": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
+     "art": "freiwillig",
+     "entstanden": "2024-03-01",
+     "fristBis": "2034-02-28",
+     "titel": "Mietvertrag Werkstatt",
+     "korrespondent": "Hausverwaltung Lindenhof",
+     "erstelltAm": "2026-11-29T09:47:13.351Z"
+    },
+    "vormalsAnders": true,
+    "loeschung": null,
+    "ansicht": false,
+    "archivfassung": false,
+    "tags": [
+     {
+      "id": "70abf336-de66-4c56-bd3f-7b42e0c20460",
+      "name": "Büro",
+      "farbe": "violett"
+     },
+     {
+      "id": "42025f48-6233-42d1-931d-13542bfff808",
+      "name": "Fixkosten",
+      "farbe": "gruen"
+     }
+    ],
+    "dokumenttyp": {
+     "id": "22d3a693-e28c-4ee7-9084-716d306ecb09",
+     "name": "Vertrag",
+     "vorgabeArt": null
+    },
+    "korrespondent": {
+     "id": "89338d9a-6cc5-4795-b4cc-ba6880671b7f",
+     "name": "Hausverwaltung Lindenhof"
+    },
+    "felder": []
+   }
+  },
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/ableitungen": {
+   "status": 200,
+   "json": {
+    "aus": [],
+    "daraus": []
+   }
+  },
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/aehnliche": {
+   "status": 200,
+   "json": [
+    {
+     "id": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
+     "asn": 6,
+     "dateiname": "Kontoauszug-2026-10.pdf",
+     "titel": "Kontoauszug Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+     "asn": 1,
+     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
+     "titel": "Strom Oktober",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "118d7bd3-e87e-4fab-88c8-c38c721c860c",
+     "asn": 5,
+     "dateiname": "Police-Betriebshaftpflicht.pdf",
+     "titel": "Betriebshaftpflicht",
+     "mimeType": "application/pdf",
+     "vorschaubild": true
+    },
+    {
+     "id": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
      "asn": 4,
      "dateiname": "Angebot-Hobelbank.pdf",
      "titel": "Angebot Hobelbank",
@@ -1735,114 +2685,151 @@
      "vorschaubild": true
     },
     {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-     "asn": 3,
-     "dateiname": "Mietvertrag-Werkstatt.pdf",
-     "titel": "Mietvertrag Werkstatt",
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
+     "asn": 9,
+     "dateiname": "Scan-Bewirtung.pdf",
+     "titel": null,
      "mimeType": "application/pdf",
      "vorschaubild": true
     }
    ]
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/datei": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/datei": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "bdf09976ddeb77cd.pdf"
+   "datei": "c5d4f8ebfec14333.pdf"
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/datei?ansicht=1": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/datei?ansicht=1": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "aec8c1c7c4953fdf.pdf"
+   "datei": "ab8e7b2af8c7906f.pdf"
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/inhalt": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/inhalt": {
    "status": 200,
    "json": {
     "erechnung": null,
     "fehler": null,
     "ocr": false,
-    "textLaenge": 230,
+    "textLaenge": 356,
     "pruefung": null
    }
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/links": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/links": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/mail": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/mail": {
    "status": 404,
    "json": {
     "fehler": "Keine Mail"
    }
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/notizen": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/notizen": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/seiten": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/seiten": {
    "status": 200,
    "json": {
     "anzahl": 1
    }
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/seiten/1": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/seiten/1": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "ba5da89d124e6832.jpg"
+   "datei": "f7a28448ae344e72.jpg"
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/verlauf": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/verlauf": {
    "status": 200,
    "json": {
     "ereignisse": [
      {
-      "seq": 82,
-      "at": "2026-11-28T08:13:56.433Z",
+      "seq": 39,
+      "at": "2026-11-29T09:47:13.341Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokumente",
       "detail": null
      },
      {
-      "seq": 83,
-      "at": "2026-11-28T08:13:56.433Z",
+      "seq": 40,
+      "at": "2026-11-29T09:47:13.341Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
       "detail": null
+     },
+     {
+      "seq": 44,
+      "at": "2026-11-29T09:47:13.351Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "einordnungen",
+      "detail": "Hausverwaltung Lindenhof"
+     },
+     {
+      "seq": 45,
+      "at": "2026-11-29T09:47:13.351Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "seals",
+      "detail": null
+     },
+     {
+      "seq": 46,
+      "at": "2026-11-29T09:47:13.351Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_korrespondenten",
+      "detail": "Hausverwaltung Lindenhof"
+     },
+     {
+      "seq": 47,
+      "at": "2026-11-29T09:47:13.445Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_tags",
+      "detail": "Fixkosten"
+     },
+     {
+      "seq": 48,
+      "at": "2026-11-29T09:47:13.445Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_tags",
+      "detail": "Büro"
+     },
+     {
+      "seq": 49,
+      "at": "2026-11-29T09:47:13.445Z",
+      "akteur": "nutzer:anna@example.org",
+      "aktion": "INSERT",
+      "tabelle": "dokument_dokumenttypen",
+      "detail": "Vertrag"
      }
     ],
-    "siegel": "eb22ea39e99b98f764e88081cc9aab2828771f60aecf02544fa7f65eb7935433"
+    "siegel": "2e31a03021cded3f4f193da0ca15b3a1f9bfe25fb5b7eb57f5735f5f86f4d41e"
    }
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/vorschaubild": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/vorschaubild": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "21ec6f80816391f1.jpg"
+   "datei": "f04e606d254b5ea7.jpg"
   },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/vorschlag": {
-   "status": 200,
-   "json": {
-    "vorschlag": null,
-    "zuordnung": null,
-    "gelernt": null,
-    "erechnung": null,
-    "ki": null,
-    "import": null
-   }
-  },
-  "/api/dokumente/182740b6-6bc5-4615-a949-ca6ec502e3ce/weitergaben": {
+  "/api/dokumente/bd745796-d6b3-4fab-bec6-1b0fb560eaa7/weitergaben": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb": {
    "status": 200,
    "json": {
-    "id": "214253f5-d954-4686-be18-064136e2b637",
+    "id": "c28f271b-af3e-461c-85d3-66660c8f4dcb",
     "sha256": "c2e63e246a811a8dd44c238bb31560310b78a0f66600fc989e34a9e733d1a175",
     "groesse": 1474,
     "mimeType": "application/xml",
     "dateiname": "xrechnung-2026-77.xml",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.414Z",
+    "eingegangenAm": "2026-11-29T09:47:13.716Z",
     "asn": 7,
     "einordnung": null,
     "vormalsAnders": false,
@@ -1851,13 +2838,13 @@
     "archivfassung": false,
     "tags": [
      {
-      "id": "2945953e-24c8-4c89-bd0e-02029e10a171",
+      "id": "6203bf10-296d-41bb-ba5b-85300940ab5f",
       "name": "Material",
       "farbe": "orange"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung",
      "vorgabeArt": "beleg"
     },
@@ -1865,18 +2852,18 @@
     "felder": []
    }
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/ableitungen": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/ableitungen": {
    "status": 200,
    "json": {
     "aus": [],
     "daraus": []
    }
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/aehnliche": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/aehnliche": {
    "status": 200,
    "json": [
     {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
      "asn": 2,
      "dateiname": "HK-2026-1187.pdf",
      "titel": "Rechnung HK-2026-1187",
@@ -1884,7 +2871,7 @@
      "vorschaubild": true
     },
     {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
      "asn": 1,
      "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
      "titel": "Strom Oktober",
@@ -1892,7 +2879,7 @@
      "vorschaubild": true
     },
     {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
      "asn": 9,
      "dateiname": "Scan-Bewirtung.pdf",
      "titel": null,
@@ -1900,7 +2887,7 @@
      "vorschaubild": true
     },
     {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
      "asn": 3,
      "dateiname": "Mietvertrag-Werkstatt.pdf",
      "titel": "Mietvertrag Werkstatt",
@@ -1908,7 +2895,7 @@
      "vorschaubild": true
     },
     {
-     "id": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
+     "id": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
      "asn": 10,
      "dateiname": "Kontoauszug-2016-05.pdf",
      "titel": "Kontoauszug Mai 2016",
@@ -1917,17 +2904,17 @@
     }
    ]
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/datei": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/datei": {
    "status": 200,
    "typ": "application/xml",
-   "datei": "2c939d8818c52374.xml"
+   "datei": "d13592b8049e4eb1.xml"
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/datei?ansicht=1": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/datei?ansicht=1": {
    "status": 200,
    "typ": "application/xml",
-   "datei": "54429ee3fc69ef39.xml"
+   "datei": "bd216edd819d3c3c.xml"
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/inhalt": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/inhalt": {
    "status": 200,
    "json": {
     "erechnung": {
@@ -1949,31 +2936,31 @@
      "fehler": 0,
      "warnungen": 0,
      "meldungen": [],
-     "geprueftAm": "2026-11-28T08:13:59.633Z"
+     "geprueftAm": "2026-11-29T09:47:16.630Z"
     }
    }
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/links": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/links": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/mail": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/mail": {
    "status": 404,
    "json": {
     "fehler": "Keine Mail"
    }
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/notizen": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/notizen": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/verlauf": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/verlauf": {
    "status": 200,
    "json": {
     "ereignisse": [
      {
       "seq": 76,
-      "at": "2026-11-28T08:13:56.414Z",
+      "at": "2026-11-29T09:47:13.716Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokumente",
@@ -1981,7 +2968,7 @@
      },
      {
       "seq": 77,
-      "at": "2026-11-28T08:13:56.414Z",
+      "at": "2026-11-29T09:47:13.716Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
@@ -1989,7 +2976,7 @@
      },
      {
       "seq": 80,
-      "at": "2026-11-28T08:13:56.421Z",
+      "at": "2026-11-29T09:47:13.722Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_tags",
@@ -1997,17 +2984,17 @@
      },
      {
       "seq": 81,
-      "at": "2026-11-28T08:13:56.421Z",
+      "at": "2026-11-29T09:47:13.722Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_dokumenttypen",
       "detail": "Rechnung"
      }
     ],
-    "siegel": "f875c3b1ec1a1788be3ac7c4c69b8e8701bd344b71be018a58eca4273db58cb8"
+    "siegel": "dc103a1fe8220e13f3ba70f27d7cd52557584343c242bf50c9285f90c57a84f3"
    }
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/vorschlag": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/vorschlag": {
    "status": 200,
    "json": {
     "vorschlag": null,
@@ -2027,457 +3014,30 @@
     "import": null
    }
   },
-  "/api/dokumente/214253f5-d954-4686-be18-064136e2b637/weitergaben": {
+  "/api/dokumente/c28f271b-af3e-461c-85d3-66660c8f4dcb/weitergaben": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6": {
    "status": 200,
    "json": {
-    "id": "274fc2e3-122d-48b2-ad1d-d0792e9e80f7",
-    "sha256": "c4cf2df05bac150a2bab24b7f8e6a47a12ff9cd2ca95fd8d8493e52a9e6be4e2",
-    "groesse": 1324,
-    "mimeType": "application/pdf",
-    "dateiname": "Police-Betriebshaftpflicht.pdf",
-    "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.370Z",
-    "asn": 5,
-    "einordnung": {
-     "id": "4282e81c-a427-436f-ab77-e8f954f7d87b",
-     "dokumentId": "274fc2e3-122d-48b2-ad1d-d0792e9e80f7",
-     "art": "freiwillig",
-     "entstanden": "2026-01-02",
-     "fristBis": "2032-12-31",
-     "titel": "Betriebshaftpflicht",
-     "korrespondent": "Nordlicht Versicherung AG",
-     "erstelltAm": "2026-11-28T08:13:56.378Z"
-    },
-    "vormalsAnders": true,
-    "loeschung": null,
-    "ansicht": false,
-    "archivfassung": false,
-    "tags": [],
-    "dokumenttyp": {
-     "id": "c1134fe4-b8cc-4152-b464-e2cbfdd0081d",
-     "name": "Vertrag",
-     "vorgabeArt": null
-    },
-    "korrespondent": {
-     "id": "f05ce638-7162-429c-a058-d650eb663488",
-     "name": "Nordlicht Versicherung AG"
-    },
-    "felder": []
-   }
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/ableitungen": {
-   "status": 200,
-   "json": {
-    "aus": [],
-    "daraus": []
-   }
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/aehnliche": {
-   "status": 200,
-   "json": [
-    {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-     "asn": 3,
-     "dateiname": "Mietvertrag-Werkstatt.pdf",
-     "titel": "Mietvertrag Werkstatt",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-     "asn": 9,
-     "dateiname": "Scan-Bewirtung.pdf",
-     "titel": null,
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-     "asn": 1,
-     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
-     "titel": "Strom Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
-     "asn": 2,
-     "dateiname": "HK-2026-1187.pdf",
-     "titel": "Rechnung HK-2026-1187",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
-     "asn": 10,
-     "dateiname": "Kontoauszug-2016-05.pdf",
-     "titel": "Kontoauszug Mai 2016",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    }
-   ]
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/datei": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "85529f1d3e961d30.pdf"
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/datei?ansicht=1": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "00bc8a6dcfda33ea.pdf"
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/inhalt": {
-   "status": 200,
-   "json": {
-    "erechnung": null,
-    "fehler": null,
-    "ocr": false,
-    "textLaenge": 307,
-    "pruefung": null
-   }
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/links": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/mail": {
-   "status": 404,
-   "json": {
-    "fehler": "Keine Mail"
-   }
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/notizen": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/seiten": {
-   "status": 200,
-   "json": {
-    "anzahl": 1
-   }
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/seiten/1": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "9a1031cdab01033c.jpg"
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/verlauf": {
-   "status": 200,
-   "json": {
-    "ereignisse": [
-     {
-      "seq": 59,
-      "at": "2026-11-28T08:13:56.370Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokumente",
-      "detail": null
-     },
-     {
-      "seq": 60,
-      "at": "2026-11-28T08:13:56.370Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 64,
-      "at": "2026-11-28T08:13:56.378Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "einordnungen",
-      "detail": "Nordlicht Versicherung AG"
-     },
-     {
-      "seq": 65,
-      "at": "2026-11-28T08:13:56.378Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 66,
-      "at": "2026-11-28T08:13:56.378Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_korrespondenten",
-      "detail": "Nordlicht Versicherung AG"
-     },
-     {
-      "seq": 67,
-      "at": "2026-11-28T08:13:56.386Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_dokumenttypen",
-      "detail": "Vertrag"
-     }
-    ],
-    "siegel": "c6445f31ae8aad9af0bc8aed965229f87b9dbce034ee67ecd6e467945d277a45"
-   }
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/vorschaubild": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "407f1fa48f6f3425.jpg"
-  },
-  "/api/dokumente/274fc2e3-122d-48b2-ad1d-d0792e9e80f7/weitergaben": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5": {
-   "status": 200,
-   "json": {
-    "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-    "sha256": "7423fcca173cb0950cb14b8bff05ed68bc3b9bebed09c9c5ae1759128f296de9",
-    "groesse": 1394,
-    "mimeType": "application/pdf",
-    "dateiname": "Mietvertrag-Werkstatt.pdf",
-    "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.305Z",
-    "asn": 3,
-    "einordnung": {
-     "id": "1e10e5a8-4826-4edb-a066-3afc58fa7cee",
-     "dokumentId": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-     "art": "freiwillig",
-     "entstanden": "2024-03-01",
-     "fristBis": "2034-02-28",
-     "titel": "Mietvertrag Werkstatt",
-     "korrespondent": "Hausverwaltung Lindenhof",
-     "erstelltAm": "2026-11-28T08:13:56.315Z"
-    },
-    "vormalsAnders": true,
-    "loeschung": null,
-    "ansicht": false,
-    "archivfassung": false,
-    "tags": [
-     {
-      "id": "9fc4011d-14ef-4da7-b6c3-13cfbac49f78",
-      "name": "Büro",
-      "farbe": "violett"
-     },
-     {
-      "id": "99d2e505-83c4-40d7-a025-08d59b50da0a",
-      "name": "Fixkosten",
-      "farbe": "gruen"
-     }
-    ],
-    "dokumenttyp": {
-     "id": "c1134fe4-b8cc-4152-b464-e2cbfdd0081d",
-     "name": "Vertrag",
-     "vorgabeArt": null
-    },
-    "korrespondent": {
-     "id": "54c255b8-8c1f-429b-90f1-62420b740b69",
-     "name": "Hausverwaltung Lindenhof"
-    },
-    "felder": []
-   }
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/ableitungen": {
-   "status": 200,
-   "json": {
-    "aus": [],
-    "daraus": []
-   }
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/aehnliche": {
-   "status": 200,
-   "json": [
-    {
-     "id": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
-     "asn": 6,
-     "dateiname": "Kontoauszug-2026-10.pdf",
-     "titel": "Kontoauszug Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-     "asn": 1,
-     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
-     "titel": "Strom Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "274fc2e3-122d-48b2-ad1d-d0792e9e80f7",
-     "asn": 5,
-     "dateiname": "Police-Betriebshaftpflicht.pdf",
-     "titel": "Betriebshaftpflicht",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "b375c350-7294-420f-bda4-69b9b3582611",
-     "asn": 4,
-     "dateiname": "Angebot-Hobelbank.pdf",
-     "titel": "Angebot Hobelbank",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-     "asn": 9,
-     "dateiname": "Scan-Bewirtung.pdf",
-     "titel": null,
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    }
-   ]
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/datei": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "1b589d296216b7f2.pdf"
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/datei?ansicht=1": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "328951a20d6af7fe.pdf"
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/inhalt": {
-   "status": 200,
-   "json": {
-    "erechnung": null,
-    "fehler": null,
-    "ocr": false,
-    "textLaenge": 356,
-    "pruefung": null
-   }
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/links": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/mail": {
-   "status": 404,
-   "json": {
-    "fehler": "Keine Mail"
-   }
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/notizen": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/seiten": {
-   "status": 200,
-   "json": {
-    "anzahl": 1
-   }
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/seiten/1": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "5887c351ac361fd3.jpg"
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/verlauf": {
-   "status": 200,
-   "json": {
-    "ereignisse": [
-     {
-      "seq": 39,
-      "at": "2026-11-28T08:13:56.305Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokumente",
-      "detail": null
-     },
-     {
-      "seq": 40,
-      "at": "2026-11-28T08:13:56.305Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 44,
-      "at": "2026-11-28T08:13:56.315Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "einordnungen",
-      "detail": "Hausverwaltung Lindenhof"
-     },
-     {
-      "seq": 45,
-      "at": "2026-11-28T08:13:56.315Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 46,
-      "at": "2026-11-28T08:13:56.315Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_korrespondenten",
-      "detail": "Hausverwaltung Lindenhof"
-     },
-     {
-      "seq": 47,
-      "at": "2026-11-28T08:13:56.324Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_tags",
-      "detail": "Fixkosten"
-     },
-     {
-      "seq": 48,
-      "at": "2026-11-28T08:13:56.324Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_tags",
-      "detail": "Büro"
-     },
-     {
-      "seq": 49,
-      "at": "2026-11-28T08:13:56.324Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_dokumenttypen",
-      "detail": "Vertrag"
-     }
-    ],
-    "siegel": "958c8646770b049ef29a4718b17b5a95781a0aa7fd7cfef33b05224a38ee1257"
-   }
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/vorschaubild": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "4fb1ecabd0d755b7.jpg"
-  },
-  "/api/dokumente/7b7e1abf-e189-4410-b738-b41cb05807c5/weitergaben": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1": {
-   "status": 200,
-   "json": {
-    "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-    "sha256": "6d8c2282e2454d45131483fcea0c1ee10269b3430455b2c5798f294fe8fa3889",
+    "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
+    "sha256": "fcd587ce3ee95b3d2bfdb5e5e189108ec415bd41867cd546fc1bf270df7027a5",
     "groesse": 1504,
     "mimeType": "application/pdf",
     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.210Z",
+    "eingegangenAm": "2026-11-29T09:47:13.255Z",
     "asn": 1,
     "einordnung": {
-     "id": "bec5d879-5f7a-412f-ab80-c406a67884fc",
-     "dokumentId": "817da93f-5710-43ca-afe3-7d1cc62140d1",
+     "id": "22378427-6c86-4c49-9a85-054c8b1c51b9",
+     "dokumentId": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
      "art": "beleg",
      "entstanden": "2026-10-31",
      "fristBis": "2034-12-31",
      "titel": "Strom Oktober",
      "korrespondent": "Stadtwerke Musterstadt",
-     "erstelltAm": "2026-11-28T08:13:56.235Z"
+     "erstelltAm": "2026-11-29T09:47:13.276Z"
     },
     "vormalsAnders": true,
     "loeschung": null,
@@ -2485,28 +3045,28 @@
     "archivfassung": false,
     "tags": [
      {
-      "id": "99d2e505-83c4-40d7-a025-08d59b50da0a",
+      "id": "42025f48-6233-42d1-931d-13542bfff808",
       "name": "Fixkosten",
       "farbe": "gruen"
      },
      {
-      "id": "3a86de65-dccc-45df-8ca1-82ff6736d2c4",
+      "id": "825b1815-4137-42d1-938a-4b8db560e4cf",
       "name": "Steuer 2026",
       "farbe": "blau"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung",
      "vorgabeArt": "beleg"
     },
     "korrespondent": {
-     "id": "483853cf-1bd4-4050-867c-59b2a65e9015",
+     "id": "6bbb06a4-7a57-456e-b4e2-023d84d9488a",
      "name": "Stadtwerke Musterstadt"
     },
     "felder": [
      {
-      "feldId": "8d5c6261-4507-4614-8320-3637d32aed4d",
+      "feldId": "918deea2-4b41-4c41-bf38-b8242e20c3da",
       "name": "Betrag",
       "typ": "betrag",
       "wert": 8420
@@ -2514,18 +3074,18 @@
     ]
    }
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/ableitungen": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/ableitungen": {
    "status": 200,
    "json": {
     "aus": [],
     "daraus": []
    }
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/aehnliche": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/aehnliche": {
    "status": 200,
    "json": [
     {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
+     "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
      "asn": 2,
      "dateiname": "HK-2026-1187.pdf",
      "titel": "Rechnung HK-2026-1187",
@@ -2533,7 +3093,7 @@
      "vorschaubild": true
     },
     {
-     "id": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
+     "id": "01101e75-b5a0-4dd2-8234-8b7a1afc8c00",
      "asn": 6,
      "dateiname": "Kontoauszug-2026-10.pdf",
      "titel": "Kontoauszug Oktober",
@@ -2541,7 +3101,7 @@
      "vorschaubild": true
     },
     {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
      "asn": 3,
      "dateiname": "Mietvertrag-Werkstatt.pdf",
      "titel": "Mietvertrag Werkstatt",
@@ -2549,7 +3109,7 @@
      "vorschaubild": true
     },
     {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
      "asn": 9,
      "dateiname": "Scan-Bewirtung.pdf",
      "titel": null,
@@ -2557,7 +3117,7 @@
      "vorschaubild": true
     },
     {
-     "id": "182740b6-6bc5-4615-a949-ca6ec502e3ce",
+     "id": "7f6fc50d-e234-4da7-a723-2dcbc7d349d7",
      "asn": 8,
      "dateiname": "Scan-Tankquittung.pdf",
      "titel": null,
@@ -2566,17 +3126,17 @@
     }
    ]
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/datei": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/datei": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "574484575bfe468c.pdf"
+   "datei": "36bc25e6fd31b862.pdf"
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/datei?ansicht=1": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/datei?ansicht=1": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "a7c9b48206f0ebba.pdf"
+   "datei": "38f9e8694393cfd5.pdf"
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/inhalt": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/inhalt": {
    "status": 200,
    "json": {
     "erechnung": null,
@@ -2586,38 +3146,38 @@
     "pruefung": null
    }
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/links": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/links": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/mail": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/mail": {
    "status": 404,
    "json": {
     "fehler": "Keine Mail"
    }
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/notizen": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/notizen": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/seiten": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/seiten": {
    "status": 200,
    "json": {
     "anzahl": 1
    }
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/seiten/1": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/seiten/1": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "9df8aac37a57321b.jpg"
+   "datei": "e50a87005fdf944f.jpg"
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/verlauf": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/verlauf": {
    "status": 200,
    "json": {
     "ereignisse": [
      {
       "seq": 26,
-      "at": "2026-11-28T08:13:56.210Z",
+      "at": "2026-11-29T09:47:13.255Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokumente",
@@ -2625,7 +3185,7 @@
      },
      {
       "seq": 27,
-      "at": "2026-11-28T08:13:56.210Z",
+      "at": "2026-11-29T09:47:13.255Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
@@ -2633,7 +3193,7 @@
      },
      {
       "seq": 31,
-      "at": "2026-11-28T08:13:56.235Z",
+      "at": "2026-11-29T09:47:13.276Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "einordnungen",
@@ -2641,7 +3201,7 @@
      },
      {
       "seq": 32,
-      "at": "2026-11-28T08:13:56.235Z",
+      "at": "2026-11-29T09:47:13.276Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
@@ -2649,7 +3209,7 @@
      },
      {
       "seq": 33,
-      "at": "2026-11-28T08:13:56.235Z",
+      "at": "2026-11-29T09:47:13.276Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_korrespondenten",
@@ -2657,7 +3217,7 @@
      },
      {
       "seq": 34,
-      "at": "2026-11-28T08:13:56.253Z",
+      "at": "2026-11-29T09:47:13.293Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "feldwerte",
@@ -2665,7 +3225,7 @@
      },
      {
       "seq": 118,
-      "at": "2026-11-28T08:13:58.047Z",
+      "at": "2026-11-29T09:47:15.301Z",
       "akteur": "workflow:Stadtwerke als Fixkosten",
       "aktion": "INSERT",
       "tabelle": "dokument_tags",
@@ -2673,7 +3233,7 @@
      },
      {
       "seq": 119,
-      "at": "2026-11-28T08:13:58.047Z",
+      "at": "2026-11-29T09:47:15.301Z",
       "akteur": "workflow:Stadtwerke als Fixkosten",
       "aktion": "INSERT",
       "tabelle": "dokument_tags",
@@ -2681,410 +3241,45 @@
      },
      {
       "seq": 120,
-      "at": "2026-11-28T08:13:58.047Z",
+      "at": "2026-11-29T09:47:15.301Z",
       "akteur": "workflow:Stadtwerke als Fixkosten",
       "aktion": "INSERT",
       "tabelle": "dokument_dokumenttypen",
       "detail": "Rechnung"
      }
     ],
-    "siegel": "ee378a5f00ea63d03d04c641e85da6db7a8f1fdc0e05146a9d2e6b1201ae16d1"
+    "siegel": "8617ef10a218431da2d70d39de048908857633441cde001333856dd040a7df8f"
    }
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/vorschaubild": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/vorschaubild": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "7b24dc4b3c9b6e7f.jpg"
+   "datei": "32c64479035cb54d.jpg"
   },
-  "/api/dokumente/817da93f-5710-43ca-afe3-7d1cc62140d1/weitergaben": {
+  "/api/dokumente/d77ef4f2-cd76-4d11-9d80-5020a571e7d6/weitergaben": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b": {
    "status": 200,
    "json": {
-    "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-    "sha256": "e6cc17a1e2c4c02dd603c05d27d92893b26eaaa8bdba9fbbab150bad7e66e14a",
-    "groesse": 1479,
-    "mimeType": "application/pdf",
-    "dateiname": "Scan-Bewirtung.pdf",
-    "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.443Z",
-    "asn": 9,
-    "einordnung": null,
-    "vormalsAnders": false,
-    "loeschung": null,
-    "ansicht": false,
-    "archivfassung": false,
-    "tags": [],
-    "dokumenttyp": null,
-    "korrespondent": null,
-    "felder": []
-   }
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/ableitungen": {
-   "status": 200,
-   "json": {
-    "aus": [],
-    "daraus": []
-   }
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/aehnliche": {
-   "status": 200,
-   "json": [
-    {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-     "asn": 1,
-     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
-     "titel": "Strom Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
-     "asn": 2,
-     "dateiname": "HK-2026-1187.pdf",
-     "titel": "Rechnung HK-2026-1187",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "182740b6-6bc5-4615-a949-ca6ec502e3ce",
-     "asn": 8,
-     "dateiname": "Scan-Tankquittung.pdf",
-     "titel": null,
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
-     "asn": 6,
-     "dateiname": "Kontoauszug-2026-10.pdf",
-     "titel": "Kontoauszug Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "b375c350-7294-420f-bda4-69b9b3582611",
-     "asn": 4,
-     "dateiname": "Angebot-Hobelbank.pdf",
-     "titel": "Angebot Hobelbank",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    }
-   ]
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/datei": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "df84a7a0fd1b1ca5.pdf"
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/datei?ansicht=1": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "614aac9f3762c4dd.pdf"
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/inhalt": {
-   "status": 200,
-   "json": {
-    "erechnung": null,
-    "fehler": null,
-    "ocr": false,
-    "textLaenge": 310,
-    "pruefung": null
-   }
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/links": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/mail": {
-   "status": 404,
-   "json": {
-    "fehler": "Keine Mail"
-   }
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/notizen": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/seiten": {
-   "status": 200,
-   "json": {
-    "anzahl": 1
-   }
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/seiten/1": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "79d2ad6d6620d441.jpg"
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/verlauf": {
-   "status": 200,
-   "json": {
-    "ereignisse": [
-     {
-      "seq": 86,
-      "at": "2026-11-28T08:13:56.443Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokumente",
-      "detail": null
-     },
-     {
-      "seq": 87,
-      "at": "2026-11-28T08:13:56.443Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     }
-    ],
-    "siegel": "dd5392167db7a89c4ff994e213bcba8f480f456eceb65388ba764a3f51a8e1ed"
-   }
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/vorschaubild": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "57edf67fb8e12efa.jpg"
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/vorschlag": {
-   "status": 200,
-   "json": {
-    "vorschlag": null,
-    "zuordnung": null,
-    "gelernt": null,
-    "erechnung": null,
-    "ki": null,
-    "import": null
-   }
-  },
-  "/api/dokumente/a087ce14-0531-4ccd-aa9e-ce3dec515037/weitergaben": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611": {
-   "status": 200,
-   "json": {
-    "id": "b375c350-7294-420f-bda4-69b9b3582611",
-    "sha256": "c75e7319b1b130455050890c317065d1b3c9903368127ba61b9244807c8cc5e3",
-    "groesse": 1545,
-    "mimeType": "application/pdf",
-    "dateiname": "Angebot-Hobelbank.pdf",
-    "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.343Z",
-    "asn": 4,
-    "einordnung": {
-     "id": "240e975d-16b0-4197-b098-140a51cb724c",
-     "dokumentId": "b375c350-7294-420f-bda4-69b9b3582611",
-     "art": "geschaeftsbrief",
-     "entstanden": "2026-09-15",
-     "fristBis": "2032-12-31",
-     "titel": "Angebot Hobelbank",
-     "korrespondent": "Maschinenbau Petersen KG",
-     "erstelltAm": "2026-11-28T08:13:56.351Z"
-    },
-    "vormalsAnders": true,
-    "loeschung": null,
-    "ansicht": false,
-    "archivfassung": false,
-    "tags": [
-     {
-      "id": "9fc4011d-14ef-4da7-b6c3-13cfbac49f78",
-      "name": "Büro",
-      "farbe": "violett"
-     }
-    ],
-    "dokumenttyp": null,
-    "korrespondent": {
-     "id": "01cb5d0c-8ede-47ea-b0f6-24ef58e0b2ab",
-     "name": "Maschinenbau Petersen KG"
-    },
-    "felder": []
-   }
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/ableitungen": {
-   "status": 200,
-   "json": {
-    "aus": [],
-    "daraus": []
-   }
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/aehnliche": {
-   "status": 200,
-   "json": [
-    {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
-     "asn": 2,
-     "dateiname": "HK-2026-1187.pdf",
-     "titel": "Rechnung HK-2026-1187",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-     "asn": 3,
-     "dateiname": "Mietvertrag-Werkstatt.pdf",
-     "titel": "Mietvertrag Werkstatt",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-     "asn": 9,
-     "dateiname": "Scan-Bewirtung.pdf",
-     "titel": null,
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-     "asn": 1,
-     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
-     "titel": "Strom Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "182740b6-6bc5-4615-a949-ca6ec502e3ce",
-     "asn": 8,
-     "dateiname": "Scan-Tankquittung.pdf",
-     "titel": null,
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    }
-   ]
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/datei": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "ba23d83dedf59c7b.pdf"
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/datei?ansicht=1": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "7049730c804a5619.pdf"
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/inhalt": {
-   "status": 200,
-   "json": {
-    "erechnung": null,
-    "fehler": null,
-    "ocr": false,
-    "textLaenge": 355,
-    "pruefung": null
-   }
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/links": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/mail": {
-   "status": 404,
-   "json": {
-    "fehler": "Keine Mail"
-   }
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/notizen": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/seiten": {
-   "status": 200,
-   "json": {
-    "anzahl": 1
-   }
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/seiten/1": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "02fe3bda1f7d531a.jpg"
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/verlauf": {
-   "status": 200,
-   "json": {
-    "ereignisse": [
-     {
-      "seq": 50,
-      "at": "2026-11-28T08:13:56.343Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokumente",
-      "detail": null
-     },
-     {
-      "seq": 51,
-      "at": "2026-11-28T08:13:56.343Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 55,
-      "at": "2026-11-28T08:13:56.351Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "einordnungen",
-      "detail": "Maschinenbau Petersen KG"
-     },
-     {
-      "seq": 56,
-      "at": "2026-11-28T08:13:56.351Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 57,
-      "at": "2026-11-28T08:13:56.351Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_korrespondenten",
-      "detail": "Maschinenbau Petersen KG"
-     },
-     {
-      "seq": 58,
-      "at": "2026-11-28T08:13:56.359Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_tags",
-      "detail": "Büro"
-     }
-    ],
-    "siegel": "9c7db9144da0ffbb4bccd89cab718e374539b89aa40a4dd1fe49f33ba1502bd8"
-   }
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/vorschaubild": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "95e396c6bd9c2f32.jpg"
-  },
-  "/api/dokumente/b375c350-7294-420f-bda4-69b9b3582611/weitergaben": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59": {
-   "status": 200,
-   "json": {
-    "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
-    "sha256": "e28ac695c1588ec56faceac7b38f827f4b0af991cd7125dc460eaf0d267b0993",
+    "id": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
+    "sha256": "2804d6d26ddbb8f2a1a70b85ac4855f9706200c526cc079ef2533ef82a48fc5c",
     "groesse": 2534,
     "mimeType": "application/pdf",
     "dateiname": "HK-2026-1187.pdf",
     "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.289Z",
+    "eingegangenAm": "2026-11-29T09:47:13.316Z",
     "asn": 2,
     "einordnung": {
-     "id": "b2d76d2c-e83d-4b11-8815-6a3304d92173",
-     "dokumentId": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
+     "id": "8e620f2c-100a-469d-b44c-c5f9656f7bb5",
+     "dokumentId": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
      "art": "beleg",
      "entstanden": "2026-11-03",
      "fristBis": "2034-12-31",
      "titel": "Rechnung HK-2026-1187",
      "korrespondent": "Holzhandel Kranich GmbH",
-     "erstelltAm": "2026-11-28T08:14:01.754Z"
+     "erstelltAm": "2026-11-29T09:47:18.524Z"
     },
     "vormalsAnders": true,
     "loeschung": null,
@@ -3092,28 +3287,28 @@
     "archivfassung": false,
     "tags": [
      {
-      "id": "2945953e-24c8-4c89-bd0e-02029e10a171",
+      "id": "6203bf10-296d-41bb-ba5b-85300940ab5f",
       "name": "Material",
       "farbe": "orange"
      },
      {
-      "id": "3a86de65-dccc-45df-8ca1-82ff6736d2c4",
+      "id": "825b1815-4137-42d1-938a-4b8db560e4cf",
       "name": "Steuer 2026",
       "farbe": "blau"
      }
     ],
     "dokumenttyp": {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung",
      "vorgabeArt": "beleg"
     },
     "korrespondent": {
-     "id": "9f0f8ff4-19d2-46e4-a604-ab7443af7801",
+     "id": "bbb7ad16-513b-451c-9a74-547343f1ca56",
      "name": "Holzhandel Kranich GmbH"
     },
     "felder": [
      {
-      "feldId": "8d5c6261-4507-4614-8320-3637d32aed4d",
+      "feldId": "918deea2-4b41-4c41-bf38-b8242e20c3da",
       "name": "Betrag",
       "typ": "betrag",
       "wert": 147560
@@ -3121,18 +3316,18 @@
     ]
    }
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/ableitungen": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/ableitungen": {
    "status": 200,
    "json": {
     "aus": [],
     "daraus": []
    }
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/aehnliche": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/aehnliche": {
    "status": 200,
    "json": [
     {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
+     "id": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
      "asn": 1,
      "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
      "titel": "Strom Oktober",
@@ -3140,7 +3335,7 @@
      "vorschaubild": true
     },
     {
-     "id": "b375c350-7294-420f-bda4-69b9b3582611",
+     "id": "bcc22f09-6c71-43e2-adfa-efdcdfa83147",
      "asn": 4,
      "dateiname": "Angebot-Hobelbank.pdf",
      "titel": "Angebot Hobelbank",
@@ -3148,7 +3343,7 @@
      "vorschaubild": true
     },
     {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
+     "id": "3f15e87b-3b25-4d85-bd6a-176e9b41e047",
      "asn": 9,
      "dateiname": "Scan-Bewirtung.pdf",
      "titel": null,
@@ -3156,7 +3351,7 @@
      "vorschaubild": true
     },
     {
-     "id": "182740b6-6bc5-4615-a949-ca6ec502e3ce",
+     "id": "7f6fc50d-e234-4da7-a723-2dcbc7d349d7",
      "asn": 8,
      "dateiname": "Scan-Tankquittung.pdf",
      "titel": null,
@@ -3164,7 +3359,7 @@
      "vorschaubild": true
     },
     {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
+     "id": "bd745796-d6b3-4fab-bec6-1b0fb560eaa7",
      "asn": 3,
      "dateiname": "Mietvertrag-Werkstatt.pdf",
      "titel": "Mietvertrag Werkstatt",
@@ -3173,17 +3368,17 @@
     }
    ]
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/datei": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/datei": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "36e4b49b149d14fe.pdf"
+   "datei": "b92c271b12db7214.pdf"
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/datei?ansicht=1": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/datei?ansicht=1": {
    "status": 200,
    "typ": "application/pdf",
-   "datei": "81234c665bc866bf.pdf"
+   "datei": "c4a3021cd175ae29.pdf"
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/inhalt": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/inhalt": {
    "status": 200,
    "json": {
     "erechnung": {
@@ -3205,42 +3400,42 @@
      "fehler": 0,
      "warnungen": 0,
      "meldungen": [],
-     "geprueftAm": "2026-11-28T08:13:58.455Z"
+     "geprueftAm": "2026-11-29T09:47:15.529Z"
     }
    }
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/links": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/links": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/mail": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/mail": {
    "status": 404,
    "json": {
     "fehler": "Keine Mail"
    }
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/notizen": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/notizen": {
    "status": 200,
    "json": []
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/seiten": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/seiten": {
    "status": 200,
    "json": {
     "anzahl": 1
    }
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/seiten/1": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/seiten/1": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "ecf48e0a6c752c0e.jpg"
+   "datei": "532b07dc576534be.jpg"
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/verlauf": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/verlauf": {
    "status": 200,
    "json": {
     "ereignisse": [
      {
       "seq": 35,
-      "at": "2026-11-28T08:13:56.289Z",
+      "at": "2026-11-29T09:47:13.316Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokumente",
@@ -3248,7 +3443,7 @@
      },
      {
       "seq": 36,
-      "at": "2026-11-28T08:13:56.289Z",
+      "at": "2026-11-29T09:47:13.316Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
@@ -3256,7 +3451,7 @@
      },
      {
       "seq": 132,
-      "at": "2026-11-28T08:14:01.754Z",
+      "at": "2026-11-29T09:47:18.524Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "einordnungen",
@@ -3264,7 +3459,7 @@
      },
      {
       "seq": 133,
-      "at": "2026-11-28T08:14:01.754Z",
+      "at": "2026-11-29T09:47:18.524Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "seals",
@@ -3272,7 +3467,7 @@
      },
      {
       "seq": 134,
-      "at": "2026-11-28T08:14:01.754Z",
+      "at": "2026-11-29T09:47:18.524Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_korrespondenten",
@@ -3280,7 +3475,7 @@
      },
      {
       "seq": 135,
-      "at": "2026-11-28T08:14:01.762Z",
+      "at": "2026-11-29T09:47:18.531Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_tags",
@@ -3288,7 +3483,7 @@
      },
      {
       "seq": 136,
-      "at": "2026-11-28T08:14:01.762Z",
+      "at": "2026-11-29T09:47:18.531Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_tags",
@@ -3296,7 +3491,7 @@
      },
      {
       "seq": 137,
-      "at": "2026-11-28T08:14:01.762Z",
+      "at": "2026-11-29T09:47:18.531Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "dokument_dokumenttypen",
@@ -3304,264 +3499,69 @@
      },
      {
       "seq": 138,
-      "at": "2026-11-28T08:14:01.762Z",
+      "at": "2026-11-29T09:47:18.531Z",
       "akteur": "nutzer:anna@example.org",
       "aktion": "INSERT",
       "tabelle": "feldwerte",
       "detail": "Betrag"
      }
     ],
-    "siegel": "d7476b14c30d7962bc2155c84d450a2074cf9176de61dfd88d29e516497fb2b8"
+    "siegel": "430d3e1ba90d36fa83bf4ecc993b2555ee174575b93dca5bcc5c5f2cbc795680"
    }
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/vorschaubild": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/vorschaubild": {
    "status": 200,
    "typ": "image/jpeg",
-   "datei": "0b13892fce87e2b8.jpg"
+   "datei": "2869c602dbda9402.jpg"
   },
-  "/api/dokumente/b91c9abd-1992-44d8-b2c7-3f293fdb3f59/weitergaben": {
+  "/api/dokumente/f9c1deaf-6a7a-4884-a3d9-856d36d01a8b/weitergaben": {
    "status": 200,
    "json": [
     {
-     "id": "11e8ad85-8fd8-4489-9aae-595529b2614c",
+     "id": "f31ad794-a853-4243-99cb-4318f669ea7f",
      "workflowName": "Rechnungen an die Buchhaltung",
      "ziel": "buchhaltung.example",
      "stand": "gesendet",
      "versuche": 1,
-     "letzterVersuch": "2026-11-28T08:14:03.068Z",
+     "letzterVersuch": "2026-11-29T09:47:20.281Z",
      "naechsterVersuch": null,
      "httpStatus": 201,
      "fehler": null,
-     "gesendetAm": "2026-11-28T08:14:03.068Z"
+     "gesendetAm": "2026-11-29T09:47:20.281Z"
     }
    ]
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7": {
-   "status": 200,
-   "json": {
-    "id": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
-    "sha256": "6f9b63a6ac69312f134538e53383d090a8a0e555abd868666538c4fd0d929a23",
-    "groesse": 1241,
-    "mimeType": "application/pdf",
-    "dateiname": "Kontoauszug-2016-05.pdf",
-    "quelle": "upload",
-    "eingegangenAm": "2026-11-28T08:13:56.478Z",
-    "asn": 10,
-    "einordnung": {
-     "id": "d1e9b64e-a67e-4aad-a820-677a8d563f23",
-     "dokumentId": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
-     "art": "beleg",
-     "entstanden": "2016-05-31",
-     "fristBis": "2024-12-31",
-     "titel": "Kontoauszug Mai 2016",
-     "korrespondent": "Musterbank eG",
-     "erstelltAm": "2026-11-28T08:13:56.491Z"
-    },
-    "vormalsAnders": true,
-    "loeschung": {
-     "id": "bb085b00-e714-4b07-833f-342a42272a77",
-     "dokumentId": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
-     "beantragtVon": "nutzer:anna@example.org",
-     "beantragtAm": "2026-11-28T08:13:56.501Z",
-     "bestaetigtVon": null,
-     "bestaetigtAm": null
-    },
-    "ansicht": false,
-    "archivfassung": false,
-    "tags": [],
-    "dokumenttyp": null,
-    "korrespondent": {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
-     "name": "Musterbank eG"
-    },
-    "felder": []
-   }
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/ableitungen": {
-   "status": 200,
-   "json": {
-    "aus": [],
-    "daraus": []
-   }
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/aehnliche": {
-   "status": 200,
-   "json": [
-    {
-     "id": "09ebe648-61e9-405b-b114-4b1d7ea040eb",
-     "asn": 6,
-     "dateiname": "Kontoauszug-2026-10.pdf",
-     "titel": "Kontoauszug Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "7b7e1abf-e189-4410-b738-b41cb05807c5",
-     "asn": 3,
-     "dateiname": "Mietvertrag-Werkstatt.pdf",
-     "titel": "Mietvertrag Werkstatt",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "a087ce14-0531-4ccd-aa9e-ce3dec515037",
-     "asn": 9,
-     "dateiname": "Scan-Bewirtung.pdf",
-     "titel": null,
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "817da93f-5710-43ca-afe3-7d1cc62140d1",
-     "asn": 1,
-     "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
-     "titel": "Strom Oktober",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    },
-    {
-     "id": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
-     "asn": 2,
-     "dateiname": "HK-2026-1187.pdf",
-     "titel": "Rechnung HK-2026-1187",
-     "mimeType": "application/pdf",
-     "vorschaubild": true
-    }
-   ]
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/datei": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "d84f402dc7addcd4.pdf"
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/datei?ansicht=1": {
-   "status": 200,
-   "typ": "application/pdf",
-   "datei": "89751a2270b73b28.pdf"
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/inhalt": {
-   "status": 200,
-   "json": {
-    "erechnung": null,
-    "fehler": null,
-    "ocr": false,
-    "textLaenge": 222,
-    "pruefung": null
-   }
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/links": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/mail": {
-   "status": 404,
-   "json": {
-    "fehler": "Keine Mail"
-   }
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/notizen": {
-   "status": 200,
-   "json": []
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/seiten": {
-   "status": 200,
-   "json": {
-    "anzahl": 1
-   }
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/seiten/1": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "05f05cd589450fdc.jpg"
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/verlauf": {
-   "status": 200,
-   "json": {
-    "ereignisse": [
-     {
-      "seq": 90,
-      "at": "2026-11-28T08:13:56.478Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokumente",
-      "detail": null
-     },
-     {
-      "seq": 91,
-      "at": "2026-11-28T08:13:56.478Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 94,
-      "at": "2026-11-28T08:13:56.491Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "einordnungen",
-      "detail": "Musterbank eG"
-     },
-     {
-      "seq": 95,
-      "at": "2026-11-28T08:13:56.491Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "seals",
-      "detail": null
-     },
-     {
-      "seq": 96,
-      "at": "2026-11-28T08:13:56.491Z",
-      "akteur": "nutzer:anna@example.org",
-      "aktion": "INSERT",
-      "tabelle": "dokument_korrespondenten",
-      "detail": "Musterbank eG"
-     }
-    ],
-    "siegel": "8df704330112580e40ab8b8d21160ab3f0d248c857fe5f93b38c8a4484c65409"
-   }
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/vorschaubild": {
-   "status": 200,
-   "typ": "image/jpeg",
-   "datei": "7407332fc7f7ad0c.jpg"
-  },
-  "/api/dokumente/c0d0c985-d6b1-48b5-9d16-3d0a00be82d7/weitergaben": {
-   "status": 200,
-   "json": []
   },
   "/api/dokumenttypen": {
    "status": 200,
    "json": [
     {
-     "id": "cb10181c-8cd7-4f6a-a16a-6ee80640b995",
+     "id": "98ced0e1-274a-4011-8c8e-b95b8a7c191b",
      "name": "Kontoauszug",
      "vorgabeArt": "beleg",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.104Z",
+     "erstelltAm": "2026-11-29T09:47:13.163Z",
      "anzahl": 0
     },
     {
-     "id": "9b7d4f3b-60e6-432d-afca-503559f53f68",
+     "id": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a",
      "name": "Rechnung",
      "vorgabeArt": "beleg",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.084Z",
+     "erstelltAm": "2026-11-29T09:47:13.144Z",
      "anzahl": 3
     },
     {
-     "id": "c1134fe4-b8cc-4152-b464-e2cbfdd0081d",
+     "id": "22d3a693-e28c-4ee7-9084-716d306ecb09",
      "name": "Vertrag",
      "vorgabeArt": null,
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.094Z",
+     "erstelltAm": "2026-11-29T09:47:13.152Z",
      "anzahl": 2
     }
    ]
@@ -3581,25 +3581,25 @@
     "aufbewahrungsort": "Server und Sicherungen im Büro in Musterstadt, Deutschland.",
     "serverbetrieb": "Anna Muster betreibt den Server selbst und spielt Updates monatlich ein.",
     "schluesselablage": "Im Tresor des Büros.",
-    "geaendertAm": "2026-11-28T08:13:56.560Z"
+    "geaendertAm": "2026-11-29T09:47:13.858Z"
    }
   },
   "/api/felder": {
    "status": 200,
    "json": [
     {
-     "id": "8d5c6261-4507-4614-8320-3637d32aed4d",
+     "id": "918deea2-4b41-4c41-bf38-b8242e20c3da",
      "name": "Betrag",
      "typ": "betrag",
      "optionen": [],
-     "erstelltAm": "2026-11-28T08:13:56.113Z"
+     "erstelltAm": "2026-11-29T09:47:13.172Z"
     },
     {
-     "id": "c3127f42-eb91-4b54-a05b-8a4e9f64b925",
+     "id": "b7271075-b937-42a9-b443-f0e097b2a25a",
      "name": "Fällig am",
      "typ": "datum",
      "optionen": [],
-     "erstelltAm": "2026-11-28T08:13:56.122Z"
+     "erstelltAm": "2026-11-29T09:47:13.183Z"
     }
    ]
   },
@@ -3617,7 +3617,7 @@
     "loeschbar": 1
    }
   },
-  "/api/fristen/vorschau?art=beleg&entstanden=2026-11-28": {
+  "/api/fristen/vorschau?art=beleg&entstanden=2026-11-29": {
    "status": 200,
    "json": {
     "bis": "2034-12-31",
@@ -3633,7 +3633,7 @@
   "/api/ich": {
    "status": 200,
    "json": {
-    "id": "t2hXcI0vMBAXjVOKZF2cWBLz1KISFmYn",
+    "id": "ScbCAiCxQlEj37JWbUGzKtNiA177U3CW",
     "email": "anna@example.org",
     "role": "inhaber"
    }
@@ -3642,12 +3642,12 @@
    "status": 200,
    "json": {
     "lauf": {
-     "geprueftAm": "2026-11-28T08:14:16.019Z",
+     "geprueftAm": "2026-11-29T09:47:33.633Z",
      "ok": true,
      "befunde": 0,
      "befundListe": [],
      "eintraege": 144,
-     "dauerMs": 9,
+     "dauerMs": 10,
      "ausgeloestVon": "nutzer:anna@example.org"
     },
     "zeitstempel": null
@@ -3667,57 +3667,57 @@
    "status": 200,
    "json": [
     {
-     "id": "54c255b8-8c1f-429b-90f1-62420b740b69",
+     "id": "89338d9a-6cc5-4795-b4cc-ba6880671b7f",
      "name": "Hausverwaltung Lindenhof",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.315Z",
+     "erstelltAm": "2026-11-29T09:47:13.351Z",
      "anzahl": 1
     },
     {
-     "id": "9f0f8ff4-19d2-46e4-a604-ab7443af7801",
+     "id": "bbb7ad16-513b-451c-9a74-547343f1ca56",
      "name": "Holzhandel Kranich GmbH",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:14:01.754Z",
+     "erstelltAm": "2026-11-29T09:47:18.524Z",
      "anzahl": 1
     },
     {
-     "id": "01cb5d0c-8ede-47ea-b0f6-24ef58e0b2ab",
+     "id": "f73f36ee-326c-401d-8331-3bcc6e90c491",
      "name": "Maschinenbau Petersen KG",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.351Z",
+     "erstelltAm": "2026-11-29T09:47:13.648Z",
      "anzahl": 1
     },
     {
-     "id": "6a02403f-baa5-4312-bdf0-da474792ea16",
+     "id": "810aa10f-ea85-4692-9457-539aabf915e9",
      "name": "Musterbank eG",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.405Z",
+     "erstelltAm": "2026-11-29T09:47:13.708Z",
      "anzahl": 2
     },
     {
-     "id": "f05ce638-7162-429c-a058-d650eb663488",
+     "id": "7bad9e96-9f20-4dfd-a778-f29ae6213c26",
      "name": "Nordlicht Versicherung AG",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.378Z",
+     "erstelltAm": "2026-11-29T09:47:13.680Z",
      "anzahl": 1
     },
     {
-     "id": "483853cf-1bd4-4050-867c-59b2a65e9015",
+     "id": "6bbb06a4-7a57-456e-b4e2-023d84d9488a",
      "name": "Stadtwerke Musterstadt",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.235Z",
+     "erstelltAm": "2026-11-29T09:47:13.276Z",
      "anzahl": 1
     }
    ]
@@ -3726,11 +3726,11 @@
    "status": 200,
    "json": [
     {
-     "id": "bb085b00-e714-4b07-833f-342a42272a77",
-     "dokumentId": "c0d0c985-d6b1-48b5-9d16-3d0a00be82d7",
+     "id": "8eaf1530-bf8f-4b9f-864e-c6c3bef2264c",
+     "dokumentId": "13f5c567-08fd-40fb-a642-aac1b95a0bf1",
      "dateiname": "Kontoauszug-2016-05.pdf",
      "beantragtVon": "nutzer:anna@example.org",
-     "beantragtAm": "2026-11-28T08:13:56.501Z",
+     "beantragtAm": "2026-11-29T09:47:13.811Z",
      "bestaetigtVon": null,
      "bestaetigtAm": null
     }
@@ -3763,8 +3763,8 @@
     "ok": true,
     "befunde": [],
     "bericht": {
-     "zeitpunkt": "2026-11-28T08:14:36.156Z",
-     "pruefwert": "Nr. 145 · b75dd772458d30f182e0e60bff23f6cac647094a8b9f0983b020d59c9c22106e",
+     "zeitpunkt": "2026-11-29T09:47:53.601Z",
+     "pruefwert": "Nr. 145 · b0d912b751f688148ebb5b88f7606c8ba4c935256d550f25d19243cdaddecd3e",
      "dokumente": 11,
      "geloescht": 0,
      "siegel": 30,
@@ -3777,7 +3777,7 @@
    "status": 200,
    "json": [
     {
-     "id": "2a732b02-d724-4b31-9ad8-a00be557a63c",
+     "id": "e42c7893-f202-473e-bc5f-ed017e158171",
      "name": "Buchhaltung",
      "host": "imap.muster-werkstatt.test",
      "port": 993,
@@ -3786,11 +3786,11 @@
      "ordner": "INBOX",
      "letzteUid": 0,
      "uidValidity": 1,
-     "letzterAbruf": "2026-11-28T08:13:56.535Z",
+     "letzterAbruf": "2026-11-29T09:47:13.838Z",
      "letzterFehler": null,
-     "letzterErfolg": "2026-11-28T08:13:56.535Z",
+     "letzterErfolg": "2026-11-29T09:47:13.838Z",
      "aktiv": true,
-     "erstelltAm": "2026-11-28T08:13:56.523Z",
+     "erstelltAm": "2026-11-29T09:47:13.830Z",
      "art": "imap",
      "jmapStand": null,
      "oauth": null,
@@ -3813,11 +3813,11 @@
    "status": 200,
    "json": [
     {
-     "id": "57ba6acb-22c9-4a72-9276-d993e5e92fc3",
+     "id": "f92a1709-2334-4f67-99da-1598732a829f",
      "grund": "Außenprüfung 2023",
      "von": "2023-01-01",
      "bis": "2023-12-31",
-     "angelegtAm": "2026-11-28T08:13:56.532Z",
+     "angelegtAm": "2026-11-29T09:47:13.837Z",
      "aufgehobenAm": null
     }
    ]
@@ -3853,21 +3853,21 @@
      "dokumente": 0
     },
     "speicher": {
-     "bytes": 15658,
+     "bytes": 15657,
      "dateien": 11,
      "datentraeger": {
       "gesamt": 154993672192,
-      "frei": 86918131712
+      "frei": 86918275072
      }
     },
     "quellen": {
      "postfaecher": [
       {
-       "id": "2a732b02-d724-4b31-9ad8-a00be557a63c",
+       "id": "e42c7893-f202-473e-bc5f-ed017e158171",
        "name": "Buchhaltung",
        "art": "imap",
        "aktiv": true,
-       "letzterAbruf": "2026-11-28T08:13:56.535Z",
+       "letzterAbruf": "2026-11-29T09:47:13.838Z",
        "letzterFehler": null
       }
      ],
@@ -3880,7 +3880,7 @@
    "status": 200,
    "json": {
     "ansichten": [
-     "8a71875e-b6c9-41fe-8e35-9e65ae3f8c35"
+     "e73e8b15-f477-4790-b809-fdc903b9c70a"
     ]
    }
   },
@@ -3890,7 +3890,7 @@
     "eingerichtet": true,
     "oidc": null,
     "embedOrigin": "http://localhost:5199",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "oeffnenMit": {
      "name": "Office im Browser"
     },
@@ -3901,43 +3901,43 @@
    "status": 200,
    "json": [
     {
-     "id": "9fc4011d-14ef-4da7-b6c3-13cfbac49f78",
+     "id": "70abf336-de66-4c56-bd3f-7b42e0c20460",
      "name": "Büro",
      "farbe": "violett",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.059Z",
+     "erstelltAm": "2026-11-29T09:47:13.119Z",
      "anzahl": 2
     },
     {
-     "id": "99d2e505-83c4-40d7-a025-08d59b50da0a",
+     "id": "42025f48-6233-42d1-931d-13542bfff808",
      "name": "Fixkosten",
      "farbe": "gruen",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.045Z",
+     "erstelltAm": "2026-11-29T09:47:13.111Z",
      "anzahl": 2
     },
     {
-     "id": "2945953e-24c8-4c89-bd0e-02029e10a171",
+     "id": "6203bf10-296d-41bb-ba5b-85300940ab5f",
      "name": "Material",
      "farbe": "orange",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.067Z",
+     "erstelltAm": "2026-11-29T09:47:13.129Z",
      "anzahl": 2
     },
     {
-     "id": "3a86de65-dccc-45df-8ca1-82ff6736d2c4",
+     "id": "825b1815-4137-42d1-938a-4b8db560e4cf",
      "name": "Steuer 2026",
      "farbe": "blau",
      "abgleich": "automatisch",
      "abgleichText": "",
      "grossKleinEgal": true,
-     "erstelltAm": "2026-11-28T08:13:56.025Z",
+     "erstelltAm": "2026-11-29T09:47:13.086Z",
      "anzahl": 2
     }
    ]
@@ -3957,15 +3957,15 @@
    "json": {
     "titel": "Verfahrensdokumentation Muster Werkstatt GmbH",
     "stand": {
-     "datum": "2026-11-28",
+     "datum": "2026-11-29",
      "programm": "Belegt",
-     "version": "0.1.1"
+     "version": "0.1.2"
     },
     "abschnitte": [
      {
       "titel": "1. Allgemeine Beschreibung",
       "absaetze": [
-       "Muster Werkstatt GmbH archiviert steuerlich relevante Unterlagen elektronisch mit Belegt 0.1.1, einem selbst betriebenen Dokumentenarchiv. Archiviert werden hochgeladene Dateien, E-Mails mit ihren Anhängen und abgerufene Postfächer.",
+       "Muster Werkstatt GmbH archiviert steuerlich relevante Unterlagen elektronisch mit Belegt 0.1.2, einem selbst betriebenen Dokumentenarchiv. Archiviert werden hochgeladene Dateien, E-Mails mit ihren Anhängen und abgerufene Postfächer.",
        "Rechtsform: GmbH",
        "Anschrift: Musterweg 1, 12345 Musterstadt",
        "Verantwortlich: Anna Muster",
@@ -4024,9 +4024,9 @@
        "Die Dateien liegen im Dateisystem des Servers.",
        "Die Prüfung rechnet die Kette Eintrag für Eintrag nach, vergleicht den Kopf mit dem letzten Eintrag und jedes Siegel mit dem heutigen Inhalt seiner Zeile; sie meldet Lücken in der Nummerierung, falsche Verweise auf den Vorgänger und abweichende Inhalte. Die Kette verhindert keine Änderung durch jemanden, der die Datenbank selbst verändern kann; sie macht sie sichtbar (Rz. 60).",
        "Aufrufen lässt sie sich unter „Prüfung“; dort vergleicht sie auf Wunsch auch jede Datei mit ihrem Hash.",
-       "Der Worker prüft Kette, Kopf und Siegel einmal am Tag und hält jeden Lauf mit Zeitpunkt, Ergebnis, Befunden und Zahl der Einträge in einer Tabelle fest, die nur anwächst; die Startseite zeigt den letzten Lauf, meldet er Befunde, geht eine Benachrichtigung hinaus, und der Inhaber kann einen Lauf sofort starten. Der letzte gespeicherte Lauf vom 2026-11-28 meldete keine Befunde.",
+       "Der Worker prüft Kette, Kopf und Siegel einmal am Tag und hält jeden Lauf mit Zeitpunkt, Ergebnis, Befunden und Zahl der Einträge in einer Tabelle fest, die nur anwächst; die Startseite zeigt den letzten Lauf, meldet er Befunde, geht eine Benachrichtigung hinaus, und der Inhaber kann einen Lauf sofort starten. Der letzte gespeicherte Lauf vom 2026-11-29 meldete keine Befunde.",
        "Bei Erstellung dieses Dokuments meldete die Prüfung von Kette, Kopf und Siegeln keine Befunde.",
-       "Der Prüfwert ist Nummer und Hash des letzten Eintrags im Protokoll. Außerhalb des Servers aufbewahrt zeigt er später, ob das Protokoll bis zu diesem Eintrag nachträglich verändert wurde. Bei Erstellung dieses Dokuments: Nr. 145 · b75dd772458d30f182e0e60bff23f6cac647094a8b9f0983b020d59c9c22106e."
+       "Der Prüfwert ist Nummer und Hash des letzten Eintrags im Protokoll. Außerhalb des Servers aufbewahrt zeigt er später, ob das Protokoll bis zu diesem Eintrag nachträglich verändert wurde. Bei Erstellung dieses Dokuments: Nr. 145 · b0d912b751f688148ebb5b88f7606c8ba4c935256d550f25d19243cdaddecd3e."
       ],
       "liste": [
        "Versiegelt: Dokumente, ab dem Einfügen",
@@ -4059,7 +4059,7 @@
        "Programme greifen mit einem API-Token zu, das der Inhaber anlegt und widerrufen kann. Ein Token liest Dokumente, mit dem Recht zu schreiben nimmt es zusätzlich Dokumente auf und ordnet sie ein; löschen, bestätigen und Einstellungen ändern kann es nicht. Im Protokoll steht das Token als Akteur."
       ],
       "liste": [
-       "anna@example.org: Inhaber, seit 2026-11-28, ohne zweiten Faktor"
+       "anna@example.org: Inhaber, seit 2026-11-29, ohne zweiten Faktor"
       ]
      },
      {
@@ -4091,7 +4091,7 @@
    "status": 200,
    "json": [
     {
-     "id": "48a154e1-077c-4756-9f9b-c90ad0bd701e",
+     "id": "e79408b7-c688-47f3-9ae5-773cbafc3f23",
      "name": "Stadtwerke als Fixkosten",
      "reihenfolge": 0,
      "aktiv": true,
@@ -4103,27 +4103,27 @@
       {
        "art": "tagsHinzu",
        "tags": [
-        "99d2e505-83c4-40d7-a025-08d59b50da0a",
-        "3a86de65-dccc-45df-8ca1-82ff6736d2c4"
+        "42025f48-6233-42d1-931d-13542bfff808",
+        "825b1815-4137-42d1-938a-4b8db560e4cf"
        ]
       },
       {
        "art": "dokumenttyp",
-       "dokumenttyp": "9b7d4f3b-60e6-432d-afca-503559f53f68"
+       "dokumenttyp": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a"
       }
      ],
      "anhalten": false,
-     "erstelltAm": "2026-11-28T08:13:56.136Z"
+     "erstelltAm": "2026-11-29T09:47:13.198Z"
     },
     {
-     "id": "95124f48-3df9-47f5-a8b8-abe97e7af562",
+     "id": "062f3c0a-1f63-4571-ae9d-c7e66366864b",
      "name": "Rechnungen an die Buchhaltung",
      "reihenfolge": 1,
      "aktiv": true,
      "ausloeser": "eingeordnet",
      "bedingungen": {
       "tags": [
-       "3a86de65-dccc-45df-8ca1-82ff6736d2c4"
+       "825b1815-4137-42d1-938a-4b8db560e4cf"
       ]
      },
      "aktionen": [
@@ -4144,7 +4144,7 @@
       }
      ],
      "anhalten": false,
-     "erstelltAm": "2026-11-28T08:13:56.148Z"
+     "erstelltAm": "2026-11-29T09:47:13.210Z"
     }
    ]
   },
@@ -4152,10 +4152,10 @@
    "status": 200,
    "json": [
     {
-     "id": "52b9a5e7-bf90-4ce4-93af-591418a75296",
-     "workflowId": "95124f48-3df9-47f5-a8b8-abe97e7af562",
+     "id": "f6451930-a786-4d9a-bb37-489b5d5bb03c",
+     "workflowId": "062f3c0a-1f63-4571-ae9d-c7e66366864b",
      "workflowName": "Rechnungen an die Buchhaltung",
-     "dokumentId": "b91c9abd-1992-44d8-b2c7-3f293fdb3f59",
+     "dokumentId": "f9c1deaf-6a7a-4884-a3d9-856d36d01a8b",
      "asn": 2,
      "dateiname": "HK-2026-1187.pdf",
      "ausloeser": "eingeordnet",
@@ -4167,13 +4167,13 @@
       }
      ],
      "fehler": null,
-     "zeitpunkt": "2026-11-28T08:14:02.231Z"
+     "zeitpunkt": "2026-11-29T09:47:19.483Z"
     },
     {
-     "id": "4affb8ff-be29-4c01-bb78-ce6b2efa8d98",
-     "workflowId": "48a154e1-077c-4756-9f9b-c90ad0bd701e",
+     "id": "cf539bdc-63ce-447e-9d81-2e0ede8c7fc1",
+     "workflowId": "e79408b7-c688-47f3-9ae5-773cbafc3f23",
      "workflowName": "Stadtwerke als Fixkosten",
-     "dokumentId": "817da93f-5710-43ca-afe3-7d1cc62140d1",
+     "dokumentId": "d77ef4f2-cd76-4d11-9d80-5020a571e7d6",
      "asn": 1,
      "dateiname": "Stadtwerke-Rechnung-Oktober.pdf",
      "ausloeser": "eingang",
@@ -4182,17 +4182,17 @@
       {
        "art": "tagsHinzu",
        "tags": [
-        "99d2e505-83c4-40d7-a025-08d59b50da0a",
-        "3a86de65-dccc-45df-8ca1-82ff6736d2c4"
+        "42025f48-6233-42d1-931d-13542bfff808",
+        "825b1815-4137-42d1-938a-4b8db560e4cf"
        ]
       },
       {
        "art": "dokumenttyp",
-       "dokumenttyp": "9b7d4f3b-60e6-432d-afca-503559f53f68"
+       "dokumenttyp": "c701ace6-ecab-4f5f-9b5a-6c1226ffd18a"
       }
      ],
      "fehler": null,
-     "zeitpunkt": "2026-11-28T08:13:58.047Z"
+     "zeitpunkt": "2026-11-29T09:47:15.301Z"
     }
    ]
   },
@@ -4205,27 +4205,27 @@
    "json": {
     "einladungen": [
      {
-      "id": "0dfe17c7-3590-4cd7-a2c7-66a4d788a838",
+      "id": "7f7df8f5-143a-420a-8413-c02669a74955",
       "rolle": "steuerberatung",
       "zeitraumVon": null,
       "zeitraumBis": null,
       "recht": null,
       "sichtbereich": null,
-      "erstelltAm": "2026-11-28T08:13:56.553Z",
-      "gueltigBis": "2026-12-01T08:13:56.554Z",
+      "erstelltAm": "2026-11-29T09:47:13.851Z",
+      "gueltigBis": "2026-12-02T09:47:13.852Z",
       "eingeloestAm": null,
       "eingeloestVon": null,
       "zurueckgezogenAm": null
      },
      {
-      "id": "3d258af0-033f-4ba4-8d53-2f2ece139c30",
+      "id": "ada5b1cd-49a9-47ec-a881-cc959fb2fd9f",
       "rolle": "pruefer",
       "zeitraumVon": "2023-01-01",
       "zeitraumBis": "2023-12-31",
       "recht": null,
       "sichtbereich": null,
-      "erstelltAm": "2026-11-28T08:13:56.547Z",
-      "gueltigBis": "2026-12-01T08:13:56.547Z",
+      "erstelltAm": "2026-11-29T09:47:13.845Z",
+      "gueltigBis": "2026-12-02T09:47:13.845Z",
       "eingeloestAm": null,
       "eingeloestVon": null,
       "zurueckgezogenAm": null
@@ -4233,7 +4233,7 @@
     ],
     "zugaenge": [
      {
-      "id": "t2hXcI0vMBAXjVOKZF2cWBLz1KISFmYn",
+      "id": "ScbCAiCxQlEj37JWbUGzKtNiA177U3CW",
       "email": "anna@example.org",
       "rolle": "inhaber",
       "zeitraumVon": null,
@@ -4241,7 +4241,7 @@
       "recht": null,
       "sichtbereich": null,
       "entzogenAm": null,
-      "erstelltAm": "2026-11-28T08:13:55.111Z",
+      "erstelltAm": "2026-11-29T09:47:12.214Z",
       "passwort": true,
       "zweiFaktor": {
        "totp": false,
