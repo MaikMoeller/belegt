@@ -11,8 +11,10 @@ Dunkelmodus, die gruppierte Seitenleiste mit dem Menü als Fläche unter 1024 px
 `ConfirmDialog`, `Einmalwert`, `WasIstDas`, `SelectionBar` und die Fristvorschau. Mit #59 (Postfach-Assistent) kommen
 hinzu: die eingebettete Meldung in drei Teilen, der Ladeknopf „Läuft …“ mit `aria-busy`, der gesperrte „Abbrechen“ mit
 Grund, der Fehler am Feld per `aria-invalid` und das Anlegen in der Karte der Postfächer; mit der Karte „Scanner
-anbinden“, dem zweiten Teil von #59, die Anleitung in Schritten. Alles, was mit „Vorschlag“ steht (ein Abschnitt trägt
-es in der Überschrift), steht noch nicht im Code oder weicht von ihm ab. Grundlage ist Issue #3;
+anbinden“, dem zweiten Teil von #59, die Anleitung in Schritten. Mit #57 (Startseite) kommen hinzu: die Karte „Nächster
+Schritt“ (eine Aufgabe, höchstens ein Knopf, drei Zustände), „Andere Wege“ eingeklappt im leeren Archiv, die Kopfleiste,
+die erst ab 1024 px klebt, und die Definitionsliste, die in schmaler Karte stapelt. Alles, was mit „Vorschlag“ steht (ein
+Abschnitt trägt es in der Überschrift), steht noch nicht im Code oder weicht von ihm ab. Grundlage ist Issue #3;
 Umsetzungs-Pull-Requests (zum Beispiel zu #57, #58, #59) führen jeweils ihren Teil ein und streichen das „Vorschlag“.
 
 ## Überblick
@@ -78,6 +80,10 @@ Die Rollen und Zeilenhöhen sind Vorschlag; `PageHeader.tsx` setzt den Titel heu
   nicht mitten zerrissen werden, wo es nicht nötig ist. Flex-Eltern bekommen `min-w-0`, sonst wächst die Seite seitwärts
   (Messung aus Issue #3, Playwright bei 390 px Breite: Verfahrensdoku 519 px, Dokumentseite 438 px).
   `e2e/umbruch-fokus.spec.ts` prüft beides.
+- Eine Definitionsliste in einer Karte ist erst ab 20 rem Karteninnenbreite zweispaltig (`@container`, `@xs:grid-cols-[auto_minmax(0,1fr)]`), darunter
+  steht der Name über dem Wert (`not-first:mt-2`, zweispaltig `@xs:not-first:mt-0`; ein bloßes `@xs:mt-0` verliert gegen `not-first:` an Spezifität): Die Spalte `auto` hat kein Maximum und verdrängte sonst den Wert auf 0 px
+  (Startseite, Karte „Unveränderbarkeit“ bei 1024 bis 1260 px). Werte brechen mit `[overflow-wrap:anywhere]`; ein Satz, der die
+  ganze Zeile füllt, nimmt `col-span-full`, nicht `col-span-2`.
 - Kein Text in Versalien mit Sperrung; Beschriftungen und Gruppennamen im Menü in Satzschreibung.
 
 ## Farben und Themes
@@ -139,7 +145,8 @@ Dazu kommt `--row-h` (44 px, bei Kompakt 36 px, siehe Tabellen).
 
 - **Mittel:** erst Abstand, dann Linie, dann Fläche; nie Linie und Fläche am selben Element (Siegel, Einmalwert,
   Einordnung haben heute beides).
-- **Linien:** 1 px `--border`, 1 px `--field-border`, 2 px `--fg` (Fokus, aktiver Reiter).
+- **Linien:** 1 px `--border`, 1 px `--field-border`, 2 px `--fg` (Fokus, aktiver Reiter), dazu 1 px `--fg` nur für die
+  Karte „Nächster Schritt“ (heute so in `NaechsterSchritt.tsx`; 19,90 : 1 hell, 19,06 : 1 dunkel gegen `--bg`): Hervorhebung durch Kontrast, nie durch Farbe.
 - **Rundungen:** 0, 4 (Teile), 6 (Bedienelemente), 8 (Behälter); voll nur Radio und Punkt. Keine Pillen: Zähler und
   Siegel-Etikett sind `rounded-md`.
 - **Kopfleiste** deckend in `--bg`, ohne Glas (heute `bg-bg/85 backdrop-blur`).
@@ -228,6 +235,9 @@ Dazu kommt `--row-h` (44 px, bei Kompakt 36 px, siehe Tabellen).
 - **Segment** (Vorschlag; Darstellung, Seite, Breite): gewählt `--primary` (der aktive Filter
   ebenso).
 - Ein Knopf, der nur ein Symbol zeigt, hat `aria-label`.
+- Führt die Hauptaktion auf eine andere Seite, ist sie ein `Link` mit den Klassen der Hauptaktion, kein `button`. In einer
+  Karte ist sie am Handy so breit wie die Karte (`w-full sm:w-auto`, heute nur `NaechsterSchritt.tsx`), `h-(--control-h)`
+  hoch; Hover und Druck siehe Bewegung.
 
 ## Symbole
 
@@ -248,7 +258,10 @@ Vorschlag:
 
 ## Bewegung und Reize
 
-Kaum Animation, nie Endlosbewegung, kein Blinken. Heute animiert nur `transition-transform` in `PageEditor.tsx`.
+Kaum Animation, nie Endlosbewegung, kein Blinken. Heute animieren nur `transition-transform` in `PageEditor.tsx`, der Dreher im Ladeknopf „Läuft …“
+(`animate-spin motion-reduce:animate-none`, `MailboxAnlegenTeile.tsx`) und der Druck des Hauptknopfs in `NaechsterSchritt.tsx`
+(`motion-safe:active:scale-97`, 100 ms). Die Hauptaktion hat am Hover keinen Übergang der Farbe: Er liefe beim Wechsel
+hell/dunkel mit, und axe misst mitten im Übergang zu wenig Kontrast.
 
 Vorschlag:
 
@@ -291,7 +304,8 @@ Vorschlag:
 
 ## Navigation
 
-Im Code (`Sidebar.tsx`, `Shell.tsx`): Seitenleiste, Zähler, Eintrag und Menü unter 1024 px.
+Im Code (`Sidebar.tsx`, `Shell.tsx`, `NaechsterSchritt.tsx`): Seitenleiste, Zähler, Eintrag, Menü unter 1024 px, die
+Kopfleiste heute und die Karte „Nächster Schritt“ der Startseite.
 
 - **Seitenleiste** mit drei Gruppen: Dokumente (Start, Eingang, Archiv), Ordnen und prüfen (Ordnung, Fristen, Prüfung),
   Einrichten (Quellen, Workflows, Verfahrensdokumentation, Zugänge, Benachrichtigungen). Jede Gruppe ist eine Liste, die
@@ -308,6 +322,22 @@ Im Code (`Sidebar.tsx`, `Shell.tsx`): Seitenleiste, Zähler, Eintrag und Menü u
   `--shadow-float`), dahinter liegt `--scrim` bis zum Rand; ein Klick darauf schließt. Die Leiste mit „Menü“ bleibt bei
   offenem Menü oben stehen (`sticky`), der Inhalt ist dann `inert`. Escape, Klick auf die Fläche, Seitenwechsel (auch
   Zurück) und der Wechsel auf 1024 px oder mehr schließen; Escape gibt den Fokus an den Knopf zurück.
+- **Startseite, „Nächster Schritt“** (`src/components/start/NaechsterSchritt.tsx`): Ganz oben steht **eine** Karte mit einer
+  Aufgabe und höchstens einem Knopf; die Aufgabe ist die `h2`, „Nächster Schritt“ ein `p` darüber, die `section` hängt mit
+  `aria-labelledby` an beiden. Sie hat drei Zustände, in dieser Reihenfolge: leeres Archiv („Erstes Dokument hochladen“,
+  Knopf „Dokument hochladen“), Eingang nicht leer („16 Dokumente einordnen“, Einzahl „1 Dokument einordnen“, Knopf „Dokumente
+  einordnen“) und sonst „Alles erledigt“. Beide Knöpfe führen nach `/eingang` (der Dateidialog lässt sich von außen nicht
+  öffnen); ein zweiter Knopf oder Link steht nie in der Karte. Hervorgehoben sind nur die beiden Aufgaben (Rand 1 px
+  `--fg`, Hauptknopf); „Alles erledigt“ ist ruhig: Symbol `circle-check` in `--fg`, Rand `--border`, kein Knopf, kein Grün
+  (`--ok` bleibt dem Siegel). Sichtbar ist die Karte nur für Rollen, die hochladen und einordnen dürfen (`darfBearbeiten`:
+  Inhaber, Mitarbeiter mit „bearbeiten“); wer es nicht darf, sieht keine Karte. Bevor `/api/start` und `/api/ich`
+  geantwortet haben, steht keine Karte, nie eine geratene Aufgabe. Im leeren Archiv steht darunter „Andere Wege“ (Postfach
+  verbinden, aus Paperless-ngx übernehmen, als App installieren), nur für den Inhaber: ein `<details>` ohne Kasten, beim
+  Laden immer zugeklappt; „Dokument hochladen“ bleibt die einzige Hauptaktion der Seite.
+- **Kopfleiste heute** (`Shell.tsx`): auf allen Breiten über dem Inhalt, `relative z-20`, sonst malen positionierte
+  Elemente der Seite über Suche und Glocke. Sie klebt nur ab `lg` (`lg:sticky`); darunter klebt bei offenem Menü die
+  Leiste mit „Menü“ an derselben Stelle und verdeckte sonst die Überschrift „Überblick“. Ab `lg` hat `html`
+  `scroll-pt-14` (`index.html`), damit ein fokussiertes Element nicht unter ihr liegt (WCAG 2.4.11).
 
 ## Navigation (Vorschlag)
 
@@ -316,7 +346,8 @@ Im Code (`Sidebar.tsx`, `Shell.tsx`): Seitenleiste, Zähler, Eintrag und Menü u
   Suchfeld, Escape schließt, der Fokus kehrt zum Knopf zurück, das Symbol wird zum `x`. Menü und Suche sind nie zugleich
   offen: Öffnet das eine, schließt das andere.
 - **Kopfleiste** (ab 1024 px): 56 px, Linie unten, deckend, bleibt beim Scrollen stehen. Links der Titel der Seite
-  (`PageHeader` stellt ihn mit `InKopfzeile` hinein), rechts die Suche (höchstens `max-w-md`) und die Glocke.
+  (`PageHeader` stellt ihn mit `InKopfzeile` hinein), rechts die Suche (höchstens `max-w-md`) und die Glocke. Den heutigen Stand
+  beschreibt „Kopfleiste heute“ unter Navigation.
 - **Seitenkopf:** Die Erklärung steht am Anfang des Inhalts als Lesen in `--muted`, die Hauptaktion rechts daneben, am
   Handy darunter. Jeder Seite steht ein Einleitungssatz voran. Die Hauptaktion steht nie in der Mitte des leeren
   Zustands und nie doppelt.
@@ -326,8 +357,8 @@ Im Code (`Sidebar.tsx`, `Shell.tsx`): Seitenleiste, Zähler, Eintrag und Menü u
   Rechts in der Leiste darf ein kurzer Zustand stehen (etwa „Alle Angaben sind gemacht.“). So geteilt: Ordnung, Quellen
   (Postfächer, Scannen, Umzug, Schnittstelle), Fristen (Übersicht, Sperren, Vorlagen und Fristen) und Verfahrensdokumentation
   (Angaben, Dokument).
-- **Startseite:** Ohne sichtbaren Seitenkopf: „Start“ steht nur als `h1` für Screenreader und im Tab
-  (`PageHeader versteckt`), die Überschrift „Überblick“ steht oben in der Kopfleiste; unter 1024 px ersetzt „Überblick“ als sichtbare `h1` am Anfang des Inhalts die versteckte (Vorschlag). Oben vier Kennzahl-Kacheln
+- **Startseite, Rest unter der Karte „Nächster Schritt“** (siehe Navigation): Ohne sichtbaren Seitenkopf: „Start“ steht nur als `h1` für Screenreader und im Tab
+  (`PageHeader versteckt`), die Überschrift „Überblick“ steht oben in der Kopfleiste; unter 1024 px ersetzt „Überblick“ als sichtbare `h1` am Anfang des Inhalts die versteckte (Vorschlag). Unter der Karte vier Kennzahl-Kacheln
   gleicher Bauart (`src/components/start/Ueberblick.tsx`): Beschriftung mit Symbol rechts, Wert, ein kleines Diagramm,
   eine Zeile darunter. Die vier Zeilen liegen in einem Subgrid, damit sie über alle Kacheln auf einer Linie stehen. Jede
   Kachel hat ihre eigene Art Diagramm, alle 32 px hoch: Archiv den Verlauf der letzten zwölf Monate als Balken
@@ -432,6 +463,7 @@ Ein Satz und **genau ein** Knopf zur nächsten Handlung: „Noch keine Dokumente
 Postfach. [Postfach verbinden]“. „Keine Treffer für „Rechnung“. [Filter zurücksetzen]“ ist etwas anderes als „Noch keine
 Dokumente“ und darf nie wie ein leeres Archiv aussehen. Umgesetzt für Archiv und Eingang (`DocumentList.tsx`); die
 übrigen Leerzustände („Noch keine Tags“, „Noch keine Postfächer“ …) haben noch keinen Knopf. Gestaltung siehe Behälter.
+Auf der Startseite ist das leere Archiv für alle, die hochladen dürfen, die Karte „Nächster Schritt“ mit demselben Knopf.
 
 ### Einmalwert
 
@@ -509,3 +541,5 @@ Das soll der Maintainer entscheiden:
 - Ob eine Einstellung „größere Schrift“ oder „ruhige Ansicht“ unter „Konto“ gewünscht ist.
 - Verben der Tabelle oben: Stimmt die Zuordnung, bevor `de.json` und `en.json` angeglichen werden?
 - Ob die Knopfart „Gefahr“ eine Komponente wird oder nur Klassen bleibt.
+- Was die Kopfleiste der Startseite zeigt: heute „Überblick“ (die `h1` „Start“ bleibt versteckt), das Mockup „Start“. Mit der
+  Karte „Nächster Schritt“ darunter passt „Start“ besser; das ändert die Überschriftenfolge und wäre ein eigener Schritt.

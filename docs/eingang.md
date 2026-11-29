@@ -30,10 +30,11 @@ Das gilt für alle, die hochladen dürfen.
 
 ## Startseite
 
-Ist das Archiv noch leer, zeigt die Startseite dem Inhaber „Erste Schritte“: hochladen, Postfach verbinden, aus
-Paperless-ngx übernehmen und Belegt als App aufs Handy legen.
+Ganz oben steht der nächste Schritt: Dokumente einordnen oder das erste Dokument hochladen, jeweils mit einem Knopf,
+sonst „Alles erledigt“. Das sehen der Inhaber und Mitarbeiter mit dem Recht „bearbeiten“. Im leeren Archiv stehen
+darunter, eingeklappt, die anderen Wege (Postfach, Paperless-ngx, App); die sieht nur der Inhaber.
 
-Ganz oben zeigt die Startseite, was ansteht, mit kleinen Diagrammen (Verlauf der letzten zwölf Monate,
+Darunter zeigt die Startseite, was ansteht, mit kleinen Diagrammen (Verlauf der letzten zwölf Monate,
 Anteil eingeordnet, Belegung des Datenträgers): wie viel im Eingang liegt, wie viele Dokumente das Archiv hat und
 wie viele in diesem Jahr eingingen, offene Löschanträge, aktive Sperren mit der Zahl der Dokumente darunter, die Größe
 der Originale (jede Datei einmal) und die Fristen, die in den nächsten 90 Tagen enden, mit dem Tag, ab dem das
@@ -49,7 +50,7 @@ der Treffer neben jeder gespeicherten Ansicht.
 
 Unter „Kacheln wählen“ zeigst du [gespeicherte Ansichten](ordnung.md#gespeicherte-ansichten) als Kacheln, jede mit der
 Zahl der Treffer und den ersten fünf in ihrer Sortierung. Die Auswahl gilt für deinen Zugang. Die Steuerberatung sieht
-dieselbe Startseite; der Prüfer nur die Zahlen seines Zeitraums und die Kette, nichts zu Löschanträgen, Sperren,
+dieselbe Startseite ohne den nächsten Schritt; der Prüfer nur die Zahlen seines Zeitraums und die Kette, nichts zu Löschanträgen, Sperren,
 Quellen und Speicher; ein [Mitarbeiter](zugaenge.md#mitarbeiter) nur die Zahlen seines Sichtbereichs. Der Eingang selbst liegt unter `/eingang`.
 
 ![Startseite mit Zahlen zu Eingang, Archiv, Löschanträgen, Sperren und Speicher, Fristen der nächsten 90 Tage, Quellen, Unveränderbarkeit und einer Kachel aus einer gespeicherten Ansicht](assets/screenshot-start.png)
