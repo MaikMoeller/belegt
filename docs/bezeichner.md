@@ -7,7 +7,8 @@ description: >-
 
 # Bezeichner im Code
 
-Exportierte Namen, Dateien und Ordner im Code sind englisch, Dateien in `kebab-case`. Tabellen, Spalten, String-Werte
+Exportierte Namen, Dateien und Ordner im Code sind englisch; mehrere Wörter in Dateinamen trennt ein Bindestrich
+(`archive-view.ts`), React-Komponenten behalten ihren Namen in PascalCase. Tabellen, Spalten, String-Werte
 (etwa `"buecher"` oder `"inhaber"`), Kommentare und die Schlüssel der Texte (Paraglide) bleiben deutsch: Sie stehen in der
 Datenbank, in der Schnittstelle und in gespeicherten Ansichten.
 
@@ -42,7 +43,7 @@ diese Seite einmal fest. Umgestellt ist bisher `shared/`; `server/`, `src/` und 
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Recht | `permission` | Oberfläche: „Permission“. |
 | Regel (Vorschlag beim Einordnen) | `rule` | `Rule`; der Vorschlag heißt `Suggestion`, vorschlagen `suggest`. |
-| Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter). |
+| Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter) für Variablen und Funktionen; die Werte (`"inhaber"`, `"pruefer"` …) bleiben. |
 | Seitengröße (je Seite) | `pageSize` | `DEFAULT_PAGE_SIZE`, `PAGE_SIZE_OPTIONS`. |
 | Sichtbereich | `scope` | Was ein Mitarbeiter sieht; Oberfläche: „Scope“. |
 | Siegel | `seal` | Oberfläche: „Seal“. |
@@ -52,7 +53,7 @@ diese Seite einmal fest. Umgestellt ist bisher `shared/`; `server/`, `src/` und 
 | Verfahrensdokumentation | `procedureDocumentation` | Oberfläche: „Procedure documentation“. |
 | Workflow | `workflow` | Quellen eines Dokuments: `WORKFLOW_SOURCES`. |
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
-| Zeitraum (Datumsfilter) | `dateRange` | `DateRange`. Die Oberfläche sagt „Period“; im Code `range`, damit es nicht mit der Frist (`RetentionPeriod`) verwechselt wird. |
+| Zeitraum (Datumsfilter) | `dateRange` | `DateRange`. Die Oberfläche sagt „Period“; der Code sagt „range“, damit es nicht mit der Frist (`RetentionPeriod`) verwechselt wird. |
 | Zuordnung, Zuordnungsregel | `matching` | `MatchingRule`, `MatchAlgorithm`; „unscharf“ heißt `fuzzy`. Oberfläche: „Matching“. |
 
 ## Ausnahmen
