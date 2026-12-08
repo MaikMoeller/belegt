@@ -260,7 +260,7 @@ export const WERKZEUGE: Werkzeug[] = [
       } catch (err) {
         const meldung = regelVerletzt(err);
         if (meldung) throw werkzeugFehler(meldung);
-        // fristende lehnt etwa einen Tag ab, den es nicht gibt; Datenbankfehler gehen nicht mit ihrem Text hinaus
+        // retentionEnd lehnt etwa einen Tag ab, den es nicht gibt; Datenbankfehler gehen nicht mit ihrem Text hinaus
         if (err instanceof Error && !("code" in err) && !("cause" in err && err.cause))
           throw werkzeugFehler(err.message);
         throw err;
