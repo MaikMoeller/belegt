@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { eRechnungLesen, inCent } from "./erechnung.ts";
+import { eRechnungLesen } from "./erechnung.ts";
 
 const beispiel = (name: string) => readFileSync(new URL(`./beispiele/${name}`, import.meta.url), "utf8");
 
@@ -31,12 +31,25 @@ describe("E-Rechnung lesen", () => {
     });
   });
 
-  it("erkennt eine UBL-Gutschrift und lehnt anderes XML und Kaputtes ab", () => {
+  it("erkennt eine UBL-Gutschrift und CII-381 ohne Vorzeichenumkehr und lehnt anderes XML und Kaputtes ab", () => {
     const gutschrift = beispiel("ubl.xml")
       .replaceAll("ubl:Invoice", "ubl:CreditNote")
       .replace(":Invoice-2", ":CreditNote-2")
-      .replaceAll("InvoiceTypeCode>380", "CreditNoteTypeCode>381");
-    expect(eRechnungLesen(gutschrift)).toMatchObject({ syntax: "ubl", typ: "381", nummer: "2026/77" });
+      .replaceAll("InvoiceTypeCode", "CreditNoteTypeCode")
+      .replace("CreditNoteTypeCode>380", "CreditNoteTypeCode>381");
+    expect(eRechnungLesen(gutschrift)).toMatchObject({
+      syntax: "ubl",
+      typ: "381",
+      nummer: "2026/77",
+      bruttoCent: 119060,
+    });
+    const ciiGutschrift = beispiel("cii.xml")
+      .replace("<ram:TypeCode>380</ram:TypeCode>", "<ram:TypeCode>381</ram:TypeCode>")
+      .replace(
+        "<ram:GrandTotalAmount>119.00</ram:GrandTotalAmount>",
+        "<ram:GrandTotalAmount>-119.00</ram:GrandTotalAmount>",
+      );
+    expect(eRechnungLesen(ciiGutschrift)).toMatchObject({ syntax: "cii", typ: "381", bruttoCent: -11900 });
     expect(eRechnungLesen("<rss><channel/></rss>")).toBeNull();
     expect(eRechnungLesen("<<kein xml")).toBeNull();
   });
@@ -49,24 +62,21 @@ describe("E-Rechnung lesen", () => {
     expect(eRechnungLesen(xml)?.verkaeufer).toBe('Müller <Werkstatt> & "Söhne" &unbekannt;');
   });
 
-  it("rechnet Beträge ohne Fließkomma in Cent", () => {
-    expect(inCent("119.00")).toBe(11900);
-    expect(inCent("0.1")).toBe(10);
-    expect(inCent("-5.5")).toBe(-550);
-    expect(inCent("12")).toBe(1200);
-    expect(inCent("1.230")).toBe(123);
-    expect(inCent("1.234")).toBeNull();
-    expect(inCent("1,00")).toBeNull();
-    expect(inCent(null)).toBeNull();
-    expect(inCent("99999999999.99")).toBe(9999999999999);
+  it("Angriff: lehnt XML mit interner DTD-Entität (<!DOCTYPE>) ab statt Entitäten aufzulösen", () => {
+    const mitDtd = beispiel("ubl.xml")
+      .replace("<ubl:Invoice", '<!DOCTYPE Invoice [ <!ENTITY f "Scheinfirma GmbH"> ]>\n<ubl:Invoice')
+      .replace("Werkstatt Beispiel GmbH", "&f;");
+    expect(eRechnungLesen(mitDtd)).toBeNull();
   });
 
-  it("nimmt kein Rechnungsdatum, das es nicht gibt (BT-2)", () => {
+  it("erkennt fehlerhafte oder unvollständige E-Rechnungen weiter für den KoSIT-Validator, ohne ungültige Daten", () => {
     const ubl = (tag: string) => `<Invoice><ID>1</ID><IssueDate>${tag}</IssueDate></Invoice>`;
-    expect(eRechnungLesen(ubl("2026-13-45"))?.datum).toBeNull();
-    expect(eRechnungLesen(ubl("2026-02-30"))?.datum).toBeNull();
-    expect(eRechnungLesen(ubl("2028-02-29"))?.datum).toBe("2028-02-29");
+    expect(eRechnungLesen(ubl("2026-13-45"))).toMatchObject({ syntax: "ubl", datum: null });
+    expect(eRechnungLesen(ubl("2026-02-30"))).toMatchObject({ syntax: "ubl", datum: null });
+    expect(eRechnungLesen(beispiel("ubl.xml").replace("2026-04-02", "2028-02-29"))?.datum).toBe("2028-02-29");
     const cii = `<CrossIndustryInvoice><ExchangedDocument><IssueDateTime><DateTimeString>20250229</DateTimeString></IssueDateTime></ExchangedDocument></CrossIndustryInvoice>`;
-    expect(eRechnungLesen(cii)?.datum).toBeNull();
+    expect(eRechnungLesen(cii)).toMatchObject({ syntax: "cii", datum: null });
+    const ohneNetto = beispiel("ubl.xml").replace(/<cbc:TaxExclusiveAmount[^>]*>[^<]*<\/cbc:TaxExclusiveAmount>/, "");
+    expect(eRechnungLesen(ohneNetto)).toMatchObject({ syntax: "ubl" });
   });
 });

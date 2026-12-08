@@ -30,10 +30,11 @@ Das gilt für alle, die hochladen dürfen.
 
 ## Startseite
 
-Ist das Archiv noch leer, zeigt die Startseite dem Inhaber „Erste Schritte“: hochladen, Postfach verbinden, aus
-Paperless-ngx übernehmen und Belegt als App aufs Handy legen.
+Ganz oben steht der nächste Schritt: Dokumente einordnen oder das erste Dokument hochladen, jeweils mit einem Knopf,
+sonst „Alles erledigt“. Das sehen der Inhaber und Mitarbeiter mit dem Recht „bearbeiten“. Im leeren Archiv stehen
+darunter, eingeklappt, die anderen Wege (Postfach, Paperless-ngx, App); die sieht nur der Inhaber.
 
-Ganz oben zeigt die Startseite, was ansteht, mit kleinen Diagrammen (Verlauf der letzten zwölf Monate,
+Darunter zeigt die Startseite, was ansteht, mit kleinen Diagrammen (Verlauf der letzten zwölf Monate,
 Anteil eingeordnet, Belegung des Datenträgers): wie viel im Eingang liegt, wie viele Dokumente das Archiv hat und
 wie viele in diesem Jahr eingingen, offene Löschanträge, aktive Sperren mit der Zahl der Dokumente darunter, die Größe
 der Originale (jede Datei einmal) und die Fristen, die in den nächsten 90 Tagen enden, mit dem Tag, ab dem das
@@ -49,7 +50,7 @@ der Treffer neben jeder gespeicherten Ansicht.
 
 Unter „Kacheln wählen“ zeigst du [gespeicherte Ansichten](ordnung.md#gespeicherte-ansichten) als Kacheln, jede mit der
 Zahl der Treffer und den ersten fünf in ihrer Sortierung. Die Auswahl gilt für deinen Zugang. Die Steuerberatung sieht
-dieselbe Startseite; der Prüfer nur die Zahlen seines Zeitraums und die Kette, nichts zu Löschanträgen, Sperren,
+dieselbe Startseite ohne den nächsten Schritt; der Prüfer nur die Zahlen seines Zeitraums und die Kette, nichts zu Löschanträgen, Sperren,
 Quellen und Speicher; ein [Mitarbeiter](zugaenge.md#mitarbeiter) nur die Zahlen seines Sichtbereichs. Der Eingang selbst liegt unter `/eingang`.
 
 ![Startseite mit Zahlen zu Eingang, Archiv, Löschanträgen, Sperren und Speicher, Fristen der nächsten 90 Tage, Quellen, Unveränderbarkeit und einer Kachel aus einer gespeicherten Ansicht](assets/screenshot-start.png)
@@ -58,7 +59,9 @@ Quellen und Speicher; ein [Mitarbeiter](zugaenge.md#mitarbeiter) nur die Zahlen 
 
 „Schnell einordnen“ im Eingang öffnet das erste Dokument im Schnellmodus: Die Tasten 1 bis 7 wählen die Art (in der
 Reihenfolge der Auswahl), Enter ordnet ein und öffnet das nächste Dokument, ← und → blättern. Titel und Korrespondent
-lassen sich weiter tippen; nach dem letzten Dokument geht es zurück in den leeren Eingang.
+lassen sich weiter tippen; nach dem letzten Dokument geht es zurück in den leeren Eingang. Enter ordnet jedes Dokument
+nur einmal ein: Ein zweites Enter, während noch gespeichert wird, und die Wiederholung eines gehaltenen Enter tun nichts,
+damit kein Dokument ungesehen eingeordnet wird.
 
 ## Archivnummer
 
@@ -170,9 +173,10 @@ bei JMAP Sitzung und Ordner) und bricht nach 15 Sekunden ab. Schlägt die Prüfu
 nennt den Grund (Anmeldung, Server, Ordner, Zeit); deine Eingaben bleiben stehen. Steht die Verbindung, startet der erste Abruf von selbst, und die Meldung verlinkt den Eingang. Das Passwort liegt verschlüsselt in der Datenbank (AES-256-GCM, Schlüssel
 `BELEGT_SCHLUESSEL`) und erscheint weder in der Oberfläche noch im Audit-Log. Am Postfach steht bei erkanntem Grund nur ein fester Satz (etwa „Die Anmeldung beim Postfach ist fehlgeschlagen“), bei einem Fehler der eigenen Datenbank „Der Abruf ist an der Datenbank gescheitert“ (nie die Anweisung mit ihren Parametern), sonst die kurze Fehlermeldung ohne die Antwort des Servers und mit ersetzten Zugangsdaten; nur die Antwort auf das Anlegen zeigt dem Inhaber den Text des Servers, und enthält er Passwort oder Token (auch kodiert, ohne Beachtung der Groß-/Kleinschreibung), ersetzt Belegt ihn durch einen festen Satz. Anlegen darf nur der Inhaber: Die Prüfung verbindet sich mit jedem Host, den der Server erreicht. Bei IMAP läuft eine abgebrochene Prüfung bis zum Zeitlimit von imapflow im Hintergrund weiter, bei JMAP endet sie mit der Frist.
 
-Name, Server, Port, TLS, Benutzer, Ordner und Passwort lassen sich ändern (ohne neues Passwort bleibt das alte). Server,
-Port, Benutzer oder das Abschalten von TLS eines Passwort-Postfachs gehen nur zusammen mit einem neuen Passwort, damit
-das gespeicherte nicht an einen anderen Server oder unverschlüsselt geht. Ändert sich Server, Port, Benutzer oder Ordner,
+Name, Server, Port, TLS, Benutzer, Ordner und Passwort lassen sich ändern (ohne neues Passwort bleibt das alte). Bei IMAP
+verlangt Belegt auch mit abgeschaltetem direktem TLS (etwa Port 143) verbindlich STARTTLS und bricht ohne Verschlüsselung
+vor der Anmeldung ab. Server, Port, Benutzer oder das Abschalten von TLS eines Passwort-Postfachs gehen nur zusammen mit
+einem neuen Passwort, damit das gespeicherte nicht an einen anderen Server oder (bei JMAP) unverschlüsselt geht. Ändert sich Server, Port, Benutzer oder Ordner,
 beginnt der Abruf von vorn; bei einem anderen Server, Port oder Benutzer entfallen zudem die noch vorgemerkten Aktionen
 (im Protokoll als entfallen), weil ihre UIDs zum alten Postfach gehörten. Bei einem Postfach
 über Microsoft oder Google gehen nur Name und Ordner; Passwort, Server, Port, TLS und Benutzer bleiben. Entfernen geht,
@@ -285,7 +289,7 @@ Tag der Entstehung, Titel, Korrespondent und eine kurze Begründung; gibt es Tag
 davon aus, neue legt es nie an. Für den Korrespondenten bekommt es die Namen der Liste und nimmt deren Schreibweise. Er schickt dafür Dateiname, Mailkopf und Text des
 Dokuments an das Modell; deshalb gehört es auf einen eigenen Server, etwa Ollama im selben Netz (in Compose mit
 `--profile ki`, dann einmal `docker compose exec ollama ollama pull <Modell>`). Ein Vorschlag ist nur ein Vorschlag: Auf
-der Seite des Dokuments übernimmt „Übernehmen“ die Felder ins Formular, eingeordnet wird erst mit „Einordnen“. Belegt
+der Seite des Dokuments übernimmt „Übernehmen“ die Felder ins Formular, eingeordnet wird erst beim Einordnen. Belegt
 prüft jede Antwort (nur die bekannten Arten, nur Tage, die es gibt); Anweisungen im Text eines Dokuments ändern daran
 nichts. Gefragt wird, sobald der Text gelesen ist; bei `.doc`, `.xls`, `.ppt` und `.rtf` wartet der Worker mit
 `VORSCHAU_URL` auf den Text aus der [Ansicht](#ansicht-von-office-dateien), ohne fragt er gleich. Der Vorschlag ist aus

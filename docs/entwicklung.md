@@ -48,9 +48,10 @@ Vorschaubilder `pdftoppm`; sonst werden sie übersprungen. Den Test mit dem echt
 TEST_DATABASE_URL=postgres://belegt:belegt@localhost:5432/belegt_test bun run test
 ```
 
-Die Tests der Sicherung (`deploy/backup/backup.test.ts`) brauchen `pg_dump`, `pg_restore`, `psql` und `flock` und
-nehmen für restic einen Nachbau (`deploy/backup/restic-attrappe.sh`); das echte restic läuft in der CI im Job
-„Container bauen und starten“.
+Die Tests der Sicherung (`deploy/backup/skripte.test.ts`) prüfen Belegts Skripte für das gemeinsame Backup-Image
+(`ablegen`, `pruefen`, `einspielen`, `melden`) und brauchen `pg_dump` und `pg_restore` in der Version der
+Testdatenbank, dazu `psql`, `sha256sum` und `jq`. Das Image selbst (restic, Zeitplan, Statusdatei) testet
+Speicherstadt/bausteine; das echte restic läuft in der CI im Job „Container bauen und starten“.
 
 Die E2E-Tests starten einen eigenen Server mit frischer Datenbank unter `E2E_DATABASE_URL` (Vorgabe
 `postgres://belegt:belegt@localhost:5432/belegt_e2e`; sie wird gelöscht und neu angelegt) und richten Belegt zuerst
@@ -106,7 +107,7 @@ löschen sie wieder.
 
 ## Migrationen
 
-Die erste Migration (`drizzle/0000_gobd_kern.sql`) ist die SQL-Vorlage aus `@firsttris/gobd-kern` mit dem Präfix
+Die erste Migration (`drizzle/0000_gobd_kern.sql`) ist die SQL-Vorlage aus `@speicherstadt/gobd-kern` mit dem Präfix
 `belegt`: Audit-Log als Hash-Kette, Siegel, Sperren und die Prüfung. Tabellen stehen in `server/db/schema.ts`;
 `bun --bun drizzle-kit generate --name <name>` erzeugt die Migration, versiegelte und protokollierte Tabellen meldet
 sie danach mit `SELECT belegt_seal_table('…')` oder `SELECT belegt_audit_table('…')` an. Rechte vergibt keine
@@ -114,7 +115,7 @@ Migration: Nach jedem Lauf leitet `server/db/rollen.ts` sie aus den Triggern ab 
 DELETE); `server/db/rollen.test.ts` versucht als App-Rolle, was verboten ist. Eine Migration, die schon
 auf `main` ist, wird nie mehr geändert.
 
-Der Kern kommt als Datei vom Release in Haben (`package.json`); eine neue Version trägt man dort mit der neuen URL ein. Ändert
+Der Kern kommt als Datei vom Release in `Speicherstadt/bausteine` (`package.json`); eine neue Version trägt man dort mit der neuen URL ein. Ändert
 sie das SQL der Vorlage, übernimmt eine neue Migration die geänderte Funktion mit `CREATE OR REPLACE`, erzeugt aus
 dem Paket (so `0057_siegel_aus_der_kette.sql` für die Prüfung aus 0.2.1, die fehlende Siegel aus der Kette meldet).
 

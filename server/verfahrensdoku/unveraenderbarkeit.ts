@@ -4,7 +4,7 @@ import {
   kernAbschnitt,
   tagInDeutschland,
   type VerfahrensdokuAbschnitt,
-} from "@firsttris/gobd-kern/verfahrensdoku";
+} from "@speicherstadt/gobd-kern/verfahrensdoku";
 import { countLabel } from "../../shared/count.ts";
 import type { Kettenpruefung } from "../pruefung/kette.ts";
 

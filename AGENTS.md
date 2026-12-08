@@ -10,6 +10,10 @@ Die Regeln stehen einmal: Beitragen in [`docs/mitwirken.md`](docs/mitwirken.md),
 
 ## Skills
 
+Weitere aus der Werkbank: `funde-sichten` (ob aus einem Nebenfund ein Issue wird).
+
+Weitere aus der Werkbank: `sicherheit-pruefen` (Lücken mit Angriffstest belegen, parallel zu `tdd-review` oder als Audit).
+
 Die Schritte für wiederkehrende Aufgaben stehen in [`.agents/skills`](.agents/skills); jeder Agent folgt denselben
 Dateien. Aus der [Werkbank](https://github.com/Speicherstadt/werkbank) (gleich in allen Projekten, Änderungen dort):
 `beitrag` (Branch, Commits, Pull Request als Entwurf, dann Selbstprüfung und Review), `beitrag-pruefen` (gewollt,
@@ -54,5 +58,5 @@ Board auf GitHub), `release`, `fehler-eingrenzen` (Ursache eines Fehlers über e
   ([Glossar der Bezeichner](docs/bezeichner.md)).
 - Funktional, keine Klassen; Dateien über ~400 Zeilen und Funktionen über ~80 Zeilen werden geteilt.
 - Bun, nicht Node, npm oder pnpm: `bun run test` startet Vitest, `bun test` wäre Buns eigener Runner.
-- Der GoBD-Kern kommt als Paket `@firsttris/gobd-kern` aus dem Repo von Haben, nicht als Kopie im Code.
+- Der GoBD-Kern kommt als Paket `@speicherstadt/gobd-kern` aus `Speicherstadt/bausteine`, nicht als Kopie im Code.
 - Fremde, nicht committete Änderungen gehören jemand anderem (oft einem anderen Agenten): beim eigenen Umfang bleiben.

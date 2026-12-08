@@ -52,14 +52,14 @@ Belegt nutzt denselben Stack und dieselben Prüfungen wie Haben, Kontext und Sch
 
 Was GoBD betrifft (Sperren, Kette, Löschlauf), wird immer gegen Postgres getestet, nie nur mit Mocks. Ein Fehler beginnt mit einem roten Test. Vor jedem Merge ein unabhängiges Review durch einen eigenen Agenten.
 
-## GoBD-Kern aus Haben
+## GoBD-Kern aus `Speicherstadt/bausteine`
 
-Der Kern wird in Haben als Paket `packages/gobd-kern` herausgelöst ([firsttris/haben#935](https://github.com/firsttris/haben/issues/935)). Er erscheint nicht auf npm, sondern als Datei an einem Release von Haben (Tag `gobd-kern-vX.Y.Z`); Belegt installiert ihn über deren URL, `bun.lock` hält den Hash fest.
+Der Kern liegt als Paket `packages/gobd-kern` (`@speicherstadt/gobd-kern`) in [Speicherstadt/bausteine](https://github.com/Speicherstadt/bausteine) (ursprünglich aus Haben herausgelöst, [firsttris/haben#935](https://github.com/firsttris/haben/issues/935)). Er erscheint nicht auf npm, sondern als Datei an einem Release von `Speicherstadt/bausteine` (Tag `gobd-kern-vX.Y.Z`); Belegt installiert ihn über deren URL, `bun.lock` hält den Hash fest.
 
 - **TypeScript** (Speicher unter SHA-256, `withActor`, Prüfung von Kette und Siegeln, `index.xml` nach dem Beschreibungsstandard) gibt es einmal; Belegt installiert das Paket mit fester Version.
 - **Verfahrensdokumentation** (Datenmodell, Angaben zum Betrieb, Texte zum Kern, Markdown) kommt ab Version 0.2.0 aus dem Paket; Belegt ergänzt seine eigenen Abschnitte.
 - **SQL** (Trigger, Kette, Siegel, Sperre gegen `TRUNCATE`) kommt als Vorlage aus dem Paket und wird einmal in die erste Migration von Belegt übernommen. Haben behält seine bestehenden Migrationen unverändert.
-- **E-Rechnung:** Belegt liest die Kopfdaten selbst (EN 16931, CII und UBL, auch in ZUGFeRD); geprüft wird die Rechnung nicht.
+- **E-Rechnung:** Belegt liest die Kopfdaten über `@speicherstadt/einvoice` (EN 16931, CII und UBL, auch in ZUGFeRD); die vollständige Prüfung übernimmt optional der KoSIT-Validator.
 
 ## Phasen
 
@@ -107,7 +107,7 @@ Stand nach den Etappen Scannen, Ordnung, Dokument, Unterwegs, Umzug, Alltag und 
 | Workflow-Auslöser „geändert“ und „Zeitplan“; Workflows bearbeiten | niedrig | offen |
 | Weitere Sprachen der Oberfläche (heute Deutsch und Englisch) | niedrig | offen |
 | Bedienung: Zeitraum im Archiv, Workflow-Editor in Schritten, Formulare erst auf Klick, einheitliche Checkboxen | mittel | erledigt |
-| Bedienung: Dokumentseite mit großer Vorschau, Reitern und Blättern, „Einordnen & weiter“ | mittel | erledigt |
+| Bedienung: Dokumentseite mit großer Vorschau, Reitern und Blättern, „Einordnen und weiter“ | mittel | erledigt |
 | Bedienung: Tags-Filter als durchsuchbare Liste, Kacheln mit Tags und Schnellknöpfen | mittel | erledigt |
 | Bedienung: Hochladen durch Ziehen und Ablegen auf jeder Seite, mit Stand | mittel | erledigt |
 | Bedienung: Suche in der Kopfzeile mit Vorschlägen | mittel | erledigt |
