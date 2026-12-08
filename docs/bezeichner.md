@@ -14,7 +14,7 @@ Datenbank, in der Schnittstelle und in gespeicherten Ansichten.
 
 Die Oberfläche ist schon englisch (`messages/en.json`); wo sie ein Wort hat, nimmt der Code dasselbe. Jeden Begriff legt
 diese Seite einmal fest. Umgestellt ist bisher `shared/`; `server/`, `src/` und `e2e/` folgen in eigenen Pull Requests
-([#89](https://github.com/Speicherstadt/belegt/issues/89)).
+([#89](https://github.com/Speicherstadt/belegt/issues/89)); Namen, die der Code noch nicht hat, gelten für diese.
 
 ## Begriffe
 
@@ -45,7 +45,7 @@ diese Seite einmal fest. Umgestellt ist bisher `shared/`; `server/`, `src/` und 
 | Regel (Vorschlag beim Einordnen) | `rule` | `Rule`; der Vorschlag heißt `Suggestion`, vorschlagen `suggest`. |
 | Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter) für Variablen und Funktionen; die Werte (`"inhaber"`, `"pruefer"` …) bleiben. |
 | Seitengröße (je Seite) | `pageSize` | `DEFAULT_PAGE_SIZE`, `PAGE_SIZE_OPTIONS`. |
-| Sichtbereich | `scope` | Was ein Mitarbeiter sieht; Oberfläche: „Scope“. |
+| Sichtbereich | `scope` | Was ein Mitarbeiter sieht; die Oberfläche sagt im Text „scope“. |
 | Siegel | `seal` | Oberfläche: „Seal“. |
 | Sortierung | `SortOrder` | `SORT_ORDERS`. |
 | Sperre | `hold` | Ein gesperrtes Dokument: `held`. Oberfläche: „Hold“. |
