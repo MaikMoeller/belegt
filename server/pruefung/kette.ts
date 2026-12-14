@@ -1,4 +1,5 @@
 import { desc, sql } from "drizzle-orm";
+import type { ChainCheck } from "../../shared/api/operations.ts";
 import { mitAkteur, type Tx } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { kettenpruefungen } from "../db/schema.ts";
@@ -10,15 +11,7 @@ import { type Befund, pruefen } from "../dokumente/dokumente.ts";
  * selbst liest das ganze Audit-Log und wird mit ihm langsamer, deshalb nicht bei jedem Aufruf der Startseite.
  */
 
-export interface Kettenpruefung {
-  geprueftAm: string;
-  ok: boolean;
-  befunde: number;
-  befundListe: Befund[];
-  eintraege: number;
-  dauerMs: number;
-  ausgeloestVon: string;
-}
+export type Kettenpruefung = ChainCheck;
 
 /** Name der Sperre in Postgres, die ein Lauf bis zum Ende seiner Transaktion hält */
 export const KETTE_SPERRE = "belegt_kettenpruefung";

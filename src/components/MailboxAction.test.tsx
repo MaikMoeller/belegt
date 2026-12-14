@@ -27,6 +27,10 @@ const quelle: Quelle = {
   loeschenNachSperre: true,
   loeschenBestaetigtVon: "nutzer:anna@example.org",
   loeschenBestaetigtAm: "2026-11-01T10:00:00Z",
+  uidValidity: null,
+  letzterErfolg: null,
+  jmapStand: null,
+  erstelltAm: "2026-11-01T09:00:00Z",
 };
 
 const zeigen = (client: QueryClient, q: Quelle = quelle) =>

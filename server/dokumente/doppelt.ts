@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
+import type { ExistingDocument } from "../../shared/api/documents.ts";
 import { mitAkteur, type Tx } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
@@ -13,7 +14,7 @@ import { type Dokument, type Eingang, type Umgebung, zeileAnlegen } from "./doku
  */
 
 /** Das vorhandene Dokument; id und asn null, wenn der Zugang es nicht sehen darf (nur „liegt schon vor“) */
-export type Vorhanden = { id: string; asn: number } | { id: null; asn: null };
+export type Vorhanden = ExistingDocument;
 
 export const sha256Von = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 

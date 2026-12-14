@@ -1,3 +1,4 @@
+import type { IssuedLink } from "../../shared/api/documents.ts";
 import { laden } from "../dokumente/dokumente.ts";
 import { einloesen, freigeben, zielAdresse } from "../freigabe/freigabe.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
@@ -20,7 +21,7 @@ export function freigabeRouten(app: App, umgebung: AppUmgebung) {
       url: `${basis}/api/freigabe/${token}`,
       name: dokument.dateiname ?? dokument.sha256,
     });
-    return c.json({ url, gueltigBis }, 201);
+    return c.json({ url, gueltigBis } satisfies IssuedLink, 201);
   });
 
   app.get("/api/freigabe/:token", async (c) => {

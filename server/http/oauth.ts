@@ -1,5 +1,6 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
+import type { OAuthProviders } from "../../shared/api/operations.ts";
 import { oauthAnlegen } from "../mail/abruf.ts";
 import { ANBIETER, codeTauschen, endpunkte, starten, vorgangLesen } from "../mail/oauth.ts";
 import { type App, type AppUmgebung, akteur } from "./gemeinsam.ts";
@@ -21,7 +22,7 @@ export function oauthRouten(app: App, umgebung: AppUmgebung) {
   app.get("/api/oauth", (c) => {
     if (!nurInhaber(c.get("nutzer").role) || c.get("nutzer").token)
       return c.json({ fehler: "Nur für den Inhaber" }, 403);
-    return c.json({ anbieter: ANBIETER.filter((a) => umgebung.oauth?.[a]), rueckkehr });
+    return c.json({ anbieter: ANBIETER.filter((a) => umgebung.oauth?.[a]), rueckkehr } satisfies OAuthProviders);
   });
 
   app.get("/api/oauth/:anbieter/start", (c) => {

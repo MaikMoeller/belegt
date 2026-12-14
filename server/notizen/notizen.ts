@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { Note } from "../../shared/api/documents.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { notizen, notizWiderrufe } from "../db/schema.ts";
@@ -14,12 +15,7 @@ import { notizen, notizWiderrufe } from "../db/schema.ts";
 
 export const NotizEingabe = z.object({ text: z.string().trim().min(1).max(5000) });
 
-export interface Notiz {
-  id: string;
-  text: string;
-  erstelltVon: string;
-  erstelltAm: string;
-}
+export type Notiz = Note;
 
 /** Die Notizen eines Dokuments, die nicht zurückgezogen sind, älteste zuerst */
 export async function notizenZu(db: Datenbank, dokumentId: string): Promise<Notiz[]> {

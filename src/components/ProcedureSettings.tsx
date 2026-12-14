@@ -1,7 +1,7 @@
 import { ANGABE_NAMEN, ANGABEN_FELDER, type AngabeName } from "@speicherstadt/gobd-kern/verfahrensdoku";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId } from "react";
-import { api, type Einstellungen } from "../lib/api.ts";
+import { api, type Einstellungen, type EinstellungenEingabe } from "../lib/api.ts";
 import { m } from "../paraglide/messages.js";
 
 const feld = "rounded-md border border-border bg-bg px-3 py-2 font-normal text-sm";
@@ -25,7 +25,7 @@ export function ProcedureSettings({ werte, darfAendern }: { werte: Einstellungen
   const queryClient = useQueryClient();
   const id = useId();
   const speichern = useMutation({
-    mutationFn: async (e: Einstellungen) => {
+    mutationFn: async (e: EinstellungenEingabe) => {
       const neu = await api.einstellungenSpeichern(e);
       queryClient.setQueryData(["einstellungen"], neu);
       return neu;
@@ -37,7 +37,7 @@ export function ProcedureSettings({ werte, darfAendern }: { werte: Einstellungen
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const angaben = Object.fromEntries(ANGABE_NAMEN.map((name) => [name, String(f.get(name) ?? "")]));
-    speichern.mutate({ ...(angaben as Omit<Einstellungen, "aufsicht">), aufsicht: f.get("aufsicht") === "on" });
+    speichern.mutate({ ...(angaben as Omit<EinstellungenEingabe, "aufsicht">), aufsicht: f.get("aufsicht") === "on" });
   }
 
   const textfeld = (name: AngabeName) => (

@@ -1,3 +1,5 @@
+import { RETENTION_KINDS } from "../../shared/retention.ts";
+
 /*
  * OpenAPI für die Fristvorschau beim Einordnen (docs/fristen.md): Sitzung von Inhaber oder Steuerberatung, Mitarbeiter
  * mit dem Recht bearbeiten und Tokens mit dem Recht lesen erreichen sie auch.
@@ -6,7 +8,7 @@
 const datum = { type: "string", format: "date" } as const;
 const art = {
   type: "string",
-  enum: ["buecher", "zoll", "beleg", "geschaeftsbrief", "sonstige", "freiwillig", "frei"],
+  enum: RETENTION_KINDS,
 } as const;
 const json = (schema: object) => ({ "application/json": { schema } });
 const fehler = {

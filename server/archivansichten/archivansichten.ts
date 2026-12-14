@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { SavedView } from "../../shared/api/start.ts";
 import { normalizeParams } from "../../shared/archive-view.ts";
 import type { Angemeldet } from "../auth.ts";
 import { mitAkteur } from "../db/akteur.ts";
@@ -32,15 +33,7 @@ export const AnsichtAenderung = z
 
 export const Reihenfolge = z.object({ ids: z.array(z.uuid()).min(1).max(200) });
 
-export interface Ansicht {
-  id: string;
-  name: string;
-  parameter: Record<string, string>;
-  fuerAlle: boolean;
-  reihenfolge: number;
-  /** Ob die angemeldete Person sie ändern darf (ihre eigene) */
-  eigene: boolean;
-}
+export type Ansicht = SavedView;
 
 type Zeile = typeof gespeicherteAnsichten.$inferSelect;
 const alsAnsicht = (z: Zeile, nutzer: Angemeldet): Ansicht => ({

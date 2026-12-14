@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
+import type { ListedRule, Rule as RuleRow } from "../../shared/api/operations.ts";
 import { type Rule, type Suggestion, suggest } from "../../shared/rules.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -41,7 +42,7 @@ export const RegelEingabe = z
 const ordnungLeer = (o: OrdnungsVorschlag | null | undefined) =>
   !o || (!o.tags.length && !o.dokumenttyp && !o.korrespondent && !o.felder.length);
 
-export async function listen(db: Datenbank) {
+export async function listen(db: Datenbank): Promise<RuleRow[]> {
   return db.select().from(regeln).orderBy(asc(regeln.reihenfolge), asc(regeln.erstelltAm));
 }
 
@@ -65,7 +66,7 @@ export async function anlegen(db: Datenbank, eingabe: z.infer<typeof RegelEingab
 }
 
 /** Regeln mit aufgelöstem Vorschlag für Tags, Dokumenttyp und Felder (Namen statt IDs) */
-export async function listenMitOrdnung(db: Datenbank) {
+export async function listenMitOrdnung(db: Datenbank): Promise<ListedRule[]> {
   const alle = await listen(db);
   return Promise.all(alle.map(async (r) => ({ ...r, ordnung: await vorschlagAufloesen(db, r.ordnung) })));
 }

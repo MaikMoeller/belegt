@@ -1,4 +1,5 @@
 import { statfs } from "node:fs/promises";
+import type { StartTiles } from "../../shared/api/start.ts";
 import { verarbeitungsstand } from "../inhalt/verarbeitung.ts";
 import { KachelEingabe, kachelnListen, kachelnSetzen, startZahlen } from "../start/start.ts";
 import { type App, type AppUmgebung, akteur, heute } from "./gemeinsam.ts";
@@ -21,7 +22,9 @@ export function startRouten(app: App, umgebung: AppUmgebung) {
   // Wie viel der Worker noch zu lesen hat; Inhaber und Steuerberatung (Mitarbeiter und Prüfer lehnt die Middleware ab)
   app.get("/api/verarbeitung", async (c) => c.json(await verarbeitungsstand(umgebung.db)));
 
-  app.get("/api/start/kacheln", async (c) => c.json({ ansichten: await kachelnListen(umgebung.db, c.get("nutzer")) }));
+  app.get("/api/start/kacheln", async (c) =>
+    c.json({ ansichten: await kachelnListen(umgebung.db, c.get("nutzer")) } satisfies StartTiles),
+  );
 
   app.put("/api/start/kacheln", async (c) => {
     const nutzer = c.get("nutzer");
@@ -29,7 +32,7 @@ export function startRouten(app: App, umgebung: AppUmgebung) {
     if (!eingabe.success) return c.json({ fehler: "ansichten: bis zu 12 IDs" }, 400);
     const ok = await kachelnSetzen(umgebung.db, nutzer, eingabe.data.ansichten, akteur(nutzer));
     if (!ok) return c.json({ fehler: "Unbekannte Ansicht" }, 404);
-    return c.json({ ansichten: await kachelnListen(umgebung.db, nutzer) });
+    return c.json({ ansichten: await kachelnListen(umgebung.db, nutzer) } satisfies StartTiles);
   });
 }
 

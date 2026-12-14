@@ -1,3 +1,4 @@
+import type { MailboxActionLog, MailboxFolders } from "../../shared/api/operations.ts";
 import {
   abrufen,
   type Ordner,
@@ -127,7 +128,7 @@ function abrufRouten(app: App, umgebung: AppUmgebung) {
         oauth: umgebung.oauth,
         abfragen: umgebung.abfragen,
       });
-      return ordner ? c.json({ ordner }) : c.json({ fehler: "Nicht gefunden" }, 404);
+      return ordner ? c.json({ ordner } satisfies MailboxFolders) : c.json({ fehler: "Nicht gefunden" }, 404);
     } catch (err) {
       return c.json({ fehler: GRUND_MELDUNG[fehlerGrund(err)] }, 502);
     }
@@ -186,7 +187,10 @@ function aktionRouten(app: App, umgebung: AppUmgebung) {
   app.get("/api/quellen/:id/aktionen", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ fehler: "Nicht gefunden" }, 404);
-    return c.json({ ...(await protokoll(umgebung.db, id.data)), objektsperre: umgebung.objektsperre ?? false });
+    return c.json({
+      ...(await protokoll(umgebung.db, id.data)),
+      objektsperre: umgebung.objektsperre ?? false,
+    } satisfies MailboxActionLog);
   });
 
   app.post("/api/quellen/:id/:schalter{aktivieren|deaktivieren}", async (c) => {

@@ -19,6 +19,7 @@ export type {
   Befund,
   Bericht,
   Einstellungen,
+  EinstellungenEingabe,
   Ereignisart,
   Fristvorlage,
   PostfachAktion,

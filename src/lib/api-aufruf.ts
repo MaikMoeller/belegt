@@ -1,3 +1,7 @@
+import type { ExistingDocument } from "../../shared/api/documents.ts";
+import type { MailboxCheckReason } from "../../shared/api/operations.ts";
+import type { BulkResponse } from "../../shared/api/organization.ts";
+import type { Serialized } from "../../shared/api/serialized.ts";
 import type { SammelErgebnis } from "./api-ordnung.ts";
 
 /* Aufrufe der Schnittstelle (docs/api.md); Cookies der Sitzung schickt der Browser mit. Die Bereiche stehen in
@@ -8,13 +12,13 @@ export class ApiFehler extends Error {
     readonly status: number,
     message: string,
     /** Antwort der Sammelbearbeitung bei 409: das Ergebnis je Dokument */
-    readonly ergebnis?: { ok: boolean; ergebnisse: SammelErgebnis[] },
+    readonly ergebnis?: Serialized<BulkResponse>,
     /** Beim Hochladen 409: das Dokument mit derselben Datei (id und asn null, wenn der Zugang es nicht sieht) */
-    readonly vorhanden?: { id: string | null; asn: number | null },
+    readonly vorhanden?: ExistingDocument,
     /** true, wenn die Antwort kein JSON mit fehler/message war (HTML, Klartext, leer: oft ein Proxy) */
     readonly ohneHinweis?: boolean,
     /** Beim Anlegen eines Postfachs: woran die Prüfung scheiterte; fehlt er, gilt unbekannt */
-    readonly grund?: "anmeldung" | "server" | "ordner" | "zeit" | "unbekannt",
+    readonly grund?: MailboxCheckReason,
     /** Rohtext des Servers (ohne Passwort), nur eingeklappt zu zeigen */
     readonly details?: string,
     /** Bei 400 (Zod): das Feld, auf das der erste Fehler zeigt (erstes Pfadstück) */

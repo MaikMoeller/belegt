@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import type { SharedLink } from "../../shared/api/documents.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { freigabeAbrufe, freigaben, freigabeWiderrufe } from "../db/schema.ts";
@@ -13,14 +14,7 @@ import { freigeben, tokenGueltig, tokenHash } from "./freigabe.ts";
 export const TAGE = [1, 7, 30] as const;
 export type Tage = (typeof TAGE)[number];
 
-export interface GeteilterLink {
-  id: string;
-  erstelltVon: string;
-  erstelltAm: Date;
-  gueltigBis: Date;
-  abrufe: number;
-  letzterAbruf: Date | null;
-}
+export type GeteilterLink = SharedLink;
 
 /** Legt einen Link an; den Klartext gibt es nur hier */
 export function teilen(db: Datenbank, dokumentId: string, akteur: string, tage: Tage) {

@@ -1,6 +1,7 @@
 import { angabenZumBetrieb, LEERE_ANGABEN } from "@speicherstadt/gobd-kern/verfahrensdoku";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { CompanySettings } from "../../shared/api/operations.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { einstellungen } from "../db/schema.ts";
@@ -12,7 +13,7 @@ import { einstellungen } from "../db/schema.ts";
  */
 export const EinstellungenEingabe = angabenZumBetrieb.extend({ aufsicht: z.boolean() });
 export type EinstellungenEingabe = z.infer<typeof EinstellungenEingabe>;
-export type Einstellungen = typeof einstellungen.$inferSelect;
+export type Einstellungen = CompanySettings;
 
 export async function laden(db: Datenbank): Promise<Einstellungen> {
   const [e] = await db.select().from(einstellungen).where(eq(einstellungen.id, 1));

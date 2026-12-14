@@ -1,6 +1,7 @@
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { WORKFLOW_SOURCES, WORKFLOW_TRIGGERS } from "../../shared/workflows.ts";
+import type { Workflow as SharedWorkflow, WorkflowAction, WorkflowRun } from "../../shared/api/workflows.ts";
+import { WORKFLOW_SOURCES, WORKFLOW_TRIGGERS, type WorkflowConditions } from "../../shared/workflows.ts";
 import { verschluesseln } from "../crypto.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -39,7 +40,7 @@ export const Bedingungen = z
     postfach: Text(200).optional(),
     unterordner: Text(500).optional(),
   })
-  .strict();
+  .strict() satisfies z.ZodType<WorkflowConditions>;
 
 /** Kopfzeilen, die der Versand selbst setzt oder die die Verbindung betreffen; die Anmeldung braucht keine davon */
 const VERBOTENE_KOPFZEILEN = new Set([
@@ -133,7 +134,7 @@ export const Aktion = z.discriminatedUnion("art", [
   z.object({ art: z.literal("webhook") }),
   z.object({ art: z.literal("notiz"), text: Text(5000) }),
   Senden,
-]);
+]) satisfies z.ZodType<WorkflowAction>;
 export type Aktion = z.infer<typeof Aktion>;
 export type Bedingungen = z.infer<typeof Bedingungen>;
 
@@ -147,7 +148,7 @@ export const WorkflowEingabe = z.object({
 
 export const Reihenfolge = z.object({ ids: z.array(Id).min(1).max(200) });
 
-export type Workflow = typeof workflows.$inferSelect & { bedingungen: Bedingungen; aktionen: Aktion[] };
+export type Workflow = SharedWorkflow;
 
 /** Tags, Dokumenttyp, Korrespondent und Felder der Aktionen gibt es, Feldwerte passen; sonst ein Konflikt */
 async function aktionenPruefen(db: Datenbank, aktionen: Aktion[]) {
@@ -245,19 +246,7 @@ export async function workflowsOrdnen(db: Datenbank, ids: string[], akteur: stri
   });
 }
 
-export interface Lauf {
-  id: string;
-  workflowId: string;
-  workflowName: string;
-  dokumentId: string;
-  asn: number;
-  dateiname: string | null;
-  ausloeser: string;
-  ergebnis: "ausgefuehrt" | "trifft_nicht" | "angehalten" | "fehler";
-  aktionen: unknown;
-  fehler: string | null;
-  zeitpunkt: string;
-}
+export type Lauf = WorkflowRun;
 
 /** Die letzten Läufe, die etwas getan haben oder scheiterten (ohne „trifft nicht“ und „angehalten“), neueste zuerst */
 export async function laeufeListen(db: Datenbank, { limit = 50, alle = false } = {}): Promise<Lauf[]> {

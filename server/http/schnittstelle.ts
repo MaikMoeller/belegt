@@ -1,3 +1,4 @@
+import type { NewWebhook } from "../../shared/api/operations.ts";
 import { mcpEndpunkt } from "../mcp/protokoll.ts";
 import {
   aendern,
@@ -31,7 +32,7 @@ export function schnittstelleRouten(app: App, umgebung: AppUmgebung) {
       eingabe.data,
       akteur(c.get("nutzer")),
     );
-    return c.json({ ...webhook, geheimnis }, 201);
+    return c.json({ ...webhook, geheimnis } satisfies NewWebhook, 201);
   });
 
   // Ändern und Entfernen wie die Aktionen im Postfach: nur der Inhaber mit Sitzung; das Geheimnis bleibt

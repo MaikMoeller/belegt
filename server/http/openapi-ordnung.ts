@@ -1,3 +1,5 @@
+import { RETENTION_KINDS } from "../../shared/retention.ts";
+
 /*
  * OpenAPI für Tags, Dokumenttypen, Korrespondenten, eigene Felder, die Sammelbearbeitung und den ZIP-Download (docs/ordnung.md); nur, was ein API-Token
  * erreicht: lesen und zuweisen, nicht anlegen.
@@ -13,7 +15,7 @@ const fehler = {
 const idParam = { name: "id", in: "path", required: true, schema: uuid } as const;
 const art = {
   type: "string",
-  enum: ["buecher", "zoll", "beleg", "geschaeftsbrief", "sonstige", "freiwillig", "frei"],
+  enum: RETENTION_KINDS,
 } as const;
 
 export const tagKurz = {

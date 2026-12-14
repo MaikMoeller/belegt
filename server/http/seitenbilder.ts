@@ -1,6 +1,7 @@
 import type { PdfErrorCode, PdfReader, PdfSource } from "@speicherstadt/pdf";
 import type { Context } from "hono";
 import { z } from "zod";
+import type { PageCount } from "../../shared/api/documents.ts";
 import { ansichtZu, hatAnsicht } from "../ansicht/ansicht.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
 import type { Angemeldet } from "../auth.ts";
@@ -158,7 +159,10 @@ export function seitenbilderRouten(app: App, umgebung: AppUmgebung) {
   app.get("/api/dokumente/:id/seiten", async (c) => {
     const r = await lesen(c, "info", (quelle) => leser.info(quelle));
     if ("status" in r) return antworten(c, r);
-    return c.json({ anzahl: r.pages, groessen: r.sizes.map((s) => ({ breite: s.width, hoehe: s.height })) });
+    return c.json({
+      anzahl: r.pages,
+      groessen: r.sizes.map((s) => ({ breite: s.width, hoehe: s.height })),
+    } satisfies PageCount);
   });
 
   /** Eine Seite als Bild (PNG oder JPEG) in einer der festen Breiten, mit ihrer Drehung im PDF */

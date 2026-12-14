@@ -1,10 +1,11 @@
 import type { Dateispeicher } from "@speicherstadt/gobd-kern/dateispeicher";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import type { Deletion, ListedDeletion } from "../../shared/api/documents.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { dokumente, einordnungen, loeschungen, offeneEntfernungen } from "../db/schema.ts";
 
-export type Loeschung = typeof loeschungen.$inferSelect;
+export type Loeschung = Deletion;
 
 /** Fehler, den der Trigger belegt_loeschung_pruefen meldet (check_violation): als 409 mit seiner Meldung an den Nutzer */
 export function regelVerletzt(err: unknown): string | null {
@@ -75,7 +76,7 @@ export async function fuerDokument(db: Datenbank, dokumentId: string): Promise<L
   return l ?? null;
 }
 
-export async function listen(db: Datenbank) {
+export async function listen(db: Datenbank): Promise<ListedDeletion[]> {
   return db
     .select({
       id: loeschungen.id,

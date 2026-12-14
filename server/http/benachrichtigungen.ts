@@ -1,3 +1,4 @@
+import type { NotificationSettings, Notifications, TestMail } from "../../shared/api/notifications.ts";
 import type { Angemeldet } from "../auth.ts";
 import { protokoll, testmail } from "../benachrichtigungen/benachrichtigen.ts";
 import {
@@ -26,7 +27,7 @@ export function benachrichtigungenRouten(app: App, umgebung: AppUmgebung) {
       absender: umgebung.mail?.absender ?? null,
       einstellungen,
       gesendet,
-    });
+    } satisfies Notifications);
   });
 
   app.put("/api/benachrichtigungen", async (c) => {
@@ -34,7 +35,7 @@ export function benachrichtigungenRouten(app: App, umgebung: AppUmgebung) {
     if (!nurInhaber(nutzer)) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     const eingabe = EinstellungenEingabe.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success) return c.json({ fehler: "Ungültige Einstellungen", details: eingabe.error.issues }, 400);
-    return c.json(await einstellungenSpeichern(db, eingabe.data, akteur(nutzer)));
+    return c.json((await einstellungenSpeichern(db, eingabe.data, akteur(nutzer))) satisfies NotificationSettings);
   });
 
   app.post("/api/benachrichtigungen/test", async (c) => {
@@ -43,6 +44,6 @@ export function benachrichtigungenRouten(app: App, umgebung: AppUmgebung) {
     const r = await testmail({ db, versender: umgebung.mail.versender, basisUrl });
     return r.fehler
       ? c.json({ fehler: r.fehler, empfaenger: r.empfaenger }, 502)
-      : c.json({ empfaenger: r.empfaenger });
+      : c.json({ empfaenger: r.empfaenger } satisfies TestMail);
   });
 }

@@ -12,6 +12,7 @@ const webhook: Webhook = {
   aktiv: true,
   letzteZustellung: null,
   letzterFehler: null,
+  erstelltAm: "2026-11-01T09:00:00Z",
 };
 
 const formular = (name: string, url: string, arten: string[]) => {

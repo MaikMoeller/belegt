@@ -1,58 +1,23 @@
+import type { Ok } from "../../shared/api/organization.ts";
+import type { SavedView, Start as StartAnswer, StartTiles } from "../../shared/api/start.ts";
 import { aufruf, json } from "./api-aufruf.ts";
 
-/* Gespeicherte Ansichten des Archivs und die Startseite (docs/api.md) */
+/* Gespeicherte Ansichten des Archivs und die Startseite (docs/api.md); die Antworttypen kommen aus shared/api/start.ts */
 
-export interface GespeicherteAnsicht {
-  id: string;
-  name: string;
-  /** Suchparameter der Archivliste (shared/archive-view.ts) */
-  parameter: Record<string, string>;
-  fuerAlle: boolean;
-  reihenfolge: number;
-  /** Eigene Ansicht, die sich ändern lässt */
-  eigene: boolean;
-}
-
+export type GespeicherteAnsicht = SavedView;
 /** Zahlen der Startseite; ohne die optionalen Teile für den Prüfer (server/start/start.ts) */
-export interface Start {
-  eingang: number;
-  gesamt: number;
-  diesesJahr: number;
-  /** Im Vorjahr bis zum selben Tag */
-  vorjahr: number;
-  /** Eingänge je Monat der letzten zwölf Monate, der laufende zuletzt */
-  verlauf: number[];
-  fristen?: {
-    anzahl: number;
-    naechste: { id: string; asn: number; titel: string | null; dateiname: string | null; fristBis: string }[];
-  };
-  loeschantraege?: number;
-  sperren?: { aktiv: number; dokumente: number };
-  quellen?: {
-    postfaecher: {
-      id: string;
-      name: string;
-      art: string;
-      aktiv: boolean;
-      letzterAbruf: string | null;
-      letzterFehler: string | null;
-    }[];
-    ordner: { letzterEingang: string | null } | null;
-    paperless: { status: string; fehler: number; uebernommen: number; zeitpunkt: string } | null;
-  };
-  speicher?: { bytes: number; dateien: number; datentraeger?: { gesamt: number; frei: number } };
-}
+export type Start = StartAnswer;
 
 export const alltagApi = {
   start: () => aufruf<Start>("/api/start"),
-  startKacheln: () => aufruf<{ ansichten: string[] }>("/api/start/kacheln"),
+  startKacheln: () => aufruf<StartTiles>("/api/start/kacheln"),
   startKachelnSetzen: (ansichten: string[]) =>
-    aufruf<{ ansichten: string[] }>("/api/start/kacheln", { ...json({ ansichten }), method: "PUT" }),
+    aufruf<StartTiles>("/api/start/kacheln", { ...json({ ansichten }), method: "PUT" }),
   ansichten: () => aufruf<GespeicherteAnsicht[]>("/api/ansichten"),
   ansichtAnlegen: (a: { name: string; parameter: Record<string, string>; fuerAlle: boolean }) =>
     aufruf<GespeicherteAnsicht>("/api/ansichten", json(a)),
   ansichtAendern: (id: string, a: { name?: string; parameter?: Record<string, string>; fuerAlle?: boolean }) =>
     aufruf<GespeicherteAnsicht>(`/api/ansichten/${id}`, { ...json(a), method: "PATCH" }),
-  ansichtLoeschen: (id: string) => aufruf<unknown>(`/api/ansichten/${id}`, { method: "DELETE" }),
-  ansichtenOrdnen: (ids: string[]) => aufruf<unknown>("/api/ansichten/reihenfolge", json({ ids })),
+  ansichtLoeschen: (id: string) => aufruf<Ok>(`/api/ansichten/${id}`, { method: "DELETE" }),
+  ansichtenOrdnen: (ids: string[]) => aufruf<Ok>("/api/ansichten/reihenfolge", json({ ids })),
 };

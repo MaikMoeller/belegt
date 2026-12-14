@@ -1,5 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { RetentionTemplate } from "../../shared/api/operations.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { fristvorlagen } from "../db/schema.ts";
@@ -15,11 +16,7 @@ export const VorlageEingabe = z.object({
   monate: z.number().int().min(1).max(1200),
 });
 
-export interface Fristvorlage {
-  id: string;
-  name: string;
-  monate: number;
-}
+export type Fristvorlage = RetentionTemplate;
 
 const spalten = { id: fristvorlagen.id, name: fristvorlagen.name, monate: fristvorlagen.monate };
 

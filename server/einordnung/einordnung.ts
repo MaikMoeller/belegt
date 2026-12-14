@@ -1,12 +1,8 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import {
-  RETENTION_KINDS,
-  type RetentionKind,
-  type RetentionPeriod,
-  retentionEnd,
-  statutoryYears,
-} from "../../shared/retention.ts";
+import type { Classification, Hold } from "../../shared/api/documents.ts";
+import type { RetentionOverview, RetentionPreview } from "../../shared/api/operations.ts";
+import { RETENTION_KINDS, type RetentionKind, retentionEnd, statutoryYears } from "../../shared/retention.ts";
 import { mitAkteur, type Tx } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { einordnungen, sperren } from "../db/schema.ts";
@@ -15,7 +11,8 @@ import { korrespondentMitNamen, korrespondentSetzen, korrespondentVorhanden } fr
 
 export { RETENTION_KINDS as ARTEN };
 
-const GESETZLICH: RetentionKind[] = ["buecher", "zoll", "beleg", "geschaeftsbrief", "sonstige"];
+/** Die Arten mit gesetzlicher Frist (§ 147 Abs. 3 AO) */
+const GESETZLICH: RetentionKind[] = RETENTION_KINDS.filter((art) => statutoryYears(art) !== null);
 
 const Datum = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -32,7 +29,7 @@ export type EinordnungEingabe = z.infer<typeof EinordnungEingabe>;
 export const FristVorschauEingabe = EinordnungEingabe.pick({ art: true, entstanden: true, freiwilligBis: true });
 export type FristVorschauEingabe = z.infer<typeof FristVorschauEingabe>;
 
-export type Einordnung = typeof einordnungen.$inferSelect;
+export type Einordnung = Classification;
 
 /**
  * Ordnet ein Dokument ein: Die Frist rechnet shared/retention.ts (§ 147 AO), gespeichert wird sie mit, damit sie
@@ -94,7 +91,7 @@ export async function einordnenIn(
   return neu!;
 }
 
-export type FristVorschau = RetentionPeriod & { jahre: number | null; gesperrt?: boolean };
+export type FristVorschau = RetentionPreview;
 
 /**
  * Was beim Einordnen herauskäme, ohne etwas zu speichern: Frist, Jahre und, wenn `sperrenPruefen`, ob `entstanden`
@@ -174,7 +171,7 @@ function gruppenOhneGeloescht(gruppe: Exclude<Gruppe, "geloescht">, heute: strin
   }
 }
 
-export type Sperre = typeof sperren.$inferSelect;
+export type Sperre = Hold;
 
 export const SperreEingabe = z
   .object({ grund: z.string().trim().min(1).max(500), von: Datum, bis: Datum })
@@ -206,13 +203,7 @@ export function sperrenListen(db: Datenbank): Promise<Sperre[]> {
   return db.select().from(sperren).orderBy(desc(sperren.angelegtAm));
 }
 
-export interface Uebersicht {
-  gesamt: number;
-  offen: number;
-  jeArt: Record<string, number>;
-  gesperrt: number;
-  loeschbar: number;
-}
+export type Uebersicht = RetentionOverview;
 
 /**
  * Zahlen für die Seite Fristen. Gesperrt: entstanden im Zeitraum einer offenen Sperre. Löschbar: Frist abgelaufen

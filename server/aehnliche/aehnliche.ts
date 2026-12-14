@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { Similar } from "../../shared/api/documents.ts";
 import type { Datenbank } from "../db/client.ts";
 import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
@@ -9,14 +10,7 @@ import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
  * ts_rank. Lexeme, die nur dieses Dokument hat, helfen nicht und fallen weg, Zahlen und sehr kurze Wörter auch.
  */
 
-export interface Aehnliches {
-  id: string;
-  asn: number;
-  dateiname: string | null;
-  titel: string | null;
-  mimeType: string;
-  vorschaubild: boolean;
-}
+export type Aehnliches = Similar;
 
 /** Bis zu limit ähnliche Dokumente, ohne gelöschte; mit Sicht (Prüfer, Mitarbeiter) nur solche darin */
 export async function aehnliche(

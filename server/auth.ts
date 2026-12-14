@@ -6,7 +6,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { genericOAuth, twoFactor } from "better-auth/plugins";
-import type { Permission, Role, Scope } from "../shared/roles.ts";
+import type { Me } from "../shared/api/access.ts";
+import type { Role } from "../shared/roles.ts";
 import type { Datenbank } from "./db/client.ts";
 import * as schema from "./db/schema.ts";
 import { eingerichtet } from "./db/status.ts";
@@ -188,17 +189,4 @@ export function createAuth({
 
 export type Auth = ReturnType<typeof createAuth>;
 
-export interface Angemeldet {
-  id: string;
-  email: string;
-  role: Role;
-  /** Nur beim Prüfer: was er sehen darf */
-  zeitraum?: { von: string; bis: string };
-  /** Nur beim Mitarbeiter: was er sehen darf und ob er darin bearbeitet (server/zugang/sicht.ts) */
-  sichtbereich?: Scope;
-  recht?: Permission;
-  /** Die Pflicht zum zweiten Faktor gilt, und diese Sitzung hat keinen: erst einrichten (server/zugang/zwei-faktor.ts) */
-  zweiFaktorEinrichten?: boolean;
-  /** Nur bei einem Programm mit API-Token */
-  token?: { name: string; recht: "lesen" | "schreiben" };
-}
+export type Angemeldet = Me;

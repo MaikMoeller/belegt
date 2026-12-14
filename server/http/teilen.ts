@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { NewSharedLink } from "../../shared/api/documents.ts";
 import { laden } from "../dokumente/dokumente.ts";
 import { abrufFesthalten, einloesenGeteilt, geteilteListen, TAGE, teilen, widerrufen } from "../freigabe/teilen.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
@@ -37,7 +38,10 @@ export function teilenRouten(app: App, umgebung: AppUmgebung) {
       return c.json({ fehler: "Das Dokument ist gelöscht" }, 410);
     const link = await teilen(umgebung.db, dokument.id, akteur(c.get("nutzer")), eingabe.data.tage);
     // Den Link gibt es nur in dieser Antwort; gespeichert ist nur sein Hash
-    return c.json({ id: link.id, url: `${basis}/api/geteilt/${link.token}`, gueltigBis: link.gueltigBis }, 201);
+    return c.json(
+      { id: link.id, url: `${basis}/api/geteilt/${link.token}`, gueltigBis: link.gueltigBis } satisfies NewSharedLink,
+      201,
+    );
   });
 
   app.get("/api/dokumente/:id/links", async (c) => {

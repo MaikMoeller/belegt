@@ -15,6 +15,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { MatchAlgorithm } from "../../shared/matching.ts";
+import type { Color, FieldType } from "../../shared/organization.ts";
+import type { RetentionKind } from "../../shared/retention.ts";
 import { dokumente } from "./schema.ts";
 
 /*
@@ -22,7 +25,7 @@ import { dokumente } from "./schema.ts";
  * Kleinschreibung. Vorgabe „automatisch“: Belegt lernt aus den eigenen Einordnungen und schlägt nur vor.
  */
 const abgleichSpalten = () => ({
-  abgleich: text("abgleich").notNull().default("automatisch"),
+  abgleich: text("abgleich").$type<MatchAlgorithm>().notNull().default("automatisch"),
   abgleichText: text("abgleich_text").notNull().default(""),
   grossKleinEgal: boolean("gross_klein_egal").notNull().default(true),
 });
@@ -47,7 +50,7 @@ export const tags = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
-    farbe: text("farbe").notNull().default("grau"),
+    farbe: text("farbe").$type<Color>().notNull().default("grau"),
     ...abgleichSpalten(),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -83,7 +86,7 @@ export const dokumenttypen = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
-    vorgabeArt: text("vorgabe_art"),
+    vorgabeArt: text("vorgabe_art").$type<RetentionKind>(),
     ...abgleichSpalten(),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -120,7 +123,7 @@ export const felder = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
-    typ: text("typ").notNull(),
+    typ: text("typ").$type<FieldType>().notNull(),
     optionen: text("optionen").array().notNull().default(sql`'{}'::text[]`),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
   },

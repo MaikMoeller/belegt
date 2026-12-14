@@ -1,11 +1,12 @@
 import type { z } from "zod";
+import type { MailboxCheckReason } from "../../shared/api/operations.ts";
 import type { Oeffnen, QuelleEingabe, Zugang } from "./abruf.ts";
 import { type Abfragen, jmapPruefen } from "./jmap.ts";
 
 /** Wie lange die Prüfung einer neuen Verbindung höchstens dauert, bevor sie mit „zeit“ abbricht */
 export const PRUEF_ZEIT_MS = 15_000;
 
-export type Grund = "anmeldung" | "server" | "ordner" | "zeit" | "unbekannt";
+export type Grund = MailboxCheckReason;
 export type Pruefung = { ok: true } | { ok: false; grund: Grund; details: string };
 
 /** Kurzer Satz je Grund für die Antwort der Schnittstelle */

@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { DeadlineEntry, Start } from "../../shared/api/start.ts";
 import type { Angemeldet } from "../auth.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -13,50 +14,8 @@ import { sichtBedingung, sichtVon } from "../zugang/sicht.ts";
  * die er auch sonst nicht sieht. Kette und Zeitstempel holt die Oberfläche aus /api/pruefung und /api/zeitstempel.
  */
 
-export interface FristEintrag {
-  id: string;
-  asn: number;
-  titel: string | null;
-  dateiname: string | null;
-  fristBis: string;
-}
-
-export interface Start {
-  /** Im Eingang: noch nicht eingeordnet */
-  eingang: number;
-  gesamt: number;
-  /** In diesem Kalenderjahr eingegangen */
-  diesesJahr: number;
-  /** Im Vorjahr bis zum selben Tag eingegangen, zum Vergleich mit diesesJahr */
-  vorjahr: number;
-  /** Eingänge je Monat der letzten zwölf Monate, der laufende zuletzt */
-  verlauf: number[];
-  /** Frist endet in den nächsten 90 Tagen (löschbar ab dem Tag danach); die nächsten fünf */
-  fristen?: { anzahl: number; naechste: FristEintrag[] };
-  loeschantraege?: number;
-  sperren?: { aktiv: number; dokumente: number };
-  quellen?: {
-    postfaecher: {
-      id: string;
-      name: string;
-      art: string;
-      aktiv: boolean;
-      letzterAbruf: string | null;
-      letzterFehler: string | null;
-    }[];
-    /** Nur mit Eingangsordner: wann zuletzt ein Dokument von dort kam */
-    ordner: { letzterEingang: string | null } | null;
-    /** Der neueste Lauf aus Paperless-ngx */
-    paperless: { status: string; fehler: number; uebernommen: number; zeitpunkt: string } | null;
-  };
-  /** Größe der Originale im Speicher, jede Datei einmal; ohne gelöschte */
-  speicher?: {
-    bytes: number;
-    dateien: number;
-    /** Datenträger mit den Originalen (DOCUMENTS_DIR); ohne ihn (S3) keine Angabe */
-    datentraeger?: { gesamt: number; frei: number };
-  };
-}
+export type FristEintrag = DeadlineEntry;
+export type { Start };
 
 const geloescht = sql`exists (select 1 from loeschungen l where l.dokument_id = d.id and l.bestaetigt_am is not null)`;
 

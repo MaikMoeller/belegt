@@ -1,4 +1,5 @@
 import { bodyLimit } from "hono/body-limit";
+import type { MailView, Suggestions } from "../../shared/api/documents.ts";
 import { zuordnungVorschlagZu } from "../abgleich/vorschlaege.ts";
 import { inhaltZu } from "../inhalt/inhalt.ts";
 import { kiVorschlagZu } from "../ki/vorschlaege.ts";
@@ -17,6 +18,15 @@ import { importVorschlagZu } from "../paperless/kern.ts";
 import { sichtbareIds, sichtVon } from "../zugang/sicht.ts";
 
 import { type App, type AppUmgebung, akteur, Id, MAX_UPLOAD } from "./gemeinsam.ts";
+
+const KEIN_VORSCHLAG: Suggestions = {
+  vorschlag: null,
+  zuordnung: null,
+  gelernt: null,
+  erechnung: null,
+  ki: null,
+  import: null,
+};
 
 export function mailRouten(app: App, umgebung: AppUmgebung) {
   app.post(
@@ -53,13 +63,12 @@ export function mailRouten(app: App, umgebung: AppUmgebung) {
       ...mail,
       unterhaltung: mail.unterhaltung.filter((u) => sichtbar.has(u.dokumentId)),
       anhaenge: mail.anhaenge.filter((a) => sichtbar.has(a.dokumentId)),
-    });
+    } satisfies MailView);
   });
 
   app.get("/api/dokumente/:id/vorschlag", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    if (!id.success)
-      return c.json({ vorschlag: null, zuordnung: null, gelernt: null, erechnung: null, ki: null, import: null });
+    if (!id.success) return c.json(KEIN_VORSCHLAG);
     // Dazu die Kopfdaten einer erkannten E-Rechnung: Datum, Nummer und Verkäufer für die Einordnung
     const [regelRoh, zuordnungRoh, gelerntRoh, inhalt, kiRoh, aus] = await Promise.all([
       vorschlag(umgebung.db, id.data),
@@ -94,7 +103,7 @@ export function mailRouten(app: App, umgebung: AppUmgebung) {
       erechnung: inhalt?.erechnung ?? null,
       ki,
       import: aus,
-    });
+    } satisfies Suggestions);
   });
 
   app.get("/api/regeln", async (c) => c.json(await regelnListen(umgebung.db)));
