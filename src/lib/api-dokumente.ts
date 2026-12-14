@@ -29,7 +29,7 @@ import type {
 } from "../../shared/api/documents.ts";
 import type { Ok } from "../../shared/api/organization.ts";
 import type { Serialized } from "../../shared/api/serialized.ts";
-import type { SortOrder } from "../../shared/archive-view.ts";
+import type { ListGroup, SortOrder } from "../../shared/archive-view.ts";
 import type { RetentionKind } from "../../shared/retention.ts";
 import { apiAdresse } from "./adresse.ts";
 import { ApiFehler, antwort, aufruf, json } from "./api-aufruf.ts";
@@ -38,15 +38,7 @@ import { ApiFehler, antwort, aufruf, json } from "./api-aufruf.ts";
  * Antworttypen kommen aus shared/api/documents.ts */
 
 export type Art = RetentionKind;
-export type Gruppe =
-  | "alle"
-  | "offen"
-  | "pflicht"
-  | "freiwillig"
-  | "frei"
-  | "loeschbar"
-  | "geloescht"
-  | "erechnung_ungueltig";
+export type Gruppe = ListGroup;
 
 export type Dokument = Serialized<Document>;
 export type Eintrag = Serialized<Entry>;

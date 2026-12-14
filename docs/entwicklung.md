@@ -39,7 +39,8 @@ Texte der Oberfläche stehen in `messages/de.json` und `messages/en.json` (Parag
 ## Antworttypen
 
 Was die Schnittstelle antwortet, steht einmal in `shared/api/`, nach Bereich in einer Datei. Eine Tabellenzeile ist
-`typeof tabelle.$inferSelect` aus `server/db/`, eine zusammengesetzte Antwort ein Interface. Der Server baut seine
+`typeof tabelle.$inferSelect` aus `server/db/`, eine zusammengesetzte Antwort meist ein Interface (manchmal
+eine Schnittmenge mit `&`). Geheime Spalten wie `tokenHash` oder `ciphertext` lässt der Typ mit `Omit` weg. Der Server baut seine
 Antworten mit diesen Typen (bei Bedarf `satisfies`), `src/lib/api-*.ts` macht daraus mit `Serialized<T>` die Form nach
 JSON (`Date` wird zum String). Ändert sich eine Spalte, meldet `bun run typecheck` die Stellen in der Oberfläche.
 `shared/` holt aus `server/db/` nur Typen (`import type`), damit nichts von Drizzle oder Postgres ins Bundle kommt.
