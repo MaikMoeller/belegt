@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import type { BackupKind, BackupRun, BackupState } from "../../shared/api/health.ts";
 import type { Datenbank } from "../db/client.ts";
 import { backupStatus } from "../db/schema.ts";
 
@@ -7,28 +8,11 @@ import { backupStatus } from "../db/schema.ts";
  * Test-Restore. Die App liest nur.
  */
 
-export type BackupArt = "backup" | "restore_check";
+export type BackupArt = BackupKind;
 
-export interface BackupLauf {
-  am: string;
-  ok: boolean;
-  snapshot: string | null;
-  bytes: number | null;
-  meldung: string;
-  ziel: string | null;
-  zeitplan: string | null;
-}
+export type BackupLauf = BackupRun;
 
-export interface BackupStand {
-  /** keins: noch nie ein Lauf; fehler: der letzte Lauf einer Art schlug fehl; veraltet: kein Backup seit zwei Tagen */
-  zustand: "keins" | "ok" | "veraltet" | "fehler";
-  /** Kein erfolgreiches Backup seit zwei Tagen, auch wenn der Zustand wegen eines Fehlschlags „fehler“ ist */
-  ueberfaellig: boolean;
-  letztesBackup: BackupLauf | null;
-  letzterTest: BackupLauf | null;
-  /** Der letzte Lauf je Art, wenn er fehlschlug */
-  fehlgeschlagen: { art: BackupArt; lauf: BackupLauf }[];
-}
+export type BackupStand = BackupState;
 
 /** Ein Backup am Tag; ein ausgefallener Lauf ist noch kein Grund zur Warnung */
 export const BACKUP_HOECHSTALTER_MS = 2 * 24 * 60 * 60 * 1000;

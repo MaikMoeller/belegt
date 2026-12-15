@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
+import type { Derivation } from "../../shared/api/documents.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import { ableitungen } from "../db/schema.ts";
 import { type Dokument, laden, type Umgebung, zeileAnlegen } from "../dokumente/dokumente.ts";
@@ -107,18 +108,7 @@ export async function ableiten(
   });
 }
 
-export interface Verknuepfung {
-  dokumentId: string;
-  dateiname: string | null;
-  titel: string | null;
-  asn: number;
-  operation: Operation;
-  parameter: Record<string, unknown>;
-  position: number;
-  akteur: string;
-  erstelltAm: string;
-  geloescht: boolean;
-}
+export type Verknuepfung = Derivation;
 
 /**
  * Woraus ein Dokument abgeleitet ist (aus) und was daraus abgeleitet wurde (daraus); mit Sicht (Prüfer, Mitarbeiter) nur

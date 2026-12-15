@@ -1,6 +1,7 @@
 import { createApiToken, hashApiToken } from "@speicherstadt/auth-security/api-token";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { ApiToken } from "../../shared/api/access.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { apiTokens } from "../db/schema.ts";
@@ -14,7 +15,7 @@ export const TokenEingabe = z.object({
 });
 export type Recht = z.infer<typeof TokenEingabe>["recht"];
 
-export type Token = Omit<typeof apiTokens.$inferSelect, "tokenHash">;
+export type Token = ApiToken;
 const ohneHash = ({ tokenHash: _, ...t }: typeof apiTokens.$inferSelect): Token => t;
 
 /** Legt ein Token an; den Klartext gibt es nur in dieser Antwort */

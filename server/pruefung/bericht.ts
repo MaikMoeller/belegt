@@ -1,5 +1,6 @@
 import { formatPruefwert } from "@speicherstadt/gobd-kern/pruefwert";
 import { sql } from "drizzle-orm";
+import type { AuditReport } from "../../shared/api/operations.ts";
 import type { Datenbank } from "../db/client.ts";
 import { listen as zeitstempelListen } from "../zeitstempel/zeitstempel.ts";
 
@@ -7,16 +8,7 @@ import { listen as zeitstempelListen } from "../zeitstempel/zeitstempel.ts";
  * Was zu einem Prüfbericht neben den Befunden gehört: Zeitpunkt, Kopf der Hash-Kette als Prüfwert (wer ihn notiert,
  * kann später zeigen, dass bis dahin nichts verändert wurde) und die Zahl der geprüften Zeilen.
  */
-export interface Bericht {
-  zeitpunkt: string;
-  pruefwert: string | null;
-  dokumente: number;
-  geloescht: number;
-  siegel: number;
-  protokoll: number;
-  /** Der neueste Zeitstempel über die Kette (RFC 3161) */
-  zeitstempel: { seq: number; zeit: string; dienst: string } | null;
-}
+export type Bericht = AuditReport;
 
 export async function bericht(db: Datenbank): Promise<Bericht> {
   const [letzter] = await zeitstempelListen(db);

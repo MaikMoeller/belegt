@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { XMLParser } from "fast-xml-parser";
+import type { EInvoiceCheck, EInvoiceMessage } from "../../shared/api/documents.ts";
 import { erechnungPruefungen } from "../db/schema.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { speicherbar } from "../inhalt/erechnung.ts";
@@ -14,22 +15,9 @@ import { eRechnungXmlImKind } from "../inhalt/inhalt.ts";
  * annehmbar). Das Ergebnis ist abgeleitet wie Text und Ansicht: Es geht mit der bestätigten Löschung.
  */
 
-export interface Meldung {
-  stufe: "fehler" | "warnung";
-  /** Regel oder Schema-Fehler, etwa BR-CO-15 oder cvc-complex-type.2.4.a */
-  code: string | null;
-  text: string;
-}
+export type Meldung = EInvoiceMessage;
 
-export interface Pruefung {
-  gueltig: boolean;
-  /** Erkanntes Szenario, etwa „EN16931 XRechnung (UBL Invoice)“; null, wenn keins passte */
-  szenario: string | null;
-  fehler: number;
-  warnungen: number;
-  /** Die ersten Fehler und Warnungen, gekürzt */
-  meldungen: Meldung[];
-}
+export type Pruefung = EInvoiceCheck;
 
 /** So viele Meldungen und Zeichen je Meldung werden gespeichert; der Validator kann Hunderte liefern */
 const MAX_MELDUNGEN = 20;

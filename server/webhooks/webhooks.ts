@@ -1,6 +1,8 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { Webhook as SharedWebhook } from "../../shared/api/operations.ts";
+import { WEBHOOK_EVENTS } from "../../shared/webhook-events.ts";
 import { entschluesseln, verschluesseln } from "../crypto.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -12,13 +14,8 @@ import { webhooks, webhookZustellungen } from "../db/schema.ts";
  * den Inhalt holt der Empfänger mit einem API-Token. Die Signatur ist HMAC-SHA256 über den Rumpf mit dem Geheimnis des Webhooks (Kopfzeile X-Belegt-Signatur: sha256=…).
  */
 
-/** dokument.workflow löst ein Workflow aus (Aktion „Webhook“, server/workflows/); die Nachricht nennt ihn */
-export const EREIGNISSE = [
-  "dokument.aufgenommen",
-  "dokument.eingeordnet",
-  "dokument.geloescht",
-  "dokument.workflow",
-] as const;
+/** Die Ereignisse stehen in shared/webhook-events.ts */
+export const EREIGNISSE = WEBHOOK_EVENTS;
 
 export const WebhookEingabe = z.object({
   name: z.string().trim().min(1).max(200),
@@ -30,7 +27,7 @@ export const WebhookAenderung = WebhookEingabe.partial()
   .strict()
   .refine((e) => Object.keys(e).length > 0, { message: "Nichts zu ändern" });
 
-export type Webhook = Omit<typeof webhooks.$inferSelect, "ciphertext">;
+export type Webhook = SharedWebhook;
 const ohneGeheimnis = ({ ciphertext: _, ...w }: typeof webhooks.$inferSelect): Webhook => w;
 
 export async function anlegen(

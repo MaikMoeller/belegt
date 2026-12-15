@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import type { Forwarding } from "../../shared/api/workflows.ts";
 import { entschluesseln } from "../crypto.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import { weitergaben, workflowGeheimnisse, workflows } from "../db/schema.ts";
@@ -235,19 +236,7 @@ export async function weitergeben(
   return { gesendet, fehler };
 }
 
-export interface Weitergabe {
-  id: string;
-  workflowName: string;
-  /** Host der Adresse, solange es den Workflow gibt */
-  ziel: string | null;
-  stand: "offen" | "gesendet" | "fehlgeschlagen" | "entfallen";
-  versuche: number;
-  letzterVersuch: string | null;
-  naechsterVersuch: string | null;
-  httpStatus: number | null;
-  fehler: string | null;
-  gesendetAm: string | null;
-}
+export type Weitergabe = Forwarding;
 
 /** Die Weitergaben eines Dokuments, älteste zuerst */
 export async function weitergabenZu(db: Umgebung["db"], dokumentId: string): Promise<Weitergabe[]> {

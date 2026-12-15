@@ -1,3 +1,4 @@
+import type { Health } from "../../shared/api/health.ts";
 import { backupStand } from "../betrieb/backup.ts";
 import { zugriffLesen } from "../db/rollen.ts";
 import type { App, AppUmgebung } from "./gemeinsam.ts";
@@ -10,6 +11,6 @@ import type { App, AppUmgebung } from "./gemeinsam.ts";
 export function betriebRouten(app: App, umgebung: AppUmgebung) {
   app.get("/api/betrieb", async (c) => {
     const [datenbank, backup] = await Promise.all([zugriffLesen(umgebung.db.$client), backupStand(umgebung.db)]);
-    return c.json({ datenbank, backup });
+    return c.json({ datenbank, backup } satisfies Health);
   });
 }

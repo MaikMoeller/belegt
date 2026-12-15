@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { RetentionKind } from "../../shared/retention.ts";
 import { dokumente } from "./schema.ts";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -117,7 +118,7 @@ export const importZuordnungen = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     art: text("art", { enum: ["dokumenttyp", "tag"] }).notNull(),
     name: text("name").notNull(),
-    zielArt: text("ziel_art", { enum: ["buecher", "zoll", "beleg", "geschaeftsbrief", "sonstige", "frei"] }).notNull(),
+    zielArt: text("ziel_art").$type<Exclude<RetentionKind, "freiwillig">>().notNull(),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

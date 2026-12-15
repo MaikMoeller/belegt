@@ -1,5 +1,6 @@
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import type { Content, DocumentDetail } from "../../shared/api/documents.ts";
 import { SORT_ORDERS } from "../../shared/archive-view.ts";
 import { ansichtZu, hatAnsicht } from "../ansicht/ansicht.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
@@ -188,7 +189,7 @@ export function dokumenteRouten(app: App, umgebung: AppUmgebung) {
       ansicht: await hatAnsicht(umgebung.db, dokument.id),
       archivfassung: await hatArchivfassung(umgebung.db, dokument.id),
       ...(await ordnungZu(umgebung.db, dokument.id)),
-    });
+    } satisfies DocumentDetail);
   });
 
   app.post("/api/dokumente/:id/einordnung", async (c) => {
@@ -340,7 +341,7 @@ export function dokumenteRouten(app: App, umgebung: AppUmgebung) {
     // null, solange der Worker die Datei noch nicht gelesen hat oder es nichts zu lesen gibt (Bilder); pruefung ist
     // das Ergebnis des KoSIT-Validators für eine E-Rechnung, null ohne (server/erechnung/pruefung.ts)
     const inhalt = await inhaltZu(umgebung.db, dokument.id);
-    return c.json(inhalt && { ...inhalt, pruefung: await pruefungZu(umgebung.db, dokument.id) });
+    return c.json(inhalt && ({ ...inhalt, pruefung: await pruefungZu(umgebung.db, dokument.id) } satisfies Content));
   });
 
   // Nachweis über das Original (docs/pruefung.md#nachweis): JSON für Programme, PDF für Menschen

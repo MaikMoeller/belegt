@@ -1,4 +1,5 @@
 import { createOriginCheck } from "@speicherstadt/auth-security/origin";
+import type { AccessesWithTwoFactor, NewApiToken, NewInvitation } from "../../shared/api/access.ts";
 import { canWrite, type Role } from "../../shared/roles.ts";
 import type { Angemeldet } from "../auth.ts";
 import {
@@ -145,7 +146,7 @@ export function zugangRouten(app: App, umgebung: AppUmgebung) {
     return c.json({
       ...liste,
       zugaenge: liste.zugaenge.map((z) => ({ ...z, zweiFaktor: zweiFaktor.get(z.id) ?? { totp: false, passkeys: 0 } })),
-    });
+    } satisfies AccessesWithTwoFactor);
   });
 
   app.post("/api/einladungen", async (c) => {
@@ -157,7 +158,7 @@ export function zugangRouten(app: App, umgebung: AppUmgebung) {
       );
     const { einladung, token } = await einladen(umgebung.db, zugang.data, akteur(c.get("nutzer")));
     // Das Token steht nur in dieser Antwort; gespeichert ist nur sein Hash
-    return c.json({ ...einladung, pfad: `/einladung/${token}` }, 201);
+    return c.json({ ...einladung, pfad: `/einladung/${token}` } satisfies NewInvitation, 201);
   });
 
   app.post("/api/einladungen/:id/zurueckziehen", async (c) => {
@@ -193,7 +194,7 @@ export function zugangRouten(app: App, umgebung: AppUmgebung) {
     if (!eingabe.success) return c.json({ fehler: "name und recht (lesen oder schreiben) angeben" }, 400);
     const { token, klartext } = await tokenAnlegen(umgebung.db, eingabe.data, akteur(c.get("nutzer")));
     // Den Klartext gibt es nur in dieser Antwort; gespeichert ist nur sein Hash
-    return c.json({ ...token, klartext }, 201);
+    return c.json({ ...token, klartext } satisfies NewApiToken, 201);
   });
 
   app.post("/api/tokens/:id/widerrufen", async (c) => {

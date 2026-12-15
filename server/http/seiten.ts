@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DerivedDocuments } from "../../shared/api/documents.ts";
 import { aehnliche } from "../aehnliche/aehnliche.ts";
 import { laden } from "../dokumente/dokumente.ts";
 import { ableiten, ableitungenZu, istAbleitungsFehler } from "../seiten/ableiten.ts";
@@ -26,7 +27,7 @@ export function seitenRouten(app: App, umgebung: AppUmgebung) {
         auftrag: auftrag.data,
         akteur: akteur(c.get("nutzer")),
       });
-      return c.json({ dokumente }, 201);
+      return c.json({ dokumente } satisfies DerivedDocuments, 201);
     } catch (err) {
       if (istAbleitungsFehler(err)) return c.json({ fehler: err.message }, err.status);
       throw err;

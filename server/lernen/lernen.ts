@@ -1,4 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
+import type { LearnedSuggestion } from "../../shared/api/documents.ts";
+import type { RetentionKind } from "../../shared/retention.ts";
 import { merkmalJoins, merkmalText, textFuer } from "../abgleich/merkmale.ts";
 import type { Datenbank } from "../db/client.ts";
 import { dokumenttypen, klassifikator, korrespondenten, tags } from "../db/schema.ts";
@@ -103,12 +105,7 @@ async function modellLaden(db: Datenbank): Promise<Modell | null> {
 
 type Erklaerung = Omit<Treffer, "wert">;
 
-export interface GelernterVorschlag {
-  art: ({ wert: string } & Erklaerung) | null;
-  korrespondent: ({ id: string; name: string } & Erklaerung) | null;
-  dokumenttyp: ({ id: string; name: string } & Erklaerung) | null;
-  tags: ({ id: string; name: string; farbe: string } & Erklaerung)[];
-}
+export type GelernterVorschlag = LearnedSuggestion;
 
 const erklaerung = ({ sicherheit, anzahl, woerter }: Treffer): Erklaerung => ({ sicherheit, anzahl, woerter });
 
@@ -149,7 +146,8 @@ export async function gelerntVorschlagZu(db: Datenbank, dokumentId: string): Pro
       : [],
   ]);
   const ergebnis: GelernterVorschlag = {
-    art: v.art ? { wert: v.art.wert, ...erklaerung(v.art) } : null,
+    // Gelernt aus einordnungen.art: der Check der Tabelle lässt nur Arten aus RETENTION_KINDS zu
+    art: v.art ? { wert: v.art.wert as RetentionKind, ...erklaerung(v.art) } : null,
     korrespondent: k[0] && v.korrespondent ? { ...k[0], ...erklaerung(v.korrespondent) } : null,
     dokumenttyp: ty[0] && v.dokumenttyp ? { ...ty[0], ...erklaerung(v.dokumenttyp) } : null,
     tags: t.map((x) => ({ ...x, ...erklaerung(v.tags.find((y) => y.wert === x.id)!) })),

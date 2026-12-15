@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { FieldType } from "../../shared/organization.ts";
+import type { BulkResult, Organization } from "../../shared/api/organization.ts";
 import { mitAkteur, type Tx } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import {
@@ -60,13 +60,7 @@ export type Aenderung = z.infer<typeof Aenderung>;
 
 export const Sammlung = z.intersection(z.object({ ids: z.array(Id).min(1).max(500) }), Aenderung);
 
-export interface Ordnung {
-  tags: { id: string; name: string; farbe: string }[];
-  dokumenttyp: { id: string; name: string; vorgabeArt: string | null } | null;
-  /** Korrespondent aus der Liste, mit seinem heutigen Namen */
-  korrespondent: { id: string; name: string } | null;
-  felder: { feldId: string; name: string; typ: FieldType; wert: string | number | boolean }[];
-}
+export type Ordnung = Organization;
 
 /** Tags, Dokumenttyp, Korrespondent und Feldwerte eines Dokuments */
 export async function ordnungZu(db: Datenbank, dokumentId: string): Promise<Ordnung> {
@@ -140,7 +134,7 @@ async function vorbereiten(tx: Tx, a: Aenderung) {
   });
 }
 
-export type Ergebnis = { id: string; ok: true; eingeordnet: boolean } | { id: string; ok: false; fehler: string };
+export type Ergebnis = BulkResult;
 
 /** Fehler eines Dokuments als Text: Meldungen der Trigger (check_violation) und von retentionEnd, nie SQL */
 function meldung(err: unknown): string {

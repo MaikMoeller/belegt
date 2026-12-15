@@ -1,28 +1,13 @@
 import { tryParseEInvoiceXml } from "@speicherstadt/einvoice/read";
 import { XMLValidator } from "fast-xml-parser";
+import type { EInvoice } from "../../shared/api/documents.ts";
 
 /**
  * Liest die Kopfdaten einer E-Rechnung nach EN 16931 in ihren beiden Syntaxen: UN/CEFACT CII
  * (CrossIndustryInvoice, auch in ZUGFeRD und Factur-X) und OASIS UBL (Invoice, CreditNote; XRechnung). Nur was
  * Belegt für die Einordnung braucht; geprüft wird die Rechnung damit nicht. Beträge in ganzen Cent.
  */
-export interface ERechnung {
-  syntax: "cii" | "ubl";
-  /** BT-1 */
-  nummer: string | null;
-  /** BT-2, JJJJ-MM-TT */
-  datum: string | null;
-  /** BT-3: 380 Rechnung, 381 Gutschrift, … */
-  typ: string | null;
-  /** BT-27 */
-  verkaeufer: string | null;
-  /** BT-44 */
-  kaeufer: string | null;
-  /** BT-112, Gesamtbetrag mit Umsatzsteuer, in Cent */
-  bruttoCent: number | null;
-  /** BT-5 */
-  waehrung: string | null;
-}
+export type ERechnung = EInvoice;
 
 /**
  * Postgres nimmt U+0000 weder in text noch in jsonb, einzelne Surrogate nicht in jsonb; kaputte Schriften in PDFs und

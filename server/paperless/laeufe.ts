@@ -2,6 +2,8 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { ImportError, ImportRun, PaperlessSource } from "../../shared/api/paperless.ts";
+import { RETENTION_KINDS } from "../../shared/retention.ts";
 import { verschluesseln } from "../crypto.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -34,10 +36,10 @@ export const QuelleEingabe = z.object({
 export const ZuordnungEingabe = z.object({
   art: z.enum(["dokumenttyp", "tag"]),
   name: z.string().trim().min(1).max(200),
-  zielArt: z.enum(["buecher", "zoll", "beleg", "geschaeftsbrief", "sonstige", "frei"]),
+  zielArt: z.enum(RETENTION_KINDS).exclude(["freiwillig"]),
 });
 
-export type PaperlessQuelle = Omit<typeof paperlessQuellen.$inferSelect, "ciphertext">;
+export type PaperlessQuelle = PaperlessSource;
 
 const ohneGeheimnis = ({ ciphertext: _, ...q }: typeof paperlessQuellen.$inferSelect): PaperlessQuelle => q;
 
@@ -112,26 +114,7 @@ export const exportPfad = (ordner: string, importId: string) => join(ordner, `${
 export const exportEntfernen = (ordner: string | undefined, importId: string) =>
   ordner ? rm(exportPfad(ordner, importId), { force: true }) : Promise.resolve();
 
-export interface Lauf {
-  id: string;
-  art: "api" | "export";
-  quelleId: string | null;
-  quelle: string | null;
-  dateiname: string | null;
-  status: (typeof importe.$inferSelect)["status"];
-  gesamt: number | null;
-  /** Übernommen, auch die schon vorhandenen und die aus früheren Läufen derselben Quelle */
-  uebernommen: number;
-  doppelt: number;
-  fehler: number;
-  meldung: string | null;
-  hinweise: string[];
-  abbrechen: boolean;
-  gestartetVon: string;
-  erstelltAm: string;
-  begonnenAm: string | null;
-  beendetAm: string | null;
-}
+export type Lauf = ImportRun;
 
 /** Die Läufe, neueste zuerst, mit ihren Zahlen */
 export async function laeufeListen(db: Datenbank, { limit = 50 }: { limit?: number } = {}): Promise<Lauf[]> {
@@ -189,7 +172,7 @@ export async function laeufeListen(db: Datenbank, { limit = 50 }: { limit?: numb
 }
 
 /** Fehler eines Laufs mit Grund, in der Reihenfolge der Paperless-IDs */
-export async function fehlerListen(db: Datenbank, importId: string) {
+export async function fehlerListen(db: Datenbank, importId: string): Promise<ImportError[]> {
   const zeilen = await db.execute<{ paperless_id: number; titel: string | null; grund: string }>(sql`
     select paperless_id, titel, grund from import_eintraege
      where import_id = ${importId} and ergebnis = 'fehler' order by paperless_id limit 1000`);

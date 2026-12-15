@@ -1,5 +1,6 @@
 import { count, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { TwoFactorState } from "../../shared/api/access.ts";
 import { ROLES, type Role } from "../../shared/roles.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -59,10 +60,7 @@ export async function pflichtSetzen(db: Datenbank, rollen: Role[], akteur: strin
 export const einrichtungNoetig = (pflicht: Role[], rolle: Role, anmeldeweg: unknown) =>
   pflicht.includes(rolle) && !mitZweitemFaktor(anmeldeweg);
 
-export interface ZweiFaktorStand {
-  totp: boolean;
-  passkeys: number;
-}
+export type ZweiFaktorStand = TwoFactorState;
 
 /** TOTP und Zahl der Passkeys je Zugang, für die Liste der Zugänge und die Verfahrensdokumentation */
 export async function staende(db: Datenbank, ids: string[]): Promise<Map<string, ZweiFaktorStand>> {

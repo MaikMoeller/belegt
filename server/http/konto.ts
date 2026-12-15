@@ -1,5 +1,7 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
+import type { PasswordResetLink } from "../../shared/api/access.ts";
+import type { Account, QrCode, TwoFactorRequirement } from "../../shared/api/account.ts";
 import { account, passkey } from "../db/schema.ts";
 import { codeSchreiben } from "../trennen/barcode.ts";
 import { linkAusstellen, PASSWORT_MAX, PASSWORT_MIN, passwortSetzen } from "../zugang/passwort.ts";
@@ -17,7 +19,7 @@ const PasswortEingabe = z.object({ passwort: z.string().min(PASSWORT_MIN).max(PA
 const QrEingabe = z.object({ text: z.string().startsWith("otpauth://totp/").max(1000) });
 
 /** Ein QR-Code als SVG-Pfad (ein Quadrat je dunklem Modul), ohne Ruhezone; die Oberfläche zeichnet ihn */
-async function qrPfad(text: string): Promise<{ groesse: number; pfad: string }> {
+async function qrPfad(text: string): Promise<QrCode> {
   const code = await codeSchreiben(text, "QRCode");
   let pfad = "";
   for (let y = 0; y < code.height; y++)
@@ -52,7 +54,7 @@ export function kontoRouten(app: App, umgebung: AppUmgebung) {
       passwort: passwort.length > 0,
       pflicht: pflicht.includes(nutzer.role),
       einrichten: !!nutzer.zweiFaktorEinrichten,
-    });
+    } satisfies Account);
   });
 
   /** QR-Code für die Adresse aus /api/auth/two-factor/enable; nichts davon wird gespeichert oder protokolliert */
@@ -66,7 +68,7 @@ export function kontoRouten(app: App, umgebung: AppUmgebung) {
   /** Für welche Rollen ein zweiter Faktor Pflicht ist; nur für den Inhaber */
   app.get("/api/zwei-faktor", async (c) => {
     if (c.get("nutzer").role !== "inhaber") return c.json({ fehler: "Nur für den Inhaber" }, 403);
-    return c.json({ pflicht: await pflichtLaden(db) });
+    return c.json({ pflicht: await pflichtLaden(db) } satisfies TwoFactorRequirement);
   });
 
   app.put("/api/zwei-faktor", async (c) => {
@@ -74,7 +76,9 @@ export function kontoRouten(app: App, umgebung: AppUmgebung) {
     if (nutzer.role !== "inhaber" || nutzer.token) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     const eingabe = PflichtEingabe.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success) return c.json({ fehler: "rollen: Liste der Rollen mit Pflicht" }, 400);
-    return c.json({ pflicht: await pflichtSetzen(db, eingabe.data.rollen, akteur(nutzer)) });
+    return c.json({
+      pflicht: await pflichtSetzen(db, eingabe.data.rollen, akteur(nutzer)),
+    } satisfies TwoFactorRequirement);
   });
 
   /**
@@ -105,7 +109,9 @@ export function kontoRouten(app: App, umgebung: AppUmgebung) {
         400,
       );
     const pfad = await linkAusstellen(db, id, akteur(nutzer));
-    return pfad ? c.json({ pfad }) : c.json({ fehler: "Kein Zugang mit Passwort mit dieser ID" }, 404);
+    return pfad
+      ? c.json({ pfad } satisfies PasswordResetLink)
+      : c.json({ fehler: "Kein Zugang mit Passwort mit dieser ID" }, 404);
   });
 
   /** Öffentlich: der Link ist die Berechtigung; setzt das neue Passwort und beendet alle Sitzungen des Zugangs */

@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import type { MailImport, MailView } from "../../shared/api/documents.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import { dokumente, mailAnhaenge, mails, mailVerweise } from "../db/schema.ts";
 import { dateityp } from "../dokumente/dateityp.ts";
@@ -21,15 +22,7 @@ function emlName(betreff: string): string {
   return `${sauber || "Mail"}.eml`;
 }
 
-export interface Ergebnis {
-  neu: string[];
-  /** schon vorhanden (gleiche Rohdaten): nicht doppelt aufgenommen */
-  doppelt: string[];
-  /** Anhänge neuer Mails, die schon als Dokument im Archiv lagen: die Mail verweist auf das vorhandene */
-  anhaengeVorhanden: number;
-  /** Bei einer Outlook-Datei (PST, OST) das Dokument der Datei selbst */
-  pst?: string;
-}
+export type Ergebnis = MailImport;
 
 /**
  * Nimmt eine Mail auf: die .eml unverändert als Dokument, ihre Angaben in mails, jeden Anhang als eigenes Dokument
@@ -134,26 +127,7 @@ export async function importieren(
   return ergebnis;
 }
 
-export interface MailAnsicht {
-  messageId: string | null;
-  von: string | null;
-  an: string[];
-  betreff: string;
-  gesendetAm: string | null;
-  text: string;
-  /** vorhanden: lag schon als Dokument im Archiv, als die Mail kam (mail_verweise) */
-  anhaenge: {
-    dokumentId: string;
-    dateiname: string | null;
-    mimeType: string;
-    eingebettet: boolean;
-    vorhanden: boolean;
-  }[];
-  /** Mails derselben Unterhaltung, nach Sendezeit; enthält die Mail selbst */
-  unterhaltung: { dokumentId: string; betreff: string; von: string | null; gesendetAm: string | null }[];
-  /** Ist das Dokument ein Anhang, die Mail, zu der es gehört */
-  ausMail: string | null;
-}
+export type MailAnsicht = MailView;
 
 /** Angaben zur Mail eines Dokuments; für einen Anhang die Mail, aus der er stammt */
 export async function mailZuDokument(db: Umgebung["db"], dokumentId: string): Promise<MailAnsicht | null> {

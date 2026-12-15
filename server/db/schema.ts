@@ -16,6 +16,9 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { RetentionKind } from "../../shared/retention.ts";
+import type { Condition } from "../../shared/rules.ts";
+import type { WebhookEvent } from "../../shared/webhook-events.ts";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
@@ -83,7 +86,7 @@ export const einordnungen = pgTable(
     dokumentId: uuid("dokument_id")
       .notNull()
       .references(() => dokumente.id),
-    art: text("art").notNull(),
+    art: text("art").$type<RetentionKind>().notNull(),
     /** Tag, an dem das Dokument entstanden, empfangen oder abgesandt wurde (§ 147 Abs. 4 AO) */
     entstanden: date("entstanden").notNull(),
     /** Letzter Tag der Aufbewahrung; NULL bei freier Ablage */
@@ -190,9 +193,9 @@ export const regeln = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
     reihenfolge: integer("reihenfolge").notNull().default(0),
-    bedingung: jsonb("bedingung").notNull(),
+    bedingung: jsonb("bedingung").$type<Condition>().notNull(),
     /** NULL: die Regel schlägt nur Tags, Dokumenttyp oder Feldwerte vor, die Einordnung bleibt offen */
-    art: text("art"),
+    art: text("art").$type<RetentionKind>(),
     aktiv: boolean("aktiv").notNull().default(true),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
     /** Zusätzlich vorgeschlagen: Tags, Dokumenttyp und Feldwerte (server/ordnung/vorschlag.ts) */
@@ -369,7 +372,7 @@ export const webhooks = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
     url: text("url").notNull(),
-    arten: text("arten").array().notNull(),
+    arten: text("arten").array().$type<WebhookEvent[]>().notNull(),
     ciphertext: bytea("ciphertext").notNull(),
     letzteZustellung: timestamp("letzte_zustellung", { withTimezone: true }),
     letzterFehler: text("letzter_fehler"),

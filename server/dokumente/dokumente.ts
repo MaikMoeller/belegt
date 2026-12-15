@@ -1,5 +1,7 @@
 import type { Dateispeicher } from "@speicherstadt/gobd-kern/dateispeicher";
 import { eq, sql } from "drizzle-orm";
+import type { Document, Entry, Event } from "../../shared/api/documents.ts";
+import type { Finding } from "../../shared/api/operations.ts";
 import type { SortOrder } from "../../shared/archive-view.ts";
 import { mitAkteur, type Tx } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -19,7 +21,7 @@ export interface Umgebung {
 }
 
 /** Ein Dokument mit seiner Archivnummer (ASN), die ein Trigger beim Einfügen vergibt */
-export type Dokument = typeof dokumente.$inferSelect & { asn: number };
+export type Dokument = Document;
 
 /**
  * abgeleitet: neues Dokument aus Seiten eines anderen (server/seiten/), das Original bleibt; import: aus einem anderen
@@ -76,25 +78,7 @@ export async function zeileAnlegen(tx: Tx, sha256: string, eingang: Omit<Eingang
   return { ...neu!, asn: a!.nummer };
 }
 
-export interface Eintrag extends Dokument {
-  /** Neueste Einordnung, NULL solange das Dokument im Eingang liegt */
-  art: string | null;
-  fristBis: string | null;
-  titel: string | null;
-  tags: { id: string; name: string; farbe: string }[];
-  dokumenttyp: { id: string; name: string } | null;
-  /** Korrespondent aus der Liste mit seinem heutigen Namen */
-  korrespondent: { id: string; name: string } | null;
-  /** Ob es ein Vorschaubild gibt (GET /api/dokumente/:id/vorschaubild) */
-  vorschaubild: boolean;
-  /** Seitenzahl, wenn bekannt (PDF und Office-Dateien mit Ansicht, nach dem Vorschaubild) */
-  seiten: number | null;
-  /**
-   * Nur bei einer Suche: ein Ausschnitt aus dem Text, in dem sie trifft; Treffer zwischen \u0002 und \u0003 (die
-   * Oberfläche macht daraus eine Markierung, ohne HTML vom Server). null ohne Treffer im Text
-   */
-  ausschnitt: string | null;
-}
+export type Eintrag = Entry;
 
 /** „ASN 123“, „asn123“ oder nur „123“: die gesuchte Archivnummer, sonst null */
 export function archivnummerAus(suche: string | undefined): number | null {
@@ -200,7 +184,7 @@ export async function listen(
     quelle: string;
     eingegangen_am: Date;
     asn: string;
-    art: string | null;
+    art: Eintrag["art"];
     frist_bis: string | null;
     titel: string | null;
     tags: Eintrag["tags"];
@@ -256,13 +240,7 @@ export async function laden(db: Datenbank, id: string): Promise<Dokument | null>
   return d ? { ...d.dokument, asn: d.asn } : null;
 }
 
-export interface Befund {
-  art: string;
-  tabelle: string;
-  zeile: string | null;
-  seq: number | null;
-  befund: string;
-}
+export type Befund = Finding;
 
 /** Befunde zu Hash-Kette, Kopf und Siegeln aus Postgres (belegt_integrity_problems) */
 export async function pruefen(db: Datenbank | Tx): Promise<Befund[]> {
@@ -276,20 +254,7 @@ export async function pruefen(db: Datenbank | Tx): Promise<Befund[]> {
   return [...zeilen].map((z) => ({ ...z, seq: z.seq === null ? null : Number(z.seq) }));
 }
 
-export interface Ereignis {
-  seq: number;
-  at: string;
-  akteur: string | null;
-  aktion: string;
-  tabelle: string;
-  /**
-   * Bei Tags, Dokumenttyp, Korrespondent und Feldern: der Name (heute; null, wenn inzwischen gelöscht); bei einer
-   * Einordnung ihr Korrespondent, wie er beim Einordnen hieß; bei Ableitungen die Operation
-   */
-  detail: string | null;
-  /** Nur bei Ableitungen: aus einer Quelle abgeleitet oder ein neues Dokument daraus */
-  richtung?: "aus" | "daraus";
-}
+export type Ereignis = Event;
 
 /**
  * Was das Audit-Log zu einem Dokument verzeichnet: seine Zeile, seine Einordnungen und Verlängerungen, Tags, Dokumenttyp, Korrespondent

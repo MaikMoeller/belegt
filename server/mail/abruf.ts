@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { FetchResult, MailboxFolder, MailSource } from "../../shared/api/operations.ts";
 import { entschluesseln, verschluesseln } from "../crypto.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -29,11 +30,7 @@ export interface Postfach {
  * Ein Ordner des Kontos: id ist bei IMAP der volle Pfad, bei JMAP die Mailbox-ID; pfad zum Anzeigen; papierkorb, wenn
  * Verschieben dorthin wie Löschen gilt (papierkorb.ts)
  */
-export interface Ordner {
-  id: string;
-  pfad: string;
-  papierkorb: boolean;
-}
+export type Ordner = MailboxFolder;
 
 /** Aktionen an einer Mail im geöffneten Ordner; jede wirft, wenn der Server sie ablehnt */
 export interface Bearbeiten {
@@ -81,7 +78,7 @@ export const QuelleEingabe = z.object({
 });
 
 /** Quelle ohne Chiffrat, für Antworten an die Oberfläche */
-export type QuelleOhneGeheimnis = Omit<typeof quellen.$inferSelect, "ciphertext">;
+export type QuelleOhneGeheimnis = MailSource;
 export const ohneGeheimnis = ({ ciphertext: _, ...q }: typeof quellen.$inferSelect): QuelleOhneGeheimnis => q;
 
 export async function anlegen(
@@ -162,15 +159,7 @@ export async function aktivSetzen(db: Datenbank, id: string, aktiv: boolean, akt
   return q ? ohneGeheimnis(q) : null;
 }
 
-export interface AbrufErgebnis {
-  neu: number;
-  doppelt: number;
-  /** Anhänge neuer Mails, die schon als Dokument im Archiv lagen (server/dokumente/doppelt.ts) */
-  anhaengeVorhanden: number;
-  fehler: string | null;
-  /** Für dieses Postfach lief schon ein Abruf (Worker, „Jetzt abrufen“, erster Abruf): dieser Aufruf hat nichts getan */
-  laeuft?: true;
-}
+export type AbrufErgebnis = FetchResult;
 
 type QuelleZeile = typeof quellen.$inferSelect;
 

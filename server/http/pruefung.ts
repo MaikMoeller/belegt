@@ -1,3 +1,4 @@
+import type { Audit, ChainState } from "../../shared/api/operations.ts";
 import { dateienPruefen, pruefen } from "../dokumente/dokumente.ts";
 import {
   EinstellungenEingabe,
@@ -77,7 +78,7 @@ export function pruefungRouten(app: App, umgebung: AppUmgebung) {
     return c.json({
       lauf,
       zeitstempel: stempel ? { seq: stempel.seq, zeit: stempel.zeit.toISOString(), dienst: stempel.dienst } : null,
-    });
+    } satisfies ChainState);
   });
 
   app.post("/api/kette/pruefen", async (c) => {
@@ -97,8 +98,13 @@ export function pruefungRouten(app: App, umgebung: AppUmgebung) {
     if (c.req.query("dateien") === "1") {
       const dateien = await dateienPruefen(umgebung);
       const alle = [...befunde, ...dateien.befunde];
-      return c.json({ ok: alle.length === 0, befunde: alle, dateienGeprueft: dateien.geprueft, bericht: kopf });
+      return c.json({
+        ok: alle.length === 0,
+        befunde: alle,
+        dateienGeprueft: dateien.geprueft,
+        bericht: kopf,
+      } satisfies Audit);
     }
-    return c.json({ ok: befunde.length === 0, befunde, bericht: kopf });
+    return c.json({ ok: befunde.length === 0, befunde, bericht: kopf } satisfies Audit);
   });
 }

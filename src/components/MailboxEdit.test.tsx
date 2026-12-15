@@ -26,6 +26,10 @@ const quelle: Quelle = {
   loeschenNachSperre: false,
   loeschenBestaetigtVon: null,
   loeschenBestaetigtAm: null,
+  uidValidity: null,
+  letzterErfolg: null,
+  jmapStand: null,
+  erstelltAm: "2026-11-01T09:00:00Z",
 };
 
 /** Das Formular, wie der Browser es senden würde: Ausgangswerte, darüber die Änderungen */

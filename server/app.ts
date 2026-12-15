@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import type { Status } from "../shared/api/access.ts";
 import { eingerichtet } from "./db/status.ts";
 import { archivansichtenRouten } from "./http/archivansichten.ts";
 import { benachrichtigungenRouten } from "./http/benachrichtigungen.ts";
@@ -59,7 +60,7 @@ export function createApp(umgebung?: AppUmgebung) {
         version: VERSION,
         oeffnenMit: umgebung.oeffnenMit ? { name: umgebung.oeffnenMit.name } : null,
         erechnungPruefung: !!umgebung.erechnungPruefung,
-      }),
+      } satisfies Status),
     );
 
     /** Öffentlich: ob ein Einladungslink noch gilt und für welche Rolle (Seite /einladung/…) */

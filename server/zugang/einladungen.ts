@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import type { Accesses, Invitation, OpenInvitation } from "../../shared/api/access.ts";
 import type { Permission, Scope } from "../../shared/roles.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
@@ -24,7 +25,7 @@ const einloesbar = (token: string) =>
     gt(einladungen.gueltigBis, sql`now()`),
   );
 
-export type Einladung = Omit<typeof einladungen.$inferSelect, "tokenHash">;
+export type Einladung = Invitation;
 
 /** Der Zeitraum, den ein Prüfer sehen darf (Z1), beide Tage eingeschlossen */
 export interface Zeitraum {
@@ -61,10 +62,7 @@ export async function einladen(
   return { einladung, token };
 }
 
-export async function offen(
-  db: Datenbank,
-  token: string,
-): Promise<{ rolle: string; zeitraumVon: string | null; zeitraumBis: string | null; recht?: Permission } | null> {
+export async function offen(db: Datenbank, token: string): Promise<OpenInvitation | null> {
   const [e] = await db
     .select({
       rolle: einladungen.rolle,
@@ -109,7 +107,7 @@ export async function zurueckziehen(db: Datenbank, id: string, akteur: string): 
   return zeilen.length > 0;
 }
 
-export async function listen(db: Datenbank) {
+export async function listen(db: Datenbank): Promise<Accesses> {
   const liste = await db
     .select({
       id: einladungen.id,

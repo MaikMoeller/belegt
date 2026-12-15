@@ -1,3 +1,5 @@
+import { RETENTION_KINDS } from "../../shared/retention.ts";
+
 /*
  * OpenAPI für den Umzug aus Paperless-ngx (docs/umzug.md): nur der Inhaber mit Sitzung, kein API-Token.
  */
@@ -98,7 +100,7 @@ export const paperlessPfade = {
           properties: {
             art: { type: "string", enum: ["dokumenttyp", "tag"] },
             name: { type: "string" },
-            zielArt: { type: "string", enum: ["buecher", "zoll", "beleg", "geschaeftsbrief", "sonstige", "frei"] },
+            zielArt: { type: "string", enum: RETENTION_KINDS.filter((k) => k !== "freiwillig") },
           },
         }),
       },

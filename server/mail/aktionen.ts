@@ -1,6 +1,7 @@
 import { sha256Of } from "@speicherstadt/gobd-kern/dateispeicher";
 import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { MailboxActionLog } from "../../shared/api/operations.ts";
 import { mitAkteur, type Tx } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { dokumente, postfachAktionen, postfachMails, quellen } from "../db/schema.ts";
@@ -118,7 +119,11 @@ export async function ordnerListen(
 }
 
 /** Stand der Warteschlange und die letzten Einträge im Protokoll einer Quelle */
-export async function protokoll(db: Datenbank, quelleId: string, anzahl = 50) {
+export async function protokoll(
+  db: Datenbank,
+  quelleId: string,
+  anzahl = 50,
+): Promise<Omit<MailboxActionLog, "objektsperre">> {
   const zahlen = await db
     .select({ status: postfachMails.status, anzahl: sql<number>`count(*)::int` })
     .from(postfachMails)

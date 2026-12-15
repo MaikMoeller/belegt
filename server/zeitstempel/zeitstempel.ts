@@ -1,4 +1,5 @@
 import { desc, eq, sql } from "drizzle-orm";
+import type { Timestamp } from "../../shared/api/operations.ts";
 import { mitAkteur } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { zeitstempel } from "../db/schema.ts";
@@ -48,7 +49,7 @@ export async function zeitstempelSetzen(
   return zeile!;
 }
 
-export async function listen(db: Datenbank) {
+export async function listen(db: Datenbank): Promise<Timestamp[]> {
   return db
     .select({
       id: zeitstempel.id,

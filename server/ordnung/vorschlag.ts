@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
-import type { FieldType, FieldValue } from "../../shared/organization.ts";
+import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
 import type { Datenbank } from "../db/client.ts";
 import { dokumenttypen, korrespondenten, tags } from "../db/schema.ts";
 import { felderListen, feldwertAus, feldwertSpalten, konflikt } from "./ordnung.ts";
@@ -23,12 +23,7 @@ export const OrdnungsVorschlag = z.object({
 });
 export type OrdnungsVorschlag = z.infer<typeof OrdnungsVorschlag>;
 
-export interface AufgeloesterVorschlag {
-  tags: { id: string; name: string; farbe: string }[];
-  dokumenttyp: { id: string; name: string } | null;
-  korrespondent: { id: string; name: string } | null;
-  felder: { feldId: string; name: string; typ: FieldType; wert: FieldValue }[];
-}
+export type AufgeloesterVorschlag = ResolvedSuggestion;
 
 /** Prüft einen Vorschlag beim Anlegen einer Regel und gibt ihn mit gespeicherten Werten zurück (Betrag in Cent) */
 export async function vorschlagPruefen(db: Datenbank, o: OrdnungsVorschlag): Promise<OrdnungsVorschlag> {

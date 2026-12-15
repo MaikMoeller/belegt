@@ -1,3 +1,4 @@
+import { RETENTION_KINDS } from "../../shared/retention.ts";
 import { VERSION } from "./gemeinsam.ts";
 import { fristenPfade } from "./openapi-fristen.ts";
 import { feldwert, listenParameter, ordnungPfade, ordnungsFelder } from "./openapi-ordnung.ts";
@@ -17,7 +18,7 @@ const fehler = {
 const idParam = { name: "id", in: "path", required: true, schema: uuid } as const;
 const art = {
   type: "string",
-  enum: ["buecher", "zoll", "beleg", "geschaeftsbrief", "sonstige", "freiwillig", "frei"],
+  enum: RETENTION_KINDS,
 } as const;
 
 const dokument = {
