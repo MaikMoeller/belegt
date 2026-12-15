@@ -53,6 +53,7 @@ export type {
   Notiz,
   SeitenOperation,
   Verknuepfung,
+  Verlaengerung,
 } from "./api-dokumente.ts";
 export {
   archivfassungUrl,
