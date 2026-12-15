@@ -1,4 +1,4 @@
-import type { dokumente, einordnungen, loeschungen, sperren } from "../../server/db/schema.ts";
+import type { dokumente, einordnungen, loeschungen, sperren, verlaengerungen } from "../../server/db/schema.ts";
 import type { RetentionKind } from "../retention.ts";
 import type { Suggestion } from "../rules.ts";
 import type { Named, Organization, ResolvedSuggestion, TagShort } from "./organization.ts";
@@ -11,6 +11,8 @@ import type { Named, Organization, ResolvedSuggestion, TagShort } from "./organi
 /** Ein Dokument mit seiner Archivnummer (ASN), die ein Trigger beim Einfügen vergibt */
 export type Document = typeof dokumente.$inferSelect & { asn: number };
 export type Classification = typeof einordnungen.$inferSelect;
+/** Verlängerte Aufbewahrung über das Fristende hinaus: bis zu einem Tag oder bis auf Weiteres (POST …/verlaengerung) */
+export type RetentionExtension = typeof verlaengerungen.$inferSelect;
 export type Deletion = typeof loeschungen.$inferSelect;
 export type Hold = typeof sperren.$inferSelect;
 /** GET /api/loeschungen: die Löschungen mit dem Dateinamen des Dokuments */
@@ -41,6 +43,8 @@ export interface Entry extends Document {
 export type DocumentDetail = Document &
   Organization & {
     einordnung: Classification | null;
+    /** null ohne Verlängerung oder nach dem Entfernen; fehlt in älteren Aufnahmen der Demo */
+    verlaengerung?: RetentionExtension | null;
     /** Je anders als „frei“ eingeordnet: „Jetzt löschen“ gilt dann nicht, es braucht einen Antrag */
     vormalsAnders: boolean;
     loeschung: Deletion | null;

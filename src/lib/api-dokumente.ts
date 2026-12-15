@@ -23,6 +23,7 @@ import type {
   NewSharedLink,
   Note,
   PageCount,
+  RetentionExtension,
   SharedLink,
   Similar,
   Suggestions,
@@ -44,6 +45,8 @@ export type Dokument = Serialized<Document>;
 export type Eintrag = Serialized<Entry>;
 export type DokumentDetails = Serialized<DocumentDetail>;
 export type Einordnung = Serialized<Classification>;
+/** Verlängerte Aufbewahrung über das Fristende hinaus: bis zu einem Tag oder bis auf Weiteres */
+export type Verlaengerung = Serialized<RetentionExtension>;
 export type Loeschung = Serialized<Deletion>;
 export type GelisteteLoeschung = Serialized<ListedDeletion>;
 export type Erklaerung = Serialized<Explanation>;
@@ -116,6 +119,8 @@ export const dokumenteApi = {
     id: string,
     eingabe: { art: Art; entstanden: string; freiwilligBis?: string; titel?: string; korrespondent?: string },
   ) => aufruf<Einordnung>(`/api/dokumente/${id}/einordnung`, json(eingabe)),
+  verlaengern: (id: string, eingabe: { art: "bis"; bis: string } | { art: "unbefristet" | "keine" }) =>
+    aufruf<Verlaengerung>(`/api/dokumente/${id}/verlaengerung`, json(eingabe)),
   loeschungBeantragen: (id: string) => aufruf<Loeschung>(`/api/dokumente/${id}/loeschung`, { method: "POST" }),
   loeschungen: () => aufruf<GelisteteLoeschung[]>("/api/loeschungen"),
   loeschungBestaetigen: (id: string) => aufruf<Loeschung>(`/api/loeschungen/${id}/bestaetigen`, { method: "POST" }),

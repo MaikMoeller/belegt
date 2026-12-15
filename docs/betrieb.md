@@ -153,10 +153,12 @@ hat keine Rechte als Superuser, für Rollen oder neue Datenbanken und kann desha
 | Tabellen | Rechte der App |
 | --- | --- |
 | Nur ergänzen: versiegelte Tabellen ohne Festschreibungsspalte (Dokumente, Archivnummern, Einordnungen, Mails …), Freigaben, Postfach-Aktionen | lesen, einfügen |
-| Audit-Log, Siegel und Kopf der Kette (`audit_chain`), die nur ihre Trigger mit den Rechten des Eigentümers schreiben; `sealed_tables`, `backup_status` | lesen |
+| Audit-Log, Kopf der Kette (`audit_chain`), Siegel mit ihren Dokumenten und Inhalten (`seals`, `seal_documents`, `seal_contents`), die nur ihre Trigger mit den Rechten des Eigentümers schreiben; Formate der Siegel (`seal_formats`), die nur eine Migration anmeldet; `backup_status` | lesen |
 | Alle anderen; Festschreibungen (etwa bestätigte Löschungen) prüfen die Trigger | lesen, einfügen, ändern, löschen |
 
-`TRUNCATE`, `TRIGGER`, eigene Objekte und temporäre Tabellen gibt es für die App nie. Der Server bekommt die
+`TRUNCATE`, `TRIGGER`, eigene Objekte und temporäre Tabellen gibt es für die App nie, ebenso wenig die Nummern von
+Audit-Log und Siegeln, die Funktionen, mit denen Migrationen Tabellen und Formate anmelden, und die Trigger-Funktionen,
+die mit den Rechten des Eigentümers schreiben. Der Server bekommt die
 Eigentümeradresse nicht (`server/start.sh`). Die wirksamen Rechte stehen unter „Prüfung“ › „Datenbankzugriff“ und in
 der Verfahrensdokumentation.
 
@@ -289,7 +291,7 @@ Unter **Benachrichtigungen** (nur der Inhaber) schaltest du jeden Anlass an oder
 | --- | --- | --- |
 | Sicherung | Backup oder Test-Restore fehlgeschlagen, oder seit X Tagen kein erfolgreiches Backup ([Sichern](#sichern)) | an, 2 Tage |
 | Postfach | seit X Tagen nicht erfolgreich abgerufen, oder eine [Aktion im Postfach](eingang.md#nach-dem-abholen) fehlgeschlagen | an, 1 Tag |
-| Kette | die [tägliche Prüfung](pruefung.md#taegliche-pruefung) von Kette, Kopf und Siegeln meldet Befunde | an |
+| Kette | die [tägliche Prüfung](pruefung.md#taegliche-pruefung) von Kette, Kopf, Siegeln und Abgleich meldet Befunde | an |
 | Löschung | ein Antrag wartet auf die zweite Person; geht an Inhaber und Steuerberatung außer dem Antragsteller | an |
 | Fristen | wöchentlich: Fristen, die in den nächsten 30 Tagen enden, getrennt nach gesetzlichen (danach löschbar) und freiwilligen wie Garantie oder Kündigung (eine Erinnerung, noch etwas zu tun) | an |
 | Eingang | mehr als N Dokumente warten auf ihre Einordnung | aus, 50 |
