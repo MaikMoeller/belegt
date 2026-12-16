@@ -10,7 +10,7 @@ import { Worker } from "node:worker_threads";
  */
 
 /** Zeitlimit je Ausdruck in Millisekunden, wie MATCH_REGEX_TIMEOUT_SECONDS in Paperless-ngx */
-export const REGEX_ZEITLIMIT = 100;
+export const REGEX_TIMEOUT = 100;
 
 /** Längster Text, den ein Ausdruck durchsucht */
 export const REGEX_MAX_TEXT = 200_000;
@@ -25,52 +25,52 @@ parentPort.on("message", ({ muster, flags, text }) => {
   }
 });`;
 
-export type RegexErgebnis = { treffer: boolean } | { fehler: "zeitlimit" | "ungueltig" };
+export type RegexResult = { treffer: boolean } | { fehler: "zeitlimit" | "ungueltig" };
 
 let thread: Worker | null = null;
-let warteschlange: Promise<unknown> = Promise.resolve();
+let queue: Promise<unknown> = Promise.resolve();
 
 /** Der Thread, bereit für Nachrichten; sein Start zählt nicht zum Zeitlimit */
-async function holen(): Promise<Worker> {
+async function getWorker(): Promise<Worker> {
   if (!thread) {
-    const neu = new Worker(CODE, { eval: true });
+    const fresh = new Worker(CODE, { eval: true });
     // Der Thread hält den Prozess nicht am Leben (Tests, Ende des Workers)
-    neu.unref();
-    await new Promise((bereit) => neu.once("online", bereit));
-    thread = neu;
+    fresh.unref();
+    await new Promise((ready) => fresh.once("online", ready));
+    thread = fresh;
   }
   return thread;
 }
 
-async function beenden() {
+async function terminate() {
   const t = thread;
   thread = null;
   await t?.terminate();
 }
 
-async function einmal(muster: string, flags: string, text: string, zeitlimit: number): Promise<RegexErgebnis> {
-  const t = await holen();
-  return new Promise((fertig) => {
-    const aufraeumen = () => {
-      clearTimeout(uhr);
-      t.off("message", antwort);
-      t.off("error", absturz);
+async function runOnce(pattern: string, flags: string, text: string, timeout: number): Promise<RegexResult> {
+  const t = await getWorker();
+  return new Promise((done) => {
+    const cleanup = () => {
+      clearTimeout(timer);
+      t.off("message", onMessage);
+      t.off("error", onCrash);
     };
-    const antwort = (m: { treffer?: boolean; fehler?: string }) => {
-      aufraeumen();
-      fertig(m.fehler === undefined ? { treffer: Boolean(m.treffer) } : { fehler: "ungueltig" });
+    const onMessage = (m: { treffer?: boolean; fehler?: string }) => {
+      cleanup();
+      done(m.fehler === undefined ? { treffer: Boolean(m.treffer) } : { fehler: "ungueltig" });
     };
-    const absturz = () => {
-      aufraeumen();
-      void beenden().then(() => fertig({ fehler: "ungueltig" }));
+    const onCrash = () => {
+      cleanup();
+      void terminate().then(() => done({ fehler: "ungueltig" }));
     };
-    const uhr = setTimeout(() => {
-      aufraeumen();
-      void beenden().then(() => fertig({ fehler: "zeitlimit" }));
-    }, zeitlimit);
-    t.on("message", antwort);
-    t.on("error", absturz);
-    t.postMessage({ muster, flags, text: text.slice(0, REGEX_MAX_TEXT) });
+    const timer = setTimeout(() => {
+      cleanup();
+      void terminate().then(() => done({ fehler: "zeitlimit" }));
+    }, timeout);
+    t.on("message", onMessage);
+    t.on("error", onCrash);
+    t.postMessage({ muster: pattern, flags, text: text.slice(0, REGEX_MAX_TEXT) });
   });
 }
 
@@ -78,13 +78,16 @@ async function einmal(muster: string, flags: string, text: string, zeitlimit: nu
  * Sucht den Ausdruck im Text, einer nach dem anderen im selben Thread. Ein ungültiger Ausdruck oder einer über dem
  * Zeitlimit trifft nicht; das Ergebnis sagt, warum.
  */
-export function regexSuchen(
-  muster: string,
+export function regexSearch(
+  pattern: string,
   text: string,
-  { grossKleinEgal = true, zeitlimit = REGEX_ZEITLIMIT }: { grossKleinEgal?: boolean; zeitlimit?: number } = {},
-): Promise<RegexErgebnis> {
-  const flags = grossKleinEgal ? "iu" : "u";
-  const lauf = warteschlange.then(() => einmal(muster, flags, text, zeitlimit));
-  warteschlange = lauf.catch(() => undefined);
-  return lauf;
+  {
+    grossKleinEgal: ignoreCase = true,
+    zeitlimit: timeout = REGEX_TIMEOUT,
+  }: { grossKleinEgal?: boolean; zeitlimit?: number } = {},
+): Promise<RegexResult> {
+  const flags = ignoreCase ? "iu" : "u";
+  const run = queue.then(() => runOnce(pattern, flags, text, timeout));
+  queue = run.catch(() => undefined);
+  return run;
 }

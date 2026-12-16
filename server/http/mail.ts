@@ -1,8 +1,7 @@
 import { bodyLimit } from "hono/body-limit";
 import type { MailView, Suggestions } from "../../shared/api/documents.ts";
-import { zuordnungVorschlagZu } from "../abgleich/vorschlaege.ts";
+import { aiSuggestionFor } from "../ai/suggestions.ts";
 import { inhaltZu } from "../inhalt/inhalt.ts";
-import { kiVorschlagZu } from "../ki/vorschlaege.ts";
 import { gelerntInSicht, gelerntVorschlagZu } from "../lernen/lernen.ts";
 import { gelerntOhneDoppelte } from "../lernen/reihenfolge.ts";
 import { importieren, mailZuDokument } from "../mail/import.ts";
@@ -13,6 +12,7 @@ import {
   listenMitOrdnung as regelnListen,
   vorschlag,
 } from "../mail/regeln.ts";
+import { matchingSuggestionFor } from "../matching/suggestions.ts";
 import { istKonflikt, vorschlagImSichtbereich } from "../ordnung/ordnung.ts";
 import { importVorschlagZu } from "../paperless/kern.ts";
 import { sichtbareIds, sichtVon } from "../zugang/sicht.ts";
@@ -72,10 +72,10 @@ export function mailRouten(app: App, umgebung: AppUmgebung) {
     // Dazu die Kopfdaten einer erkannten E-Rechnung: Datum, Nummer und Verkäufer für die Einordnung
     const [regelRoh, zuordnungRoh, gelerntRoh, inhalt, kiRoh, aus] = await Promise.all([
       vorschlag(umgebung.db, id.data),
-      zuordnungVorschlagZu(umgebung.db, id.data),
+      matchingSuggestionFor(umgebung.db, id.data),
       gelerntVorschlagZu(umgebung.db, id.data),
       inhaltZu(umgebung.db, id.data),
-      kiVorschlagZu(umgebung.db, id.data),
+      aiSuggestionFor(umgebung.db, id.data),
       importVorschlagZu(umgebung.db, id.data),
     ]);
     // Ein Mitarbeiter sieht nur Tags, Typen und Korrespondenten seines Sichtbereichs, auch nicht die Namen der Regeln,

@@ -1,6 +1,11 @@
-import { nameVergeben } from "../archivansichten/archivansichten.ts";
+import { isNameTaken } from "../archive-views/archive-views.ts";
 import { FristVorschauEingabe, fristVorschau } from "../einordnung/einordnung.ts";
-import { VorlageEingabe, vorlageAnlegen, vorlageLoeschen, vorlagenListen } from "../fristvorlagen/fristvorlagen.ts";
+import {
+  createRetentionTemplate,
+  deleteRetentionTemplate,
+  listRetentionTemplates,
+  RetentionTemplateInput,
+} from "../retention-templates/retention-templates.ts";
 import { type App, type AppUmgebung, akteur, Id } from "./gemeinsam.ts";
 
 const FELD_MELDUNG: Record<string, string> = {
@@ -10,7 +15,7 @@ const FELD_MELDUNG: Record<string, string> = {
 };
 
 /**
- * Fristen beim Einordnen: die Vorschau (server/einordnung/) und eigene Fristvorlagen (server/fristvorlagen/); lesen
+ * Fristen beim Einordnen: die Vorschau (server/einordnung/) und eigene Fristvorlagen (server/retention-templates/); lesen
  * alle, die einordnen; Vorlagen anlegen und löschen der Inhaber
  */
 export function fristvorlagenRouten(app: App, umgebung: AppUmgebung) {
@@ -35,22 +40,22 @@ export function fristvorlagenRouten(app: App, umgebung: AppUmgebung) {
     }
   });
 
-  app.get("/api/fristvorlagen", async (c) => c.json(await vorlagenListen(umgebung.db)));
+  app.get("/api/fristvorlagen", async (c) => c.json(await listRetentionTemplates(umgebung.db)));
 
   app.post("/api/fristvorlagen", async (c) => {
-    const eingabe = VorlageEingabe.safeParse(await c.req.json().catch(() => null));
+    const eingabe = RetentionTemplateInput.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success) return c.json({ fehler: "name (1 bis 100 Zeichen) und monate (1 bis 1200) angeben" }, 400);
     try {
-      return c.json(await vorlageAnlegen(umgebung.db, eingabe.data, akteur(c.get("nutzer"))), 201);
+      return c.json(await createRetentionTemplate(umgebung.db, eingabe.data, akteur(c.get("nutzer"))), 201);
     } catch (err) {
-      if (nameVergeben(err)) return c.json({ fehler: "Eine Vorlage mit diesem Namen gibt es schon" }, 409);
+      if (isNameTaken(err)) return c.json({ fehler: "Eine Vorlage mit diesem Namen gibt es schon" }, 409);
       throw err;
     }
   });
 
   app.delete("/api/fristvorlagen/:id", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const ok = id.success && (await vorlageLoeschen(umgebung.db, id.data, akteur(c.get("nutzer"))));
+    const ok = id.success && (await deleteRetentionTemplate(umgebung.db, id.data, akteur(c.get("nutzer"))));
     return ok ? c.json({ ok: true }) : c.json({ fehler: "Keine Vorlage mit dieser ID" }, 404);
   });
 }

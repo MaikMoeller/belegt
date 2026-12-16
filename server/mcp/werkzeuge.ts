@@ -8,7 +8,7 @@ import { akteur, heute, MAX_UPLOAD } from "../grundlagen.ts";
 import { inhaltZu, textZu } from "../inhalt/inhalt.ts";
 import { fuerDokument, regelVerletzt } from "../loeschung/loeschung.ts";
 import { mailZuDokument } from "../mail/import.ts";
-import { NotizEingabe, notizAnlegen, notizenZu } from "../notizen/notizen.ts";
+import { createNote, NoteInput, notesFor } from "../notes/notes.ts";
 import { korrespondentenListen } from "../ordnung/korrespondenten.ts";
 import { dokumenttypenListen, felderListen, istKonflikt, tagsListen } from "../ordnung/ordnung.ts";
 import { ordnungZu, sammeln } from "../ordnung/zuordnung.ts";
@@ -156,7 +156,7 @@ export const WERKZEUGE: Werkzeug[] = [
     eingabe: z.object({ id: Id }),
     ausfuehren: async (umgebung, _n, e: { id: string }) => {
       const d = await dokumentOderFehler(umgebung, e.id);
-      return { notizen: await notizenZu(umgebung.db, d.id) };
+      return { notizen: await notesFor(umgebung.db, d.id) };
     },
   },
   {
@@ -166,11 +166,11 @@ export const WERKZEUGE: Werkzeug[] = [
       "Schreibt eine Notiz zu einem Dokument (1 bis 5000 Zeichen). Notizen lassen sich nicht ändern; zurückziehen geht nur in der Oberfläche. Braucht ein Token mit dem Recht schreiben.",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     schreibt: true,
-    eingabe: NotizEingabe.extend({ id: Id }),
+    eingabe: NoteInput.extend({ id: Id }),
     ausfuehren: async (umgebung, nutzer, e: { id: string; text: string }) => {
       const d = await dokumentOderFehler(umgebung, e.id);
       try {
-        return await notizAnlegen(umgebung.db, d.id, e.text, akteur(nutzer));
+        return await createNote(umgebung.db, d.id, e.text, akteur(nutzer));
       } catch (err) {
         const meldung = regelVerletzt(err);
         if (meldung) throw toolError(meldung);

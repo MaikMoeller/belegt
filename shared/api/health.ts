@@ -20,7 +20,7 @@ export interface BackupRun {
   zeitplan: string | null;
 }
 
-/** Stand der Sicherung aus dem Backup-Container (server/betrieb/backup.ts) */
+/** Stand der Sicherung aus dem Backup-Container (server/operations/backup.ts) */
 export interface BackupState {
   /** keins: noch nie ein Lauf; fehler: der letzte Lauf einer Art schlug fehl; veraltet: kein Backup seit zwei Tagen */
   zustand: "keins" | "ok" | "veraltet" | "fehler";

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { DerivedDocuments } from "../../shared/api/documents.ts";
-import { aehnliche } from "../aehnliche/aehnliche.ts";
 import { laden } from "../dokumente/dokumente.ts";
 import { ableiten, ableitungenZu, istAbleitungsFehler } from "../seiten/ableiten.ts";
 import { SeitenOperation } from "../seiten/seiten.ts";
+import { similarDocuments } from "../similar/similar.ts";
 import { sichtVon } from "../zugang/sicht.ts";
 import { type App, type AppUmgebung, akteur, Id } from "./gemeinsam.ts";
 
@@ -51,12 +51,12 @@ export function seitenRouten(app: App, umgebung: AppUmgebung) {
     }
   });
 
-  /** Bis zu fünf ähnliche Dokumente aus dem Volltext (server/aehnliche/) */
+  /** Bis zu fünf ähnliche Dokumente aus dem Volltext (server/similar/) */
   app.get("/api/dokumente/:id/aehnliche", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
     const dokument = id.success ? await laden(umgebung.db, id.data) : null;
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
-    return c.json(await aehnliche(umgebung.db, dokument.id, { sicht: sichtVon(c.get("nutzer")) }));
+    return c.json(await similarDocuments(umgebung.db, dokument.id, { sicht: sichtVon(c.get("nutzer")) }));
   });
 
   app.get("/api/dokumente/:id/ableitungen", async (c) => {

@@ -577,7 +577,7 @@ export const ableitungen = pgTable(
 );
 
 /**
- * Notiz zu einem Dokument (server/notizen/): nur ergänzen. text_sha256 setzt ein Trigger; das Audit-Log hält die
+ * Notiz zu einem Dokument (server/notes/): nur ergänzen. text_sha256 setzt ein Trigger; das Audit-Log hält die
  * Notiz ohne Text, nur mit diesem Hash fest, denn mit der Löschung des Dokuments geht der Text mit.
  */
 export const notizen = pgTable(

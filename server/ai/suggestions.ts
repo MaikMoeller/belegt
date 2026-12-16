@@ -4,9 +4,9 @@ import { dokumenttypen, kiVorschlaege, korrespondenten, tags } from "../db/schem
 import { ALTE_OFFICE_TYPEN } from "../dokumente/dateityp.ts";
 import { inhaltZu, LESBAR, textZu } from "../inhalt/inhalt.ts";
 import { mailZuDokument } from "../mail/import.ts";
-import { type Abfragen, type KiKonfig, KiVorschlag, kiFragen } from "./ki.ts";
+import { type AiConfig, askAi, type FetchFn, ModelSuggestion } from "./ai.ts";
 
-const ALTE_TYPEN = sql`array[${sql.join(
+const LEGACY_OFFICE_TYPES = sql`array[${sql.join(
   Object.values(ALTE_OFFICE_TYPEN).map((m) => sql`${m}`),
   sql`, `,
 )}]::text[]`;
@@ -17,12 +17,21 @@ const ALTE_TYPEN = sql`array[${sql.join(
  * Office-Formate (.doc, .xls, .ppt, .rtf) gibt es nur aus der Ansicht: Mit vorschau (VORSCHAU_URL gesetzt) wartet der
  * Vorschlag auf sie, ohne käme er nie.
  */
-export async function kiVorschlaegeErzeugen(
+export async function createAiSuggestions(
   db: Datenbank,
-  konfig: KiKonfig,
-  { stapel = 5, abfragen, vorschau = false }: { stapel?: number; abfragen?: Abfragen; vorschau?: boolean } = {},
+  config: AiConfig,
+  {
+    stapel: batchSize = 5,
+    abfragen: fetchFn,
+    vorschau: preview = false,
+  }: { stapel?: number; abfragen?: FetchFn; vorschau?: boolean } = {},
 ) {
-  const offen = await db.execute<{ id: string; dateiname: string | null; mime_type: string; eingegangen_am: Date }>(sql`
+  const pending = await db.execute<{
+    id: string;
+    dateiname: string | null;
+    mime_type: string;
+    eingegangen_am: Date;
+  }>(sql`
     select d.id, d.dateiname, d.mime_type, d.eingegangen_am from dokumente d
      where not exists (select 1 from einordnungen e where e.dokument_id = d.id)
        and not exists (select 1 from loeschungen l where l.dokument_id = d.id and l.bestaetigt_am is not null)
@@ -34,13 +43,13 @@ export async function kiVorschlaegeErzeugen(
        )}]::text[]`})
             or exists (select 1 from inhalte i where i.dokument_id = d.id))
        -- Alte Office-Formate mit Vorschau-Dienst, erst wenn die Ansicht da ist (mit Text) oder scheiterte
-       and (not ${vorschau} or not d.mime_type = any(${ALTE_TYPEN})
+       and (not ${preview} or not d.mime_type = any(${LEGACY_OFFICE_TYPES})
             or exists (select 1 from ansichten a where a.dokument_id = d.id))
-     order by d.eingegangen_am limit ${stapel}`);
-  let erzeugt = 0;
-  let fehler = 0;
+     order by d.eingegangen_am limit ${batchSize}`);
+  let created = 0;
+  let failed = 0;
   // Das Modell wählt nur aus vorhandenen Tags und Dokumenttypen (höchstens je 200)
-  const auswahl = offen.length
+  const choices = pending.length
     ? {
         tags: (await db.select({ name: tags.name }).from(tags).orderBy(asc(tags.name)).limit(200)).map((t) => t.name),
         dokumenttypen: (
@@ -55,62 +64,62 @@ export async function kiVorschlaegeErzeugen(
         ).map((k) => k.name),
       }
     : undefined;
-  for (const d of offen) {
+  for (const d of pending) {
     try {
-      const [mail, inhalt, text] = await Promise.all([
+      const [mail, content, text] = await Promise.all([
         mailZuDokument(db, d.id),
         inhaltZu(db, d.id),
         textZu(db, d.id, 0, 6000),
       ]);
-      const vorschlag = await kiFragen(
+      const suggestion = await askAi(
         {
           dateiname: d.dateiname,
           typ: d.mime_type,
           eingang: new Date(d.eingegangen_am).toISOString().slice(0, 10),
           mail: mail ? { von: mail.von, betreff: mail.betreff, text: mail.text } : null,
           text: text?.text ?? "",
-          erechnung: inhalt?.erechnung
+          erechnung: content?.erechnung
             ? {
-                nummer: inhalt.erechnung.nummer,
-                datum: inhalt.erechnung.datum,
-                verkaeufer: inhalt.erechnung.verkaeufer,
+                nummer: content.erechnung.nummer,
+                datum: content.erechnung.datum,
+                verkaeufer: content.erechnung.verkaeufer,
               }
             : null,
-          auswahl,
+          auswahl: choices,
         },
-        konfig,
-        abfragen,
+        config,
+        fetchFn,
       );
-      await db.insert(kiVorschlaege).values({ dokumentId: d.id, vorschlag, modell: konfig.modell });
-      erzeugt++;
+      await db.insert(kiVorschlaege).values({ dokumentId: d.id, vorschlag: suggestion, modell: config.modell });
+      created++;
     } catch (err) {
-      const meldung = (err instanceof Error ? err.message : "KI nicht erreichbar").split("\n")[0]!.slice(0, 300);
+      const message = (err instanceof Error ? err.message : "KI nicht erreichbar").split("\n")[0]!.slice(0, 300);
       await db
         .insert(kiVorschlaege)
-        .values({ dokumentId: d.id, modell: konfig.modell, fehler: meldung })
+        .values({ dokumentId: d.id, modell: config.modell, fehler: message })
         .onConflictDoNothing();
-      fehler++;
+      failed++;
     }
   }
-  return { erzeugt, fehler };
+  return { erzeugt: created, fehler: failed };
 }
 
 /**
  * Der Vorschlag mit Tags, Dokumenttyp und Korrespondent, wie es sie heute gibt (IDs und Farben); was seitdem gelöscht
  * wurde, fällt weg
  */
-export async function kiVorschlagZu(db: Datenbank, dokumentId: string) {
-  const [k] = await db.select().from(kiVorschlaege).where(eq(kiVorschlaege.dokumentId, dokumentId));
+export async function aiSuggestionFor(db: Datenbank, documentId: string) {
+  const [k] = await db.select().from(kiVorschlaege).where(eq(kiVorschlaege.dokumentId, documentId));
   if (!k?.vorschlag) return null;
-  const v = KiVorschlag.safeParse(k.vorschlag);
+  const v = ModelSuggestion.safeParse(k.vorschlag);
   if (!v.success) return null;
-  const namen = (v.data.tags ?? []).map((t) => t.toLowerCase());
-  const [t, typ, korr] = await Promise.all([
-    namen.length
+  const names = (v.data.tags ?? []).map((t) => t.toLowerCase());
+  const [t, docType, corr] = await Promise.all([
+    names.length
       ? db
           .select({ id: tags.id, name: tags.name, farbe: tags.farbe })
           .from(tags)
-          .where(inArray(sql`lower(${tags.name})`, namen))
+          .where(inArray(sql`lower(${tags.name})`, names))
       : [],
     v.data.dokumenttyp
       ? db
@@ -131,8 +140,8 @@ export async function kiVorschlagZu(db: Datenbank, dokumentId: string) {
     modell: k.modell,
     // Ein Korrespondent, den es in der Liste gibt, kommt mit; einen neuen legt erst das Einordnen an
     ordnung:
-      t.length || typ[0] || korr[0]
-        ? { tags: t, dokumenttyp: typ[0] ?? null, korrespondent: korr[0] ?? null, felder: [] }
+      t.length || docType[0] || corr[0]
+        ? { tags: t, dokumenttyp: docType[0] ?? null, korrespondent: corr[0] ?? null, felder: [] }
         : null,
   };
 }

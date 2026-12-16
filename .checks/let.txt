@@ -1,8 +1,8 @@
 # `let` declarations from before the check, per file with their count (checks let,
 # firsttris/workflows). The count may only go down; `checks let --clean` lowers it.
-1 server/abgleich/regex.ts let thread
-1 server/abgleich/regex.ts let warteschlange
-1 server/abgleich/vorschlaege.ts let treffer
+1 server/matching/regex.ts let thread
+1 server/matching/regex.ts let queue
+1 server/matching/suggestions.ts let hits
 1 server/ansicht/ansicht.ts let erzeugt
 1 server/ansicht/ansicht.ts let fehler
 1 server/ansicht/ansicht.ts let laenge
@@ -45,9 +45,9 @@
 1 server/inhalt/ocr.ts let abgebrochen
 1 server/inhalt/ocr.ts let fehlertext
 1 server/inhalt/ocr.ts let verfuegbar
-1 server/ki/ki.ts let daten
-1 server/ki/vorschlaege.ts let erzeugt
-1 server/ki/vorschlaege.ts let fehler
+1 server/ai/ai.ts let data
+1 server/ai/suggestions.ts let created
+1 server/ai/suggestions.ts let failed
 1 server/lernen/klassifikator.ts let s
 1 server/lernen/klassifikator.ts let summe
 1 server/lernen/lernen.ts let zwischenspeicher

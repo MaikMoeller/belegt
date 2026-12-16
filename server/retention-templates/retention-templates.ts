@@ -11,34 +11,32 @@ import { fristvorlagen } from "../db/schema.ts";
  * Jede Änderung steht im Audit-Log.
  */
 
-export const VorlageEingabe = z.object({
+export const RetentionTemplateInput = z.object({
   name: z.string().trim().min(1).max(100),
   monate: z.number().int().min(1).max(1200),
 });
 
-export type Fristvorlage = RetentionTemplate;
+const columns = { id: fristvorlagen.id, name: fristvorlagen.name, monate: fristvorlagen.monate };
 
-const spalten = { id: fristvorlagen.id, name: fristvorlagen.name, monate: fristvorlagen.monate };
-
-export const vorlagenListen = (db: Datenbank): Promise<Fristvorlage[]> =>
+export const listRetentionTemplates = (db: Datenbank): Promise<RetentionTemplate[]> =>
   db
-    .select(spalten)
+    .select(columns)
     .from(fristvorlagen)
     .orderBy(asc(sql`lower(${fristvorlagen.name})`));
 
-export async function vorlageAnlegen(
+export async function createRetentionTemplate(
   db: Datenbank,
-  eingabe: z.infer<typeof VorlageEingabe>,
-  akteur: string,
-): Promise<Fristvorlage> {
-  const [neu] = await mitAkteur(db, akteur, (tx) => tx.insert(fristvorlagen).values(eingabe).returning(spalten));
-  return neu!;
+  input: z.infer<typeof RetentionTemplateInput>,
+  actor: string,
+): Promise<RetentionTemplate> {
+  const [created] = await mitAkteur(db, actor, (tx) => tx.insert(fristvorlagen).values(input).returning(columns));
+  return created!;
 }
 
 /** Löscht eine Vorlage; false, wenn es sie nicht gibt. Schon eingeordnete Dokumente behalten ihr Fristende */
-export async function vorlageLoeschen(db: Datenbank, id: string, akteur: string): Promise<boolean> {
-  const weg = await mitAkteur(db, akteur, (tx) =>
+export async function deleteRetentionTemplate(db: Datenbank, id: string, actor: string): Promise<boolean> {
+  const deleted = await mitAkteur(db, actor, (tx) =>
     tx.delete(fristvorlagen).where(eq(fristvorlagen.id, id)).returning({ id: fristvorlagen.id }),
   );
-  return weg.length > 0;
+  return deleted.length > 0;
 }

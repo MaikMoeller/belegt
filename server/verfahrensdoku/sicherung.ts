@@ -1,4 +1,4 @@
-import type { BackupStand } from "../betrieb/backup.ts";
+import type { BackupState } from "../../shared/api/health.ts";
 
 const zeit = (iso: string) =>
   new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }).format(
@@ -10,7 +10,7 @@ const zeit = (iso: string) =>
  * letzter Test-Restore, wie der Backup-Container sie eingetragen hat. Ohne Eintrag nichts; dann beschreibt der Betrieb
  * die Sicherung in den Angaben.
  */
-export function sicherungBeschreiben(b: BackupStand): string[] {
+export function sicherungBeschreiben(b: BackupState): string[] {
   const l = b.letztesBackup;
   if (b.zustand === "keins") return [];
   const absaetze: string[] = [];

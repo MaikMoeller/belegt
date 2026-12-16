@@ -3,7 +3,7 @@ import { formatPruefwert } from "@speicherstadt/gobd-kern/pruefwert";
 import { makeZip } from "client-zip";
 import { sql } from "drizzle-orm";
 import type { Umgebung } from "../dokumente/dokumente.ts";
-import { laden as einstellungenLaden } from "../einstellungen/einstellungen.ts";
+import { loadSettings as einstellungenLaden } from "../settings/settings.ts";
 import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeitstempel/zeitstempel.ts";
 import { FELDER, feldZeilen, ORDNUNG_IM_PROTOKOLL, TAGS, tagZeilen } from "./z3-ordnung.ts";
 

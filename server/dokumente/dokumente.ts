@@ -7,7 +7,7 @@ import { mitAkteur, type Tx } from "../db/akteur.ts";
 import type { Datenbank } from "../db/client.ts";
 import { archivnummern, dokumente, dokumentTags, einlieferungen } from "../db/schema.ts";
 import { type Gruppe, gruppenBedingung } from "../einordnung/einordnung.ts";
-import { notizPasst } from "../notizen/notizen.ts";
+import { noteMatches } from "../notes/notes.ts";
 import { filterBedingung, type OrdnungFilter } from "../ordnung/filter.ts";
 import { tagMitNamen } from "../ordnung/ordnung.ts";
 import { fremdeMail, type Sicht, sichtBedingung } from "../zugang/sicht.ts";
@@ -139,7 +139,7 @@ function listenQuelle({ suche, gruppe = "alle", heute, sicht, ordnung, notizen =
        and (${muster}::text is null or d.dateiname ilike ${muster} or e.titel ilike ${muster}
             or ${volltext(suche?.trim() ?? "", sicht)}
             or a.nummer = ${archivnummerAus(suche)}
-            or (${notizen && !!suche?.trim()} and ${notizPasst(suche?.trim() ?? "")}))`;
+            or (${notizen && !!suche?.trim()} and ${noteMatches(suche?.trim() ?? "")}))`;
 }
 
 /** Wie viele Dokumente die Liste mit dieser Suche und diesen Filtern hat, über alle Seiten */

@@ -13,24 +13,22 @@ import { notizen, notizWiderrufe } from "../db/schema.ts";
  * Dokument überlebt.
  */
 
-export const NotizEingabe = z.object({ text: z.string().trim().min(1).max(5000) });
-
-export type Notiz = Note;
+export const NoteInput = z.object({ text: z.string().trim().min(1).max(5000) });
 
 /** Die Notizen eines Dokuments, die nicht zurückgezogen sind, älteste zuerst */
-export async function notizenZu(db: Datenbank, dokumentId: string): Promise<Notiz[]> {
-  const zeilen = await db
+export async function notesFor(db: Datenbank, documentId: string): Promise<Note[]> {
+  const rows = await db
     .select({ id: notizen.id, text: notizen.text, erstelltVon: notizen.erstelltVon, erstelltAm: notizen.erstelltAm })
     .from(notizen)
     .leftJoin(notizWiderrufe, eq(notizWiderrufe.notizId, notizen.id))
-    .where(and(eq(notizen.dokumentId, dokumentId), isNull(notizWiderrufe.notizId)))
+    .where(and(eq(notizen.dokumentId, documentId), isNull(notizWiderrufe.notizId)))
     .orderBy(asc(notizen.erstelltAm), asc(notizen.id));
-  return zeilen.map((n) => ({ ...n, erstelltAm: n.erstelltAm.toISOString() }));
+  return rows.map((n) => ({ ...n, erstelltAm: n.erstelltAm.toISOString() }));
 }
 
-export async function notizAnlegen(db: Datenbank, dokumentId: string, text: string, akteur: string): Promise<Notiz> {
-  const [n] = await mitAkteur(db, akteur, (tx) =>
-    tx.insert(notizen).values({ dokumentId, text, erstelltVon: akteur }).returning(),
+export async function createNote(db: Datenbank, documentId: string, text: string, actor: string): Promise<Note> {
+  const [n] = await mitAkteur(db, actor, (tx) =>
+    tx.insert(notizen).values({ dokumentId: documentId, text, erstelltVon: actor }).returning(),
   );
   return { id: n!.id, text: n!.text, erstelltVon: n!.erstelltVon, erstelltAm: n!.erstelltAm.toISOString() };
 }
@@ -39,28 +37,33 @@ export async function notizAnlegen(db: Datenbank, dokumentId: string, text: stri
  * Zieht eine Notiz zurück: wer sie geschrieben hat, oder der Inhaber (alle). false, wenn es sie (an diesem Dokument)
  * nicht gibt, sie schon zurückgezogen ist oder die Person es nicht darf.
  */
-export async function notizZurueckziehen(
+export async function withdrawNote(
   db: Datenbank,
-  { dokumentId, notizId, akteur, alle }: { dokumentId: string; notizId: string; akteur: string; alle: boolean },
+  {
+    dokumentId: documentId,
+    notizId: noteId,
+    akteur: actor,
+    alle: all,
+  }: { dokumentId: string; notizId: string; akteur: string; alle: boolean },
 ): Promise<boolean> {
-  return mitAkteur(db, akteur, async (tx) => {
+  return mitAkteur(db, actor, async (tx) => {
     const [n] = await tx
       .select({ von: notizen.erstelltVon })
       .from(notizen)
-      .where(and(eq(notizen.id, notizId), eq(notizen.dokumentId, dokumentId)));
-    if (!n || (!alle && n.von !== akteur)) return false;
-    const neu = await tx
+      .where(and(eq(notizen.id, noteId), eq(notizen.dokumentId, documentId)));
+    if (!n || (!all && n.von !== actor)) return false;
+    const withdrawn = await tx
       .insert(notizWiderrufe)
-      .values({ notizId, widerrufenVon: akteur })
+      .values({ notizId: noteId, widerrufenVon: actor })
       .onConflictDoNothing()
       .returning({ id: notizWiderrufe.notizId });
-    return neu.length > 0;
+    return withdrawn.length > 0;
   });
 }
 
 /** Bedingung für die Suche: das Dokument hat eine Notiz, die nicht zurückgezogen ist und auf die Suche passt */
-export const notizPasst = (suche: string) => sql`exists (
+export const noteMatches = (search: string) => sql`exists (
   select 1 from notizen n
    where n.dokument_id = d.id
      and not exists (select 1 from notiz_widerrufe w where w.notiz_id = n.id)
-     and to_tsvector('german', n.text) @@ websearch_to_tsquery('german', ${suche}))`;
+     and to_tsvector('german', n.text) @@ websearch_to_tsquery('german', ${search}))`;

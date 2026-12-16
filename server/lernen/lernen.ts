@@ -1,9 +1,9 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import type { LearnedSuggestion } from "../../shared/api/documents.ts";
 import type { RetentionKind } from "../../shared/retention.ts";
-import { merkmalJoins, merkmalText, textFuer } from "../abgleich/merkmale.ts";
 import type { Datenbank } from "../db/client.ts";
 import { dokumenttypen, klassifikator, korrespondenten, tags } from "../db/schema.ts";
+import { attributeJoins, attributeText, textFor } from "../matching/attributes.ts";
 import { fremdeMail, type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 import { type Beispiel, lernen, type Modell, type Treffer, vorhersagen, woerterAus } from "./klassifikator.ts";
 
@@ -34,7 +34,7 @@ async function beispieleLaden(db: Datenbank): Promise<Beispiel[]> {
     dokumenttyp: string | null;
     tags: string[];
   }>(sql`
-    select ${merkmalText} as text, e.art,
+    select ${attributeText} as text, e.art,
            (select dk.korrespondent_id::text from dokument_korrespondenten dk
               join korrespondenten k on k.id = dk.korrespondent_id
              where dk.dokument_id = d.id and k.abgleich = 'automatisch') as korrespondent,
@@ -46,7 +46,7 @@ async function beispieleLaden(db: Datenbank): Promise<Beispiel[]> {
       from dokumente d
       join lateral (select x.art from einordnungen x where x.dokument_id = d.id
                      order by x.erstellt_am desc, x.id desc limit 1) e on true
-      ${merkmalJoins}
+      ${attributeJoins}
      where not exists (select 1 from loeschungen l where l.dokument_id = d.id and l.bestaetigt_am is not null)
      order by d.eingegangen_am desc, d.id desc
      limit ${MAX_BEISPIELE}`);
@@ -116,7 +116,7 @@ const erklaerung = ({ sicherheit, anzahl, woerter }: Treffer): Erklaerung => ({ 
 export async function gelerntVorschlagZu(db: Datenbank, dokumentId: string): Promise<GelernterVorschlag | null> {
   const modell = await modellLaden(db);
   if (!modell) return null;
-  const text = await textFuer(db, dokumentId);
+  const text = await textFor(db, dokumentId);
   if (text === null) return null;
   const v = vorhersagen(modell, woerterAus(text));
   const auto = sql`abgleich = 'automatisch'`;
@@ -158,7 +158,7 @@ export async function gelerntVorschlagZu(db: Datenbank, dokumentId: string): Pro
 /**
  * Der gelernte Vorschlag für eine eingeschränkte Sicht (Prüfer, Mitarbeiter): anzahl zählt nur die Dokumente in der
  * Sicht (nicht gelöscht) mit dieser Art, diesem Korrespondenten, Typ oder Tag, und bei einem Anhang, dessen Mail die
- * Sicht nicht sieht, fallen die Wörter weg, denn sie können aus Absender und Betreff der Mail stammen (merkmalText)
+ * Sicht nicht sieht, fallen die Wörter weg, denn sie können aus Absender und Betreff der Mail stammen (attributeText)
  */
 export async function gelerntInSicht(
   db: Datenbank,

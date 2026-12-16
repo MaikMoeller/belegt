@@ -13,23 +13,29 @@ Exportierte Namen, Dateien und Ordner im Code sind englisch; mehrere Wörter in 
 Datenbank, in der Schnittstelle und in gespeicherten Ansichten.
 
 Die Oberfläche ist schon englisch (`messages/en.json`); wo sie ein Wort hat, nimmt der Code dasselbe. Jeden Begriff legt
-diese Seite einmal fest. Umgestellt ist bisher `shared/`; `server/`, `src/` und `e2e/` folgen in eigenen Pull Requests
-([#89](https://github.com/Speicherstadt/belegt/issues/89)); Namen, die der Code noch nicht hat, gelten für diese.
+diese Seite einmal fest. Umgestellt sind bisher `shared/` und ein Teil von `server/`; der Rest von `server/`, `src/` und
+`e2e/` folgt in eigenen Pull Requests ([#89](https://github.com/Speicherstadt/belegt/issues/89)); Namen, die der Code
+noch nicht hat, gelten für diese.
 
 ## Begriffe
 
 | Begriff | Im Code | Anmerkung |
 | --- | --- | --- |
+| Ähnliche Dokumente | `similar` | `similarDocuments`; Oberfläche: „Similar documents“. |
+| Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
 | Archiv, Ablage | `archive` | „Ablage“ ist das Alltagswort, die Oberfläche sagt „Archive“. |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
 | Auslöser (Workflow) | `trigger` | `WorkflowTrigger`. |
 | Bedingung | `condition` | `Condition` (Regel), `WorkflowConditions` (Workflow). |
 | Betrag | `amount` | Immer ganze Cent: `parseAmount`, `formatAmount`. |
+| Betrieb | `operations`, `company` | `operations` für Sicherung und Zustand des Servers (`server/operations/`), `company` für die Angaben zum Betrieb (`CompanySettings`). |
 | Dokumenttyp | `documentType` | Oberfläche: „Document type“. |
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
+| Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |
 | Einordnung | `classification` | Einordnen: `classify`. |
+| Einstellungen | `settings` | `loadSettings`, `saveSettings`. |
 | Farbe | `color` | `COLORS`; die Namen der Farben (`"grau"`, `"rot"`) bleiben, sie stehen in der Datenbank. |
 | Frist | `retention` | Die Zeitspanne: `RetentionPeriod`. Oberfläche: „Retention“. |
 | Fristende | `retentionEnd` | Oberfläche: „End of retention“. |
@@ -37,8 +43,11 @@ diese Seite einmal fest. Umgestellt ist bisher `shared/`; `server/`, `src/` und 
 | Gesetzliche Frist | `statutory` | `statutoryYears`; Löschen erst danach: `isDeletable`. |
 | Gruppe (Liste) | `ListGroup` | Die Gruppen der Archivliste, `LIST_GROUPS`. |
 | Hash-Kette | `hashChain` | Oberfläche: „Hash chain“. |
+| Kachel (Startseite) | `tile` | `listTiles`, `setTiles`; Oberfläche: „tile“. |
+| KI, Sprachmodell | `ai` | `askAi`, `AiConfig`; die Oberfläche sagt „language model“. |
 | Korrespondent | `correspondent` | Oberfläche: „Correspondent“. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
+| Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Oberfläche: „Organization“. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Recht | `permission` | Oberfläche: „Permission“. |

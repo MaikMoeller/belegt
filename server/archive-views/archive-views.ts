@@ -14,106 +14,104 @@ import { gespeicherteAnsichten } from "../db/schema.ts";
  * jede Änderung steht im Audit-Log. Programme mit Token haben keine Ansichten.
  */
 
-const Name = z.string().trim().min(1).max(100);
-const Parameter = z
+const ViewName = z.string().trim().min(1).max(100);
+const ViewParams = z
   .record(z.string().max(50), z.string().max(1000))
   .refine((p) => Object.keys(p).length <= 30, { message: "Zu viele Parameter" });
 
-export const AnsichtEingabe = z.object({
-  name: Name,
-  parameter: Parameter,
+export const ViewInput = z.object({
+  name: ViewName,
+  parameter: ViewParams,
   fuerAlle: z.boolean().default(false),
 });
 
-export const AnsichtAenderung = z
-  .object({ name: Name.optional(), parameter: Parameter.optional(), fuerAlle: z.boolean().optional() })
+export const ViewChange = z
+  .object({ name: ViewName.optional(), parameter: ViewParams.optional(), fuerAlle: z.boolean().optional() })
   .refine((a) => a.name !== undefined || a.parameter !== undefined || a.fuerAlle !== undefined, {
     message: "Keine Änderung",
   });
 
-export const Reihenfolge = z.object({ ids: z.array(z.uuid()).min(1).max(200) });
+export const ViewOrder = z.object({ ids: z.array(z.uuid()).min(1).max(200) });
 
-export type Ansicht = SavedView;
-
-type Zeile = typeof gespeicherteAnsichten.$inferSelect;
-const alsAnsicht = (z: Zeile, nutzer: Angemeldet): Ansicht => ({
+type Row = typeof gespeicherteAnsichten.$inferSelect;
+const toSavedView = (z: Row, user: Angemeldet): SavedView => ({
   id: z.id,
   name: z.name,
   parameter: z.parameter as Record<string, string>,
   fuerAlle: z.fuerAlle,
   reihenfolge: z.reihenfolge,
-  eigene: z.besitzer === nutzer.id,
+  eigene: z.besitzer === user.id,
 });
 
 /** Ein Name ist je Zugang schon vergeben (eindeutiger Index ohne Groß- und Kleinschreibung) */
-export const nameVergeben = (err: unknown) => {
+export const isNameTaken = (err: unknown) => {
   const e = err as { code?: string; cause?: { code?: string } };
   return (e?.code ?? e?.cause?.code) === "23505";
 };
 
 /** Was die Person sieht: ihre eigenen, und außer dem Prüfer die für alle freigegebenen */
-const sichtbar = (nutzer: Angemeldet) =>
-  nutzer.role === "pruefer"
-    ? eq(gespeicherteAnsichten.besitzer, nutzer.id)
-    : or(eq(gespeicherteAnsichten.besitzer, nutzer.id), eq(gespeicherteAnsichten.fuerAlle, true));
+const visibleTo = (user: Angemeldet) =>
+  user.role === "pruefer"
+    ? eq(gespeicherteAnsichten.besitzer, user.id)
+    : or(eq(gespeicherteAnsichten.besitzer, user.id), eq(gespeicherteAnsichten.fuerAlle, true));
 
-export async function ansichtenListen(db: Datenbank, nutzer: Angemeldet): Promise<Ansicht[]> {
-  const zeilen = await db
+export async function listViews(db: Datenbank, user: Angemeldet): Promise<SavedView[]> {
+  const rows = await db
     .select()
     .from(gespeicherteAnsichten)
-    .where(sichtbar(nutzer))
+    .where(visibleTo(user))
     // Zuerst die für alle freigegebenen anderer, dann die eigenen, je in ihrer Reihenfolge
     .orderBy(
-      sql`${gespeicherteAnsichten.besitzer} = ${nutzer.id}`,
+      sql`${gespeicherteAnsichten.besitzer} = ${user.id}`,
       asc(gespeicherteAnsichten.reihenfolge),
       sql`lower(${gespeicherteAnsichten.name})`,
     );
-  return zeilen.map((z) => alsAnsicht(z, nutzer));
+  return rows.map((z) => toSavedView(z, user));
 }
 
 /** Eine Ansicht, die die Person sieht, sonst null */
-export async function ansichtLaden(db: Datenbank, nutzer: Angemeldet, id: string): Promise<Ansicht | null> {
+export async function loadView(db: Datenbank, user: Angemeldet, id: string): Promise<SavedView | null> {
   const [z] = await db
     .select()
     .from(gespeicherteAnsichten)
-    .where(and(eq(gespeicherteAnsichten.id, id), sichtbar(nutzer)));
-  return z ? alsAnsicht(z, nutzer) : null;
+    .where(and(eq(gespeicherteAnsichten.id, id), visibleTo(user)));
+  return z ? toSavedView(z, user) : null;
 }
 
 /** Legt eine Ansicht an, am Ende der eigenen Reihenfolge; die Parameter kommen in die feste Form */
-export async function ansichtAnlegen(
+export async function createView(
   db: Datenbank,
-  nutzer: Angemeldet,
-  eingabe: z.infer<typeof AnsichtEingabe>,
-  akteur: string,
-): Promise<Ansicht> {
-  const [neu] = await mitAkteur(db, akteur, async (tx) => {
-    const [letzte] = await tx.execute<{ n: number | null }>(
-      sql`select max(reihenfolge) as n from gespeicherte_ansichten where besitzer = ${nutzer.id}`,
+  user: Angemeldet,
+  input: z.infer<typeof ViewInput>,
+  actor: string,
+): Promise<SavedView> {
+  const [created] = await mitAkteur(db, actor, async (tx) => {
+    const [last] = await tx.execute<{ n: number | null }>(
+      sql`select max(reihenfolge) as n from gespeicherte_ansichten where besitzer = ${user.id}`,
     );
     return tx
       .insert(gespeicherteAnsichten)
       .values({
-        besitzer: nutzer.id,
-        name: eingabe.name,
-        parameter: normalizeParams(eingabe.parameter),
-        fuerAlle: eingabe.fuerAlle,
-        reihenfolge: (letzte?.n ?? -1) + 1,
+        besitzer: user.id,
+        name: input.name,
+        parameter: normalizeParams(input.parameter),
+        fuerAlle: input.fuerAlle,
+        reihenfolge: (last?.n ?? -1) + 1,
       })
       .returning();
   });
-  return alsAnsicht(neu!, nutzer);
+  return toSavedView(created!, user);
 }
 
 /** Ändert eine eigene Ansicht; null, wenn es sie für die Person nicht als eigene gibt */
-export async function ansichtAendern(
+export async function updateView(
   db: Datenbank,
-  nutzer: Angemeldet,
+  user: Angemeldet,
   id: string,
-  a: z.infer<typeof AnsichtAenderung>,
-  akteur: string,
-): Promise<Ansicht | null> {
-  const [z] = await mitAkteur(db, akteur, (tx) =>
+  a: z.infer<typeof ViewChange>,
+  actor: string,
+): Promise<SavedView | null> {
+  const [z] = await mitAkteur(db, actor, (tx) =>
     tx
       .update(gespeicherteAnsichten)
       .set({
@@ -122,40 +120,40 @@ export async function ansichtAendern(
         ...(a.fuerAlle !== undefined ? { fuerAlle: a.fuerAlle } : {}),
         geaendertAm: new Date(),
       })
-      .where(and(eq(gespeicherteAnsichten.id, id), eq(gespeicherteAnsichten.besitzer, nutzer.id)))
+      .where(and(eq(gespeicherteAnsichten.id, id), eq(gespeicherteAnsichten.besitzer, user.id)))
       .returning(),
   );
-  return z ? alsAnsicht(z, nutzer) : null;
+  return z ? toSavedView(z, user) : null;
 }
 
-export async function ansichtLoeschen(db: Datenbank, nutzer: Angemeldet, id: string, akteur: string) {
-  const weg = await mitAkteur(db, akteur, (tx) =>
+export async function deleteView(db: Datenbank, user: Angemeldet, id: string, actor: string) {
+  const deleted = await mitAkteur(db, actor, (tx) =>
     tx
       .delete(gespeicherteAnsichten)
-      .where(and(eq(gespeicherteAnsichten.id, id), eq(gespeicherteAnsichten.besitzer, nutzer.id)))
+      .where(and(eq(gespeicherteAnsichten.id, id), eq(gespeicherteAnsichten.besitzer, user.id)))
       .returning({ id: gespeicherteAnsichten.id }),
   );
-  return weg.length > 0;
+  return deleted.length > 0;
 }
 
 /**
  * Setzt die Reihenfolge der eigenen Ansichten nach ids; fremde oder unbekannte IDs sind ein Fehler (false), dann
  * ändert sich nichts. Nur Zeilen, deren Platz sich ändert, kommen ins Audit-Log.
  */
-export async function reihenfolgeSetzen(db: Datenbank, nutzer: Angemeldet, ids: string[], akteur: string) {
-  const eindeutig = [...new Set(ids)];
-  return mitAkteur(db, akteur, async (tx) => {
-    const eigene = await tx
+export async function setViewOrder(db: Datenbank, user: Angemeldet, ids: string[], actor: string) {
+  const unique = [...new Set(ids)];
+  return mitAkteur(db, actor, async (tx) => {
+    const own = await tx
       .select({ id: gespeicherteAnsichten.id, reihenfolge: gespeicherteAnsichten.reihenfolge })
       .from(gespeicherteAnsichten)
-      .where(and(eq(gespeicherteAnsichten.besitzer, nutzer.id), inArray(gespeicherteAnsichten.id, eindeutig)));
-    if (eigene.length !== eindeutig.length) return false;
-    const bisher = new Map(eigene.map((e) => [e.id, e.reihenfolge]));
-    for (const [platz, id] of eindeutig.entries()) {
-      if (bisher.get(id) === platz) continue;
+      .where(and(eq(gespeicherteAnsichten.besitzer, user.id), inArray(gespeicherteAnsichten.id, unique)));
+    if (own.length !== unique.length) return false;
+    const previous = new Map(own.map((e) => [e.id, e.reihenfolge]));
+    for (const [position, id] of unique.entries()) {
+      if (previous.get(id) === position) continue;
       await tx
         .update(gespeicherteAnsichten)
-        .set({ reihenfolge: platz, geaendertAm: new Date() })
+        .set({ reihenfolge: position, geaendertAm: new Date() })
         .where(eq(gespeicherteAnsichten.id, id));
     }
     return true;

@@ -5,7 +5,7 @@
  * Text eines Dokuments. Das Ergebnis ist in Belegt immer nur ein Vorschlag.
  *
  * Wortgrenzen sind hier Unicode-fähig: \b in JavaScript kennt nur ASCII und sähe in „Müller“ eine Grenze vor dem ü.
- * Reguläre Ausdrücke laufen nicht hier, sondern mit Zeitlimit in einem eigenen Thread (server/abgleich/regex.ts).
+ * Reguläre Ausdrücke laufen nicht hier, sondern mit Zeitlimit in einem eigenen Thread (server/matching/regex.ts).
  */
 
 export const MATCH_ALGORITHMS = [
@@ -106,7 +106,7 @@ export function partialSimilarity(pattern: string, text: string): number {
 const stripPunctuation = (t: string) => t.replace(/[^\p{L}\p{N}_\s]/gu, "");
 
 /**
- * Ob eine Regel auf den Text passt; null bei „regex“ (das prüft server/abgleich/regex.ts mit Zeitlimit) und bei
+ * Ob eine Regel auf den Text passt; null bei „regex“ (das prüft server/matching/regex.ts mit Zeitlimit) und bei
  * „automatisch“ (das entscheidet der gelernte Klassifikator). Ein leerer Text trifft nie (wie in matching.py).
  */
 export function matchesText(rule: MatchingRule, text: string): boolean | null {

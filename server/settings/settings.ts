@@ -11,23 +11,22 @@ import { einstellungen } from "../db/schema.ts";
  * „aufsicht“, das die Frist für Buchungsbelege verlängert (Art. 97 § 19a Abs. 3 EGAO). Name und Anschrift stehen auch
  * in der index.xml des Z3-Exports.
  */
-export const EinstellungenEingabe = angabenZumBetrieb.extend({ aufsicht: z.boolean() });
-export type EinstellungenEingabe = z.infer<typeof EinstellungenEingabe>;
-export type Einstellungen = CompanySettings;
+export const SettingsInput = angabenZumBetrieb.extend({ aufsicht: z.boolean() });
+export type SettingsInput = z.infer<typeof SettingsInput>;
 
-export async function laden(db: Datenbank): Promise<Einstellungen> {
+export async function loadSettings(db: Datenbank): Promise<CompanySettings> {
   const [e] = await db.select().from(einstellungen).where(eq(einstellungen.id, 1));
   // Die Migration legt die Zeile an; fehlt sie trotzdem, gelten die Vorgaben
   return e ?? { id: 1, ...LEERE_ANGABEN, aufsicht: false, geaendertAm: new Date(0) };
 }
 
-export async function speichern(db: Datenbank, eingabe: EinstellungenEingabe, akteur: string): Promise<Einstellungen> {
-  const [neu] = await mitAkteur(db, akteur, (tx) =>
+export async function saveSettings(db: Datenbank, input: SettingsInput, actor: string): Promise<CompanySettings> {
+  const [saved] = await mitAkteur(db, actor, (tx) =>
     tx
       .insert(einstellungen)
-      .values({ id: 1, ...eingabe })
-      .onConflictDoUpdate({ target: einstellungen.id, set: { ...eingabe, geaendertAm: sql`now()` } })
+      .values({ id: 1, ...input })
+      .onConflictDoUpdate({ target: einstellungen.id, set: { ...input, geaendertAm: sql`now()` } })
       .returning(),
   );
-  return neu!;
+  return saved!;
 }

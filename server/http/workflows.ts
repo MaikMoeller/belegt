@@ -1,4 +1,4 @@
-import { nameVergeben } from "../archivansichten/archivansichten.ts";
+import { isNameTaken } from "../archive-views/archive-views.ts";
 import { laden } from "../dokumente/dokumente.ts";
 import { istKonflikt } from "../ordnung/ordnung.ts";
 import { weitergabenZu } from "../weitergabe/weitergabe.ts";
@@ -37,7 +37,7 @@ export function workflowsRouten(app: App, umgebung: AppUmgebung) {
     } catch (err) {
       if (err instanceof Error && "ohneSchluessel" in err)
         return c.json({ fehler: "Ohne BELEGT_SCHLUESSEL lässt sich keine Kopfzeile speichern" }, 503);
-      if (nameVergeben(err)) return c.json({ fehler: "Einen Workflow mit diesem Namen gibt es schon" }, 409);
+      if (isNameTaken(err)) return c.json({ fehler: "Einen Workflow mit diesem Namen gibt es schon" }, 409);
       if (!istKonflikt(err)) throw err;
       return c.json({ fehler: err.message }, "ungueltig" in err ? 400 : 409);
     }

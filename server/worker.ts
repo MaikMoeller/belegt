@@ -1,4 +1,4 @@
-import { zuordnungVorschlaegeErzeugen } from "./abgleich/vorschlaege.ts";
+import { createAiSuggestions } from "./ai/suggestions.ts";
 import { ansichtenErzeugen } from "./ansicht/ansicht.ts";
 import { archivfassungenErzeugen } from "./archivfassung/archivfassung.ts";
 import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
@@ -10,12 +10,12 @@ import { readEnv } from "./env.ts";
 import { erechnungenPruefen } from "./erechnung/pruefung.ts";
 import { inhalteErzeugen } from "./inhalt/inhalt.ts";
 import { ocrVerfuegbar } from "./inhalt/ocr.ts";
-import { kiVorschlaegeErzeugen } from "./ki/vorschlaege.ts";
 import { klassifikatorLernen } from "./lernen/lernen.ts";
 import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { alleAbrufen } from "./mail/abruf.ts";
 import { imapOeffnen } from "./mail/imapflow.ts";
 import { oauthAusEnv } from "./mail/oauth.ts";
+import { createMatchingSuggestions } from "./matching/suggestions.ts";
 import { ordnerEinlesen, type Zustand } from "./ordner/ordner.ts";
 import { naechsterImport } from "./paperless/ausfuehren.ts";
 import { leserSchliessen } from "./pdf/leser.ts";
@@ -117,7 +117,7 @@ async function workflows() {
 /** Zuordnungsregeln für Dokumente im Eingang, sobald ihr Text gelesen ist, alle 10 Sekunden */
 async function zuordnungen() {
   for (;;) {
-    const r = await zuordnungVorschlaegeErzeugen(db).catch((err) => {
+    const r = await createMatchingSuggestions(db).catch((err) => {
       console.error(`Zuordnungsregeln fehlgeschlagen: ${meldung(err)}`);
       return { ausgewertet: 0, treffer: 0 };
     });
@@ -174,7 +174,7 @@ async function zeitstempel(dienst: string) {
  */
 async function kiVorschlaege(konfig: { url: string; modell: string }) {
   for (;;) {
-    const r = await kiVorschlaegeErzeugen(db, konfig, { vorschau: Boolean(env.VORSCHAU_URL) }).catch((err) => ({
+    const r = await createAiSuggestions(db, konfig, { vorschau: Boolean(env.VORSCHAU_URL) }).catch((err) => ({
       erzeugt: 0,
       fehler: 1,
       meldung: meldung(err),
