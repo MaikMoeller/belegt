@@ -82,12 +82,12 @@ export const EMPTY_VIEW: ArchiveView = {
   proSeite: DEFAULT_PAGE_SIZE,
 };
 
-const TAG = /^\d{4}-\d{2}-\d{2}$/;
-const tagOderLeer = (wert: string | undefined) => (wert && TAG.test(wert) ? wert : "");
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const dateOrEmpty = (value: string | undefined) => (value && ISO_DATE.test(value) ? value : "");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const aus = <T extends string>(liste: readonly T[], wert: string | undefined, vorgabe: T): T =>
-  liste.includes(wert as T) ? (wert as T) : vorgabe;
-const kurz = (wert: string | undefined, laenge: number) => (wert ?? "").slice(0, laenge);
+const pick = <T extends string>(list: readonly T[], value: string | undefined, fallback: T): T =>
+  list.includes(value as T) ? (value as T) : fallback;
+const truncate = (value: string | undefined, maxLength: number) => (value ?? "").slice(0, maxLength);
 
 /** Liest die Ansicht aus Suchparametern; was fehlt oder nicht passt, ist die Vorgabe */
 export function viewFromParams(p: Record<string, string | undefined>): ArchiveView {
@@ -99,7 +99,7 @@ export function viewFromParams(p: Record<string, string | undefined>): ArchiveVi
         .filter((t) => UUID.test(t)),
     ),
   ].slice(0, 50);
-  const tagsNicht = [
+  const excludedTags = [
     ...new Set(
       (p.tagsNicht ?? "")
         .split(",")
@@ -107,37 +107,37 @@ export function viewFromParams(p: Record<string, string | undefined>): ArchiveVi
         .filter((t) => UUID.test(t) && !tags.includes(t)),
     ),
   ].slice(0, 50);
-  const typ = p.dokumenttyp ?? "";
-  const korrespondent = p.korrespondent ?? "";
-  const feldId = (p.feld ?? "").toLowerCase();
-  const proSeite = Number(p.proSeite);
-  const zeitraum = aus(DATE_RANGES, p.zeitraum, "");
+  const documentType = p.dokumenttyp ?? "";
+  const correspondent = p.korrespondent ?? "";
+  const fieldId = (p.feld ?? "").toLowerCase();
+  const pageSize = Number(p.proSeite);
+  const dateRange = pick(DATE_RANGES, p.zeitraum, "");
   return {
-    suche: kurz(p.suche, 500),
-    gruppe: aus(LIST_GROUPS, p.gruppe, "alle"),
+    suche: truncate(p.suche, 500),
+    gruppe: pick(LIST_GROUPS, p.gruppe, "alle"),
     tags,
-    tagModus: tags.length > 1 ? aus(["alle", "einer"] as const, p.tagModus, "alle") : "alle",
-    tagsNicht,
+    tagModus: tags.length > 1 ? pick(["alle", "einer"] as const, p.tagModus, "alle") : "alle",
+    tagsNicht: excludedTags,
     ohneTags: p.ohneTags === "1",
-    dokumenttyp: typ === "ohne" || UUID.test(typ) ? typ.toLowerCase() : "",
-    korrespondent: korrespondent === "ohne" || UUID.test(korrespondent) ? korrespondent.toLowerCase() : "",
-    feld: UUID.test(feldId)
+    dokumenttyp: documentType === "ohne" || UUID.test(documentType) ? documentType.toLowerCase() : "",
+    korrespondent: correspondent === "ohne" || UUID.test(correspondent) ? correspondent.toLowerCase() : "",
+    feld: UUID.test(fieldId)
       ? {
-          feldId,
-          art: aus(["gesetzt", "enthaelt", "bereich"] as const, p.feldArt, "gesetzt"),
-          text: kurz(p.feldText, 200),
-          von: kurz(p.feldVon, 40),
-          bis: kurz(p.feldBis, 40),
+          feldId: fieldId,
+          art: pick(["gesetzt", "enthaelt", "bereich"] as const, p.feldArt, "gesetzt"),
+          text: truncate(p.feldText, 200),
+          von: truncate(p.feldVon, 40),
+          bis: truncate(p.feldBis, 40),
         }
       : null,
-    datumArt: aus(DATE_KINDS, p.datum, "entstanden"),
-    zeitraum,
-    datumVon: zeitraum === "eigen" ? tagOderLeer(p.datumVon) : "",
-    datumBis: zeitraum === "eigen" ? tagOderLeer(p.datumBis) : "",
-    sortierung: aus(SORT_ORDERS, p.sortierung, "neu"),
+    datumArt: pick(DATE_KINDS, p.datum, "entstanden"),
+    zeitraum: dateRange,
+    datumVon: dateRange === "eigen" ? dateOrEmpty(p.datumVon) : "",
+    datumBis: dateRange === "eigen" ? dateOrEmpty(p.datumBis) : "",
+    sortierung: pick(SORT_ORDERS, p.sortierung, "neu"),
     darstellung:
       p.darstellung === "liste" || p.darstellung === "kacheln" || p.darstellung === "kompakt" ? p.darstellung : null,
-    proSeite: PAGE_SIZE_OPTIONS.includes(proSeite as 25) ? proSeite : DEFAULT_PAGE_SIZE,
+    proSeite: PAGE_SIZE_OPTIONS.includes(pageSize as 25) ? pageSize : DEFAULT_PAGE_SIZE,
   };
 }
 

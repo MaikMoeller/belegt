@@ -1,4 +1,4 @@
-import { type Condition, conditionMatches, type MailAttributes as RegelMerkmale } from "./rules.ts";
+import { type Condition, conditionMatches, type MailAttributes } from "./rules.ts";
 
 /*
  * Workflows (docs/workflows.md): Auslöser → Bedingungen → Aktionen. Hier steht, wann ein Workflow auf ein Dokument
@@ -48,55 +48,56 @@ export interface DocumentAttributes {
   herkunft: string | null;
 }
 
-const klein = (t: string | null | undefined) => (t ?? "").toLowerCase();
-const enthaelt = (in_: string | null | undefined, teil: string) => klein(in_).includes(teil.toLowerCase());
+const lower = (t: string | null | undefined) => (t ?? "").toLowerCase();
+const contains = (haystack: string | null | undefined, needle: string) =>
+  lower(haystack).includes(needle.toLowerCase());
 
 /** Ob ein Workflow mit diesen Bedingungen den Text des Dokuments braucht (dann wartet er, bis er gelesen ist) */
 export const needsText = (b: WorkflowConditions) => !!b.textEnthaelt?.trim();
 
-function mimePasst(muster: string, typ: string): boolean {
-  const m = muster.trim().toLowerCase();
-  return m.endsWith("/*") ? typ.toLowerCase().startsWith(m.slice(0, -1)) : typ.toLowerCase() === m;
+function mimeMatches(pattern: string, mimeType: string): boolean {
+  const m = pattern.trim().toLowerCase();
+  return m.endsWith("/*") ? mimeType.toLowerCase().startsWith(m.slice(0, -1)) : mimeType.toLowerCase() === m;
 }
 
 /** Postfach aus der Herkunft: system:imap:<Name> oder system:jmap:<Name> */
-const postfachAus = (herkunft: string | null) => /^system:(?:imap|jmap):(.*)$/.exec(herkunft ?? "")?.[1] ?? null;
+const mailboxFrom = (origin: string | null) => /^system:(?:imap|jmap):(.*)$/.exec(origin ?? "")?.[1] ?? null;
 /** Unterordner aus der Herkunft: system:ordner:<Pfad>; im Eingangsordner selbst leer */
-const unterordnerAus = (herkunft: string | null) =>
-  herkunft === "system:ordner" ? "" : (/^system:ordner:(.*)$/.exec(herkunft ?? "")?.[1] ?? null);
+const subfolderFrom = (origin: string | null) =>
+  origin === "system:ordner" ? "" : (/^system:ordner:(.*)$/.exec(origin ?? "")?.[1] ?? null);
 
 /** Ob alle gesetzten Bedingungen auf das Dokument zutreffen */
 export function conditionsMet(b: WorkflowConditions, m: DocumentAttributes): boolean {
   if (b.quellen?.length && !b.quellen.includes(m.quelle as (typeof WORKFLOW_SOURCES)[number])) return false;
-  if (b.dateinameEnthaelt && !enthaelt(m.dateiname, b.dateinameEnthaelt)) return false;
-  if (b.textEnthaelt && !enthaelt(m.text, b.textEnthaelt)) return false;
-  if (b.mimeTyp && !mimePasst(b.mimeTyp, m.mimeType)) return false;
+  if (b.dateinameEnthaelt && !contains(m.dateiname, b.dateinameEnthaelt)) return false;
+  if (b.textEnthaelt && !contains(m.text, b.textEnthaelt)) return false;
+  if (b.mimeTyp && !mimeMatches(b.mimeTyp, m.mimeType)) return false;
   if (b.tags?.length && !b.tags.every((t) => m.tags.includes(t))) return false;
   if (b.dokumenttyp === "ohne" ? m.dokumenttyp !== null : b.dokumenttyp && m.dokumenttyp !== b.dokumenttyp)
     return false;
-  const korrespondent = m.korrespondent ?? null;
-  if (b.korrespondent === "ohne" ? korrespondent !== null : b.korrespondent && korrespondent !== b.korrespondent)
+  const correspondent = m.korrespondent ?? null;
+  if (b.korrespondent === "ohne" ? correspondent !== null : b.korrespondent && correspondent !== b.korrespondent)
     return false;
-  if (b.postfach && klein(postfachAus(m.herkunft)) !== klein(b.postfach.trim())) return false;
+  if (b.postfach && lower(mailboxFrom(m.herkunft)) !== lower(b.postfach.trim())) return false;
   if (b.unterordner) {
-    const ziel = klein(b.unterordner.trim().replace(/^\/+|\/+$/g, ""));
-    const pfad = unterordnerAus(m.herkunft);
-    if (pfad === null || (klein(pfad) !== ziel && !klein(pfad).startsWith(`${ziel}/`))) return false;
+    const target = lower(b.unterordner.trim().replace(/^\/+|\/+$/g, ""));
+    const path = subfolderFrom(m.herkunft);
+    if (path === null || (lower(path) !== target && !lower(path).startsWith(`${target}/`))) return false;
   }
   // Absender, Domain, Betreff und Anhangtyp wie bei den Regeln: ohne Mail ist der Dateiname der Betreff
-  const regel: Condition = {
+  const rule: Condition = {
     absender: b.absender,
     domain: b.domain,
     betreffEnthaelt: b.betreffEnthaelt,
     anhangTyp: b.anhangTyp,
   };
-  if (Object.values(regel).some(Boolean)) {
-    const merkmale: RegelMerkmale = {
+  if (Object.values(rule).some(Boolean)) {
+    const attributes: MailAttributes = {
       absender: m.mail?.absender ?? null,
       betreff: m.mail?.betreff ?? m.dateiname ?? "",
       anhangTypen: m.mail ? m.mail.anhangTypen : [m.mimeType],
     };
-    if (!conditionMatches(regel, merkmale)) return false;
+    if (!conditionMatches(rule, attributes)) return false;
   }
   return true;
 }

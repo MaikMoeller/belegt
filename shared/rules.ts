@@ -37,11 +37,11 @@ export interface Suggestion {
 
 /** Ob alle Bedingungen einer Regel zutreffen; auch für die Bedingungen von Workflows (shared/workflows.ts) */
 export function conditionMatches(b: Condition, m: MailAttributes): boolean {
-  const absender = m.absender?.toLowerCase() ?? "";
-  const domain = absender.split("@")[1] ?? "";
+  const sender = m.absender?.toLowerCase() ?? "";
+  const domain = sender.split("@")[1] ?? "";
   // Eine leere Bedingung trifft nichts, sonst ordnete eine versehentlich leere Regel alles ein
   if (!b.absender && !b.domain && !b.betreffEnthaelt && !b.anhangTyp) return false;
-  if (b.absender && absender !== b.absender.toLowerCase()) return false;
+  if (b.absender && sender !== b.absender.toLowerCase()) return false;
   if (b.domain) {
     const d = b.domain.toLowerCase().replace(/^@/, "");
     if (domain !== d && !domain.endsWith(`.${d}`)) return false;
@@ -52,7 +52,7 @@ export function conditionMatches(b: Condition, m: MailAttributes): boolean {
 }
 
 /** Vorschlag der ersten Regel, deren Bedingungen alle zutreffen; null, wenn keine passt */
-export function suggest(regeln: Rule[], m: MailAttributes): Suggestion | null {
-  const regel = regeln.find((r) => conditionMatches(r.wenn, m));
-  return regel ? { art: regel.dann, regel: { id: regel.id, name: regel.name } } : null;
+export function suggest(rules: Rule[], m: MailAttributes): Suggestion | null {
+  const rule = rules.find((r) => conditionMatches(r.wenn, m));
+  return rule ? { art: rule.dann, regel: { id: rule.id, name: rule.name } } : null;
 }

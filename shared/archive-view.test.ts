@@ -3,7 +3,7 @@ import { EMPTY_VIEW, normalizeParams, viewFromParams, viewSearch, viewToParams }
 
 const TAG_A = "11111111-1111-4111-8111-111111111111";
 const TAG_B = "22222222-2222-4222-8222-222222222222";
-const FELD = "33333333-3333-4333-8333-333333333333";
+const FIELD = "33333333-3333-4333-8333-333333333333";
 
 describe("Ansicht des Archivs als URL", () => {
   it("ohne Parameter ist alles Vorgabe, und die Vorgabe ergibt keine Parameter", () => {
@@ -13,26 +13,26 @@ describe("Ansicht des Archivs als URL", () => {
   });
 
   it("hin und zurück bleibt jede Angabe erhalten", () => {
-    const ansicht = {
+    const view = {
       ...EMPTY_VIEW,
       suche: "Strom 2026",
       gruppe: "pflicht" as const,
       tags: [TAG_A, TAG_B],
       tagModus: "einer" as const,
       dokumenttyp: "ohne",
-      feld: { feldId: FELD, art: "bereich" as const, text: "", von: "10,00", bis: "1.234,56" },
+      feld: { feldId: FIELD, art: "bereich" as const, text: "", von: "10,00", bis: "1.234,56" },
       sortierung: "frist" as const,
       darstellung: "kacheln" as const,
       proSeite: 100,
     };
-    const parameter = viewToParams(ansicht);
-    expect(parameter).toEqual({
+    const params = viewToParams(view);
+    expect(params).toEqual({
       suche: "Strom 2026",
       gruppe: "pflicht",
       tags: `${TAG_A},${TAG_B}`,
       tagModus: "einer",
       dokumenttyp: "ohne",
-      feld: FELD,
+      feld: FIELD,
       feldArt: "bereich",
       feldVon: "10,00",
       feldBis: "1.234,56",
@@ -40,10 +40,10 @@ describe("Ansicht des Archivs als URL", () => {
       darstellung: "kacheln",
       proSeite: "100",
     });
-    expect(viewFromParams(parameter)).toEqual(ansicht);
+    expect(viewFromParams(params)).toEqual(view);
     // Über eine echte Adresse
-    const suche = new URLSearchParams(viewSearch(ansicht));
-    expect(viewFromParams(Object.fromEntries(suche))).toEqual(ansicht);
+    const search = new URLSearchParams(viewSearch(view));
+    expect(viewFromParams(Object.fromEntries(search))).toEqual(view);
   });
 
   it("Ungültiges fällt auf die Vorgabe zurück, doppelte Tags fallen weg", () => {
@@ -63,12 +63,12 @@ describe("Ansicht des Archivs als URL", () => {
   });
 
   it("ein Feldfilter behält nur, was zu seiner Art gehört", () => {
-    expect(normalizeParams({ feld: FELD, feldArt: "enthaelt", feldText: " Vertrag ", feldVon: "1" })).toEqual({
-      feld: FELD,
+    expect(normalizeParams({ feld: FIELD, feldArt: "enthaelt", feldText: " Vertrag ", feldVon: "1" })).toEqual({
+      feld: FIELD,
       feldArt: "enthaelt",
       feldText: "Vertrag",
     });
-    expect(normalizeParams({ feld: FELD, feldText: "weg" })).toEqual({ feld: FELD });
+    expect(normalizeParams({ feld: FIELD, feldText: "weg" })).toEqual({ feld: FIELD });
   });
 
   it("unbekannte Parameter verschwinden beim Normalisieren", () => {
@@ -78,21 +78,21 @@ describe("Ansicht des Archivs als URL", () => {
 
 describe("Datumsfilter in der Ansicht", () => {
   it("hält Art, Schnellwahl und eigenen Zeitraum in der Adresse", () => {
-    const ansicht = {
+    const view = {
       ...EMPTY_VIEW,
       datumArt: "eingegangen" as const,
       zeitraum: "eigen" as const,
       datumVon: "2026-01-01",
       datumBis: "2026-01-31",
     };
-    const parameter = viewToParams(ansicht);
-    expect(parameter).toEqual({
+    const params = viewToParams(view);
+    expect(params).toEqual({
       datum: "eingegangen",
       zeitraum: "eigen",
       datumVon: "2026-01-01",
       datumBis: "2026-01-31",
     });
-    expect(viewFromParams(parameter)).toEqual(ansicht);
+    expect(viewFromParams(params)).toEqual(view);
   });
 
   it("speichert bei einer Schnellwahl keine festen Tage und verwirft Ungültiges", () => {
