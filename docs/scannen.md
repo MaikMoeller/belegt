@@ -103,7 +103,7 @@ Wähle am Gerät „Scan to SMB“ oder „In Netzwerkordner scannen“, um dire
    sende eine Testseite als PDF. Manche Geräte unterstützen nur den Standardport 445.
 
 Der Scanner kann im Eingangsordner Dateien ablegen, umbenennen und löschen und den Ordner auflisten. Verwende ein
-eigenes Konto nur dafür. Das Archiv und der Fehlerordner `fehler/` sind für das Scanner-Konto gesperrt.
+eigenes Konto nur dafür. Den Fehlerordner `fehler/` sieht das Scanner-Konto nicht.
 
 > [!WARNING]
 > Anders als beim FTP-Dienst geht über SMB auch das Herunterladen: Wer das Scanner-Konto kennt, kann wartende Dateien
@@ -122,7 +122,7 @@ Scan aufnehmen.
 
 ### Ältere Scanner { #smb1 }
 
-SMB2 ist die kleinste zugelassene Version. Für SMB3 als Mindestversion setze `SMB_PROTOCOL=SMB3`.
+Ohne `SMB_PROTOCOL` ist SMB2 die kleinste zugelassene Version. Für SMB3 als Mindestversion setze `SMB_PROTOCOL=SMB3`.
 Wenn ein älterer Scanner wie der HP Color LaserJet MFP M477fdn mit SMB2 nicht verbindet, prüfe zuerst Firmware und
 SMB-Einstellungen am Gerät. Falls nur SMB1 funktioniert, setze in `.env` ausdrücklich `SMB_PROTOCOL=NT1` und
 starte den Dienst mit `docker compose --profile smb up -d` erneut. NetBIOS ist ausgeschaltet. Nutze die IP-Adresse
