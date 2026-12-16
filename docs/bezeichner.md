@@ -29,7 +29,7 @@ noch nicht hat, gelten für diese.
 | Auslöser (Workflow) | `trigger` | `WorkflowTrigger`. |
 | Bedingung | `condition` | `Condition` (Regel), `WorkflowConditions` (Workflow). |
 | Betrag | `amount` | Immer ganze Cent: `parseAmount`, `formatAmount`. |
-| Betrieb | `operations`, `company` | `operations` für Sicherung und Zustand des Servers (`server/operations/`), `company` für die Angaben zum Betrieb (`CompanySettings`). |
+| Betrieb | `operations`, `company` | `operations` für die Sicherung (`server/operations/backup.ts`), `company` für die Angaben zum Betrieb (`CompanySettings`). |
 | Dokumenttyp | `documentType` | Oberfläche: „Document type“. |
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
