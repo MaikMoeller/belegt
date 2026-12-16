@@ -26,9 +26,13 @@ Bild, so lässt er sich markieren und kopieren. Jede Seite steht gleich in ihrer
 sie in Sichtweite kommt. Die Leiste darüber zeigt die Seite, die du gerade siehst, in einem Feld („Seite 3 von 12“;
 eine andere Nummer und Enter springt dorthin), blättert mit den Pfeilen (auf dem Handy rollst du), zoomt in Stufen von
 50 bis 400 % (ein Klick auf die Prozentzahl passt wieder auf die Breite ein, „Ganze Seite“ zeigt am großen Bildschirm
-die ganze Seite), dreht die Ansicht in
-Vierteln und druckt die Seiten; die Datei bleibt dabei, wie sie ist. Das Original lädt „Original herunterladen“ über
-der Vorschau herunter. Das Suchfeld (auf dem Handy hinter der Lupe) sucht im
+die ganze Seite), dreht die Ansicht in Viertelschritten und druckt die Seiten. Die Datei bleibt dabei unverändert.
+Ist die Leiste zu schmal, findest du Knöpfe wie „Drucken“ unter „Mehr“. Mit Escape schließt du die Auswahl.
+In der schnellen Vorschau schließt ein zweites Escape den Dialog.
+Auf der Dokumentseite findest du „Original herunterladen“ über der Vorschau. In der Kachelansicht kannst du die
+Datei mit „Herunterladen“ direkt an der Kachel speichern.
+
+Das Suchfeld (auf dem Handy hinter der Lupe) sucht im
 Text des ganzen Dokuments, ohne Rücksicht auf Groß- und Kleinschreibung, markiert alle Treffer und springt mit Enter
 von einem zum nächsten („3 von 12“). Genauso erscheinen die
 [Ansicht](eingang.md#ansicht-von-office-dateien) einer Office-Datei und das
