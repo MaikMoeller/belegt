@@ -102,9 +102,14 @@ Wähle am Gerät „Scan to SMB“ oder „In Netzwerkordner scannen“, um dire
    er zum Beispiel `\\192.168.1.20\scan`. Melde dich mit `SMB_BENUTZER` (oder `scanner`) und `SMB_PASSWORT` an und
    sende eine Testseite als PDF. Manche Geräte unterstützen nur den Standardport 445.
 
-Der Scanner kann Dateien im Eingangsordner ablegen, prüfen und umbenennen. Verwende ein eigenes Konto nur dafür.
-Bis zur Aufnahme kann dieses Konto Dateien in der Freigabe lesen oder ändern. Das Archiv und der Fehlerordner
-`fehler/` sind für das Scanner-Konto gesperrt.
+Der Scanner kann im Eingangsordner Dateien ablegen, umbenennen und löschen und den Ordner auflisten. Verwende ein
+eigenes Konto nur dafür. Das Archiv und der Fehlerordner `fehler/` sind für das Scanner-Konto gesperrt.
+
+> [!WARNING]
+> Anders als beim FTP-Dienst geht über SMB auch das Herunterladen: Wer das Scanner-Konto kennt, kann wartende Dateien
+> bis zur Aufnahme lesen oder ändern, auch solche aus anderen Eingangswegen. Samba kann Leserechte nur über die
+> Dateirechte entziehen; dann scheitert der Scanner, sobald er eine vorhandene Datei überschreibt, und Dateien von FTP
+> oder vom Host bleiben lesbar. Nutze SMB deshalb nur im Heimnetz und mit eigenem Passwort.
 
 Kommt nichts an, prüfe LAN-Adresse, Port und Kennwort. Startfehler meldet `docker compose logs smb`, die Aufnahme
 `docker compose logs worker`. Ist Port 445 auf dem Belegt-Rechner schon belegt, nutze eine vorhandene Freigabe für

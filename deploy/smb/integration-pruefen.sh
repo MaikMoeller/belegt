@@ -63,6 +63,12 @@ worker sh -c 'mkdir -p "$1/fehler"; ln -sf /etc/hostname "$1/verknuepfung"' sh "
 verweigert 'NT_STATUS_(OBJECT_NAME_NOT_FOUND|ACCESS_DENIED|OBJECT_PATH_NOT_FOUND)' smb -c 'cd fehler'
 verweigert 'NT_STATUS_(STOPPED_ON_SYMLINK|OBJECT_NAME_NOT_FOUND|ACCESS_DENIED|OBJECT_PATH_NOT_FOUND)' smb -c "get verknuepfung $temp/ausserhalb"
 
+# Viele Scanner prüfen das Ziel: Testdatei schreiben, Ordner auflisten, Testdatei löschen.
+smb -c "put $temp/scan.pdf scanner-test.part"
+smb -c ls | grep -q 'scanner-test\.part'
+smb -c 'del scanner-test.part'
+worker test ! -e "$ordner/scanner-test.part"
+
 # Den temporären Upload kann UID 1000 lesen und löschen. Nach dem Umbenennen archiviert Belegt die Datei.
 smb -c "put $temp/scan.pdf smb-test.part"
 worker cat "$ordner/smb-test.part" | cmp "$temp/scan.pdf" -
