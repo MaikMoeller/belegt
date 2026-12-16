@@ -114,7 +114,7 @@ export async function aiSuggestionFor(db: Datenbank, documentId: string) {
   const v = ModelSuggestion.safeParse(k.vorschlag);
   if (!v.success) return null;
   const names = (v.data.tags ?? []).map((t) => t.toLowerCase());
-  const [t, docType, corr] = await Promise.all([
+  const [t, documentType, correspondent] = await Promise.all([
     names.length
       ? db
           .select({ id: tags.id, name: tags.name, farbe: tags.farbe })
@@ -140,8 +140,8 @@ export async function aiSuggestionFor(db: Datenbank, documentId: string) {
     modell: k.modell,
     // Ein Korrespondent, den es in der Liste gibt, kommt mit; einen neuen legt erst das Einordnen an
     ordnung:
-      t.length || docType[0] || corr[0]
-        ? { tags: t, dokumenttyp: docType[0] ?? null, korrespondent: corr[0] ?? null, felder: [] }
+      t.length || documentType[0] || correspondent[0]
+        ? { tags: t, dokumenttyp: documentType[0] ?? null, korrespondent: correspondent[0] ?? null, felder: [] }
         : null,
   };
 }

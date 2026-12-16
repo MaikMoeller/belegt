@@ -119,7 +119,7 @@ export async function matchingSuggestionFor(
   const [z] = await db.select().from(zuordnungVorschlaege).where(eq(zuordnungVorschlaege.dokumentId, documentId));
   const v = MatchingSuggestion.safeParse(z?.vorschlag);
   if (!v.success) return null;
-  const [t, docType, corr] = await Promise.all([
+  const [t, documentType, correspondent] = await Promise.all([
     v.data.tags.length
       ? db
           .select({ id: tags.id, name: tags.name, farbe: tags.farbe })
@@ -140,11 +140,11 @@ export async function matchingSuggestionFor(
           .where(eq(korrespondenten.id, v.data.korrespondent))
       : [],
   ]);
-  if (!t.length && !docType[0] && !corr[0]) return null;
+  if (!t.length && !documentType[0] && !correspondent[0]) return null;
   return {
     tags: t,
-    dokumenttyp: docType[0] ?? null,
-    korrespondent: corr[0] ?? null,
+    dokumenttyp: documentType[0] ?? null,
+    korrespondent: correspondent[0] ?? null,
     felder: [],
     uebersprungen: v.data.uebersprungen,
   };
