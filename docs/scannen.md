@@ -107,9 +107,8 @@ eigenes Konto nur dafür. Den Fehlerordner `fehler/` sieht das Scanner-Konto nic
 
 > [!WARNING]
 > Anders als beim FTP-Dienst geht über SMB auch das Herunterladen: Wer das Scanner-Konto kennt, kann wartende Dateien
-> bis zur Aufnahme lesen oder ändern, auch solche aus anderen Eingangswegen. Samba kann Leserechte nur über die
-> Dateirechte entziehen; dann scheitert der Scanner, sobald er eine vorhandene Datei überschreibt, und Dateien von FTP
-> oder vom Host bleiben lesbar. Nutze SMB deshalb nur im Heimnetz und mit eigenem Passwort.
+> bis zur Aufnahme lesen oder ändern, auch solche aus anderen Eingangswegen.
+> Nutze SMB deshalb nur im Heimnetz und mit eigenem Passwort.
 
 Kommt nichts an, prüfe LAN-Adresse, Port und Kennwort. Startfehler meldet `docker compose logs smb`, die Aufnahme
 `docker compose logs worker`. Ist Port 445 auf dem Belegt-Rechner schon belegt, nutze eine vorhandene Freigabe für
