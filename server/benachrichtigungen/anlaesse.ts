@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { backupStand } from "../betrieb/backup.ts";
 import type { Datenbank } from "../db/client.ts";
 import { keptUntil } from "../einordnung/retention-extension.ts";
+import { backupState } from "../operations/backup.ts";
 import { letztePruefung } from "../pruefung/kette.ts";
 import type { Anlaesse, Anlass } from "./einstellungen.ts";
 
@@ -43,7 +43,7 @@ const asnListe = (asns: number[], mehr: number) =>
 const geloescht = sql`exists (select 1 from loeschungen l where l.dokument_id = d.id and l.bestaetigt_am is not null)`;
 
 async function backup(db: Datenbank, { tage }: Anlaesse["backup"], { jetzt }: Lage): Promise<Meldung[]> {
-  const stand = await backupStand(db, jetzt);
+  const stand = await backupState(db, jetzt);
   const meldungen: Meldung[] = stand.fehlgeschlagen.map(({ art, lauf }) => ({
     anlass: "backup",
     zustand: `fehler:${art}:${lauf.am}`,

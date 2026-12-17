@@ -85,7 +85,7 @@ describe.skipIf(!testDatenbankUrl)("Betrieb: GET /api/betrieb", { timeout: 30_00
   it("meldet ein Backup, das älter als zwei Tage ist, als überfällig", async () => {
     await eintragen("restore_check", true, "wieder gut", 0);
     expect(await backup()).toMatchObject({ zustand: "ok", ueberfaellig: false });
-    const { backupStand } = await import("../betrieb/backup.ts");
+    const { backupState: backupStand } = await import("../operations/backup.ts");
     const spaeter = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     expect(await backupStand(t.db, spaeter)).toMatchObject({ zustand: "veraltet", ueberfaellig: true });
   });

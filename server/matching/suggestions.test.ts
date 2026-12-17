@@ -3,7 +3,7 @@ import { inhalteErzeugen } from "../inhalt/inhalt.ts";
 import { klassifikatorLernen } from "../lernen/lernen.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { zuordnungVorschlaegeErzeugen } from "./vorschlaege.ts";
+import { createMatchingSuggestions } from "./suggestions.ts";
 
 const json = (body: unknown, method = "POST"): RequestInit => ({
   method,
@@ -11,7 +11,7 @@ const json = (body: unknown, method = "POST"): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-type Vorschlag = {
+type Suggestion = {
   zuordnung: {
     korrespondent: { id: string; name: string } | null;
     dokumenttyp: { id: string; name: string } | null;
@@ -28,173 +28,176 @@ type Vorschlag = {
 
 describe.skipIf(!testDatenbankUrl)("Zuordnungsregeln und gelernte Vorschläge gegen Postgres", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
-  let inhaber: string;
-  const als =
+  let owner: string;
+  const asUser =
     (cookie: string) =>
-    (pfad: string, init: RequestInit = {}) =>
-      t.anfrage(pfad, init, cookie);
-  const hoch = async (inhalt: string, name: string) => {
+    (path: string, init: RequestInit = {}) =>
+      t.anfrage(path, init, cookie);
+  const upload = async (content: string, name: string) => {
     const f = new FormData();
-    f.append("datei", new File([inhalt], name, { type: "text/plain" }));
-    return (await (await als(inhaber)("/api/dokumente", { method: "POST", body: f })).json()) as { id: string };
+    f.append("datei", new File([content], name, { type: "text/plain" }));
+    return (await (await asUser(owner)("/api/dokumente", { method: "POST", body: f })).json()) as { id: string };
   };
-  const anlegen = async (pfad: string, body: object) => {
-    const res = await als(inhaber)(pfad, json(body));
+  const create = async (path: string, body: object) => {
+    const res = await asUser(owner)(path, json(body));
     expect(res.status, JSON.stringify(body)).toBe(201);
     return (await res.json()) as { id: string };
   };
-  const vorschlag = async (id: string) =>
-    (await (await als(inhaber)(`/api/dokumente/${id}/vorschlag`)).json()) as Vorschlag;
+  const suggestion = async (id: string) =>
+    (await (await asUser(owner)(`/api/dokumente/${id}/vorschlag`)).json()) as Suggestion;
   /** Was der Worker nach dem Eingang tut: Text lesen, dann die Zuordnungsregeln */
   const worker = async () => {
     await inhalteErzeugen(t, { ocr: false });
-    return zuordnungVorschlaegeErzeugen(t.db, { ocr: false });
+    return createMatchingSuggestions(t.db, { ocr: false });
   };
 
   beforeAll(async () => {
     t = await testApp();
-    inhaber = (await t.registrieren("anna@example.org")).cookie;
+    owner = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());
 
   it("Zuordnungsregeln schlagen Korrespondent, Dokumenttyp und Tags vor, sobald der Text gelesen ist", async () => {
-    const tel = await anlegen("/api/korrespondenten", {
+    const telecom = await create("/api/korrespondenten", {
       name: "Telekom",
       abgleich: "irgendein_wort",
       abgleichText: "telekom magenta",
     });
-    await anlegen("/api/korrespondenten", { name: "Vodafone", abgleich: "exakt", abgleichText: "Vodafone GmbH" });
-    const typ = await anlegen("/api/dokumenttypen", {
+    await create("/api/korrespondenten", { name: "Vodafone", abgleich: "exakt", abgleichText: "Vodafone GmbH" });
+    const documentType = await create("/api/dokumenttypen", {
       name: "Rechnung",
       abgleich: "regex",
       abgleichText: "rechnung\\s+nr\\.?\\s*\\d+",
     });
-    const handy = await anlegen("/api/tags", {
+    const phone = await create("/api/tags", {
       name: "Handy",
       abgleich: "unscharf",
       abgleichText: "Mobilfunk Vertrag",
     });
-    await anlegen("/api/tags", { name: "Strom", abgleich: "alle_woerter", abgleichText: "strom zählerstand" });
+    await create("/api/tags", { name: "Strom", abgleich: "alle_woerter", abgleichText: "strom zählerstand" });
     // Ein Ausdruck mit katastrophalem Backtracking trifft nicht und hält die anderen nicht auf
-    await anlegen("/api/tags", { name: "Langsam", abgleich: "regex", abgleichText: "(a+)+$" });
+    await create("/api/tags", { name: "Langsam", abgleich: "regex", abgleichText: "(a+)+$" });
 
-    const d = await hoch(`${"a".repeat(40)}!\nIhre MAGENTA Rechnung Nr. 4711 für den Mobilfunk-Vertrag`, "brief.txt");
+    const d = await upload(`${"a".repeat(40)}!\nIhre MAGENTA Rechnung Nr. 4711 für den Mobilfunk-Vertrag`, "brief.txt");
     // Vor dem Lesen des Texts gibt es nichts auszuwerten
-    expect(await zuordnungVorschlaegeErzeugen(t.db, { ocr: false })).toEqual({ ausgewertet: 0, treffer: 0 });
+    expect(await createMatchingSuggestions(t.db, { ocr: false })).toEqual({ ausgewertet: 0, treffer: 0 });
     expect(await worker()).toEqual({ ausgewertet: 1, treffer: 1 });
-    const v = await vorschlag(d.id);
+    const v = await suggestion(d.id);
     expect(v.zuordnung).toEqual({
-      korrespondent: { id: tel.id, name: "Telekom" },
-      dokumenttyp: { id: typ.id, name: "Rechnung" },
-      tags: [{ id: handy.id, name: "Handy", farbe: "grau" }],
+      korrespondent: { id: telecom.id, name: "Telekom" },
+      dokumenttyp: { id: documentType.id, name: "Rechnung" },
+      tags: [{ id: phone.id, name: "Handy", farbe: "grau" }],
       felder: [],
       uebersprungen: expect.any(Array),
     });
     // Ausgewertet wird einmal; gesetzt ist nichts
     expect(await worker()).toEqual({ ausgewertet: 0, treffer: 0 });
-    const dok = await (await als(inhaber)(`/api/dokumente/${d.id}`)).json();
-    expect(dok.korrespondent).toBeNull();
-    expect(dok.tags).toEqual([]);
+    const doc = await (await asUser(owner)(`/api/dokumente/${d.id}`)).json();
+    expect(doc.korrespondent).toBeNull();
+    expect(doc.tags).toEqual([]);
 
     // Übernehmen setzt die Ordnung über die gewohnte Änderung
-    const ok = await als(inhaber)(
+    const ok = await asUser(owner)(
       `/api/dokumente/${d.id}/ordnung`,
-      json({ korrespondent: tel.id, dokumenttyp: typ.id, tagsHinzu: [handy.id] }),
+      json({ korrespondent: telecom.id, dokumenttyp: documentType.id, tagsHinzu: [phone.id] }),
     );
-    expect((await ok.json()).korrespondent).toEqual({ id: tel.id, name: "Telekom" });
+    expect((await ok.json()).korrespondent).toEqual({ id: telecom.id, name: "Telekom" });
   });
 
   it("meldet einen Ausdruck über dem Zeitlimit und wertet nach einer geänderten Regel den Eingang neu aus", async () => {
-    const d = await hoch(`${"a".repeat(40)}!`, "langsam.txt");
+    const d = await upload(`${"a".repeat(40)}!`, "langsam.txt");
     await worker();
-    expect((await vorschlag(d.id)).zuordnung).toBeNull();
+    expect((await suggestion(d.id)).zuordnung).toBeNull();
     const [z] = await t.sql`select vorschlag from zuordnung_vorschlaege where dokument_id = ${d.id}`;
     expect(z!.vorschlag.uebersprungen).toContain("Langsam");
 
-    const [langsam] = await t.sql`select id from tags where name = 'Langsam'`;
-    await als(inhaber)(`/api/tags/${langsam!.id}`, json({ abgleich: "regex", abgleichText: "a{10}!" }, "PATCH"));
+    const [slow] = await t.sql`select id from tags where name = 'Langsam'`;
+    await asUser(owner)(`/api/tags/${slow!.id}`, json({ abgleich: "regex", abgleichText: "a{10}!" }, "PATCH"));
     expect(await t.sql`select 1 from zuordnung_vorschlaege where dokument_id = ${d.id}`).toHaveLength(0);
     await worker();
-    expect((await vorschlag(d.id)).zuordnung?.tags.map((x) => x.name)).toEqual(["Langsam"]);
-    expect((await als(inhaber)(`/api/tags/${langsam!.id}`, json({ abgleichText: "x" }, "PATCH"))).status).toBe(200);
+    expect((await suggestion(d.id)).zuordnung?.tags.map((x) => x.name)).toEqual(["Langsam"]);
+    expect((await asUser(owner)(`/api/tags/${slow!.id}`, json({ abgleichText: "x" }, "PATCH"))).status).toBe(200);
     expect(
-      (await als(inhaber)(`/api/tags/${langsam!.id}`, json({ abgleich: "regex", abgleichText: "(" }, "PATCH"))).status,
+      (await asUser(owner)(`/api/tags/${slow!.id}`, json({ abgleich: "regex", abgleichText: "(" }, "PATCH"))).status,
     ).toBe(400);
   });
 
   it("lernt aus eingeordneten Dokumenten und schlägt Korrespondent und Art mit Begründung vor", async () => {
-    const strom = await anlegen("/api/korrespondenten", { name: "Stadtwerke" });
-    await anlegen("/api/korrespondenten", { name: "Allianz" });
+    const utility = await create("/api/korrespondenten", { name: "Stadtwerke" });
+    await create("/api/korrespondenten", { name: "Allianz" });
     for (let i = 0; i < 6; i++) {
-      const s = await hoch(`Stadtwerke Musterstadt Abschlag Strom Zählerstand Verbrauch Monat ${i}`, `strom-${i}.txt`);
-      await als(inhaber)(
+      const s = await upload(
+        `Stadtwerke Musterstadt Abschlag Strom Zählerstand Verbrauch Monat ${i}`,
+        `strom-${i}.txt`,
+      );
+      await asUser(owner)(
         `/api/dokumente/${s.id}/einordnung`,
         json({ art: "beleg", entstanden: "2026-02-01", korrespondent: "Stadtwerke" }),
       );
-      const a = await hoch(`Allianz Versicherung Police Beitrag Haftpflicht Jahr ${i}`, `police-${i}.txt`);
-      await als(inhaber)(
+      const a = await upload(`Allianz Versicherung Police Beitrag Haftpflicht Jahr ${i}`, `police-${i}.txt`);
+      await asUser(owner)(
         `/api/dokumente/${a.id}/einordnung`,
         json({ art: "freiwillig", entstanden: "2026-02-01", freiwilligBis: "2036-12-31", korrespondent: "Allianz" }),
       );
     }
     await inhalteErzeugen(t, { ocr: false });
-    const neu = await hoch("Ihre Stadtwerke: neuer Abschlag für Strom", "neu.txt");
+    const newDoc = await upload("Ihre Stadtwerke: neuer Abschlag für Strom", "neu.txt");
     await worker();
-    expect((await vorschlag(neu.id)).gelernt).toBeNull();
+    expect((await suggestion(newDoc.id)).gelernt).toBeNull();
 
     expect(await klassifikatorLernen(t.db)).toEqual({ gelernt: true, beispiele: 12 });
     // Ohne Änderung lernt er nicht noch einmal
     expect((await klassifikatorLernen(t.db)).gelernt).toBe(false);
-    const v = await vorschlag(neu.id);
-    expect(v.gelernt?.korrespondent).toMatchObject({ id: strom.id, name: "Stadtwerke", anzahl: 6 });
+    const v = await suggestion(newDoc.id);
+    expect(v.gelernt?.korrespondent).toMatchObject({ id: utility.id, name: "Stadtwerke", anzahl: 6 });
     expect(v.gelernt?.korrespondent?.woerter).toEqual(expect.arrayContaining(["stadtwerke"]));
     expect(v.gelernt?.art).toMatchObject({ wert: "beleg", anzahl: 6 });
 
     // Eine Zuordnungsregel geht vor: Der gelernte Vorschlag nennt dann keinen Korrespondenten mehr
-    await als(inhaber)(
-      `/api/korrespondenten/${strom.id}`,
+    await asUser(owner)(
+      `/api/korrespondenten/${utility.id}`,
       json({ abgleich: "irgendein_wort", abgleichText: "abschlag" }, "PATCH"),
     );
     await worker();
-    const danach = await vorschlag(neu.id);
-    expect(danach.zuordnung?.korrespondent?.name).toBe("Stadtwerke");
-    expect(danach.gelernt?.korrespondent ?? null).toBeNull();
-    expect(danach.gelernt?.art?.wert).toBe("beleg");
+    const after = await suggestion(newDoc.id);
+    expect(after.zuordnung?.korrespondent?.name).toBe("Stadtwerke");
+    expect(after.gelernt?.korrespondent ?? null).toBeNull();
+    expect(after.gelernt?.art?.wert).toBe("beleg");
 
     // Die Verfahrensdokumentation nennt die Regeln und den Stand des Gelernten
-    const doku = JSON.stringify(await (await als(inhaber)("/api/verfahrensdoku")).json());
-    expect(doku).toContain("Zuordnungsregel Korrespondent „Telekom“: irgendein Wort aus „telekom magenta“");
-    expect(doku).toContain("Zuordnungsregel Dokumenttyp „Rechnung“: regulärer Ausdruck");
-    expect(doku).toMatch(/Zuletzt gelernt am [0-9-]+ aus 12 Dokumenten/);
+    const procedureDoc = JSON.stringify(await (await asUser(owner)("/api/verfahrensdoku")).json());
+    expect(procedureDoc).toContain("Zuordnungsregel Korrespondent „Telekom“: irgendein Wort aus „telekom magenta“");
+    expect(procedureDoc).toContain("Zuordnungsregel Dokumenttyp „Rechnung“: regulärer Ausdruck");
+    expect(procedureDoc).toMatch(/Zuletzt gelernt am [0-9-]+ aus 12 Dokumenten/);
   });
 
   it("gelöschte Dokumente fließen nicht ins Modell, und ihre Vorschläge gehen mit der Löschung", async () => {
     await klassifikatorLernen(t.db, { immer: true });
-    const zwei = [];
+    const two = [];
     for (const n of [1, 2]) {
-      const d = await hoch(`Zebrastreifen Werbung Prospekt ${n}`, `werbung-${n}.txt`);
-      await als(inhaber)(`/api/dokumente/${d.id}/einordnung`, json({ art: "frei", entstanden: "2026-01-01" }));
-      zwei.push(d.id);
+      const d = await upload(`Zebrastreifen Werbung Prospekt ${n}`, `werbung-${n}.txt`);
+      await asUser(owner)(`/api/dokumente/${d.id}/einordnung`, json({ art: "frei", entstanden: "2026-01-01" }));
+      two.push(d.id);
     }
     await inhalteErzeugen(t, { ocr: false });
     await klassifikatorLernen(t.db);
-    const modell = async () => (await t.sql`select modell, beispiele from klassifikator`)[0];
-    expect((await modell())!.modell.wortschatz).toContain("zebrastreifen");
+    const model = async () => (await t.sql`select modell, beispiele from klassifikator`)[0];
+    expect((await model())!.modell.wortschatz).toContain("zebrastreifen");
 
-    const offen = await hoch("Zebrastreifen im Eingang", "eingang.txt");
+    const pending = await upload("Zebrastreifen im Eingang", "eingang.txt");
     await worker();
-    expect(await t.sql`select 1 from zuordnung_vorschlaege where dokument_id = ${offen.id}`).toHaveLength(1);
-    await als(inhaber)(`/api/dokumente/${offen.id}/einordnung`, json({ art: "frei", entstanden: "2026-01-01" }));
+    expect(await t.sql`select 1 from zuordnung_vorschlaege where dokument_id = ${pending.id}`).toHaveLength(1);
+    await asUser(owner)(`/api/dokumente/${pending.id}/einordnung`, json({ art: "frei", entstanden: "2026-01-01" }));
 
-    for (const id of [...zwei, offen.id])
-      expect((await als(inhaber)(`/api/dokumente/${id}/loeschung`, { method: "POST" })).status).toBe(201);
+    for (const id of [...two, pending.id])
+      expect((await asUser(owner)(`/api/dokumente/${id}/loeschung`, { method: "POST" })).status).toBe(201);
     // Mit der bestätigten Löschung ist das Modell weg, ebenso der Vorschlag der Regeln
-    expect(await modell()).toBeUndefined();
-    expect(await t.sql`select 1 from zuordnung_vorschlaege where dokument_id = ${offen.id}`).toHaveLength(0);
+    expect(await model()).toBeUndefined();
+    expect(await t.sql`select 1 from zuordnung_vorschlaege where dokument_id = ${pending.id}`).toHaveLength(0);
     const r = await klassifikatorLernen(t.db);
     // 12 aus dem Training davor; die drei gelöschten zählen nicht
     expect(r).toEqual({ gelernt: true, beispiele: 12 });
-    expect((await modell())!.modell.wortschatz).not.toContain("zebrastreifen");
+    expect((await model())!.modell.wortschatz).not.toContain("zebrastreifen");
   });
 
   it("Postgres verwirft ein Modell aus Beispielen, die vor einer Löschung gelesen wurden", async () => {

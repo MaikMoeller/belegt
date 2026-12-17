@@ -22,18 +22,18 @@ export type Color = keyof typeof COLORS;
 export const COLOR_NAMES = Object.keys(COLORS) as Color[];
 
 /** Relative Leuchtdichte nach WCAG 2.2 (1.4.3) einer Farbe #rrggbb */
-function leuchtdichte(hex: string): number {
-  const kanal = (i: number) => {
+function luminance(hex: string): number {
+  const channel = (i: number) => {
     const c = Number.parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  return 0.2126 * kanal(0) + 0.7152 * kanal(1) + 0.0722 * kanal(2);
+  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
 }
 
 /** Kontrastverhältnis zweier Farben nach WCAG, 1 bis 21 */
 export function contrastRatio(a: string, b: string): number {
-  const [hell, dunkel] = [leuchtdichte(a), leuchtdichte(b)].sort((x, y) => y - x) as [number, number];
-  return (hell + 0.05) / (dunkel + 0.05);
+  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 export const FIELD_TYPES = ["text", "zahl", "betrag", "datum", "ja_nein", "auswahl", "link"] as const;
@@ -49,14 +49,14 @@ export const VALUE_LIMIT = 1_000_000_000_000_000;
  */
 export function parseAmount(text: string): number | null {
   const t = text.trim().replace(/\s*(€|EUR)$/i, "");
-  const treffer = /^(-)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(t);
-  if (!treffer) return null;
-  const [, minus, euro, cent = ""] = treffer;
-  const ziffern = `${euro!.replace(/\./g, "")}${cent.padEnd(2, "0")}`.replace(/^0+(?=\d)/, "");
-  if (ziffern.length > String(VALUE_LIMIT).length) return null;
-  const wert = Number(ziffern);
-  if (wert > VALUE_LIMIT) return null;
-  return minus && wert !== 0 ? -wert : wert;
+  const match = /^(-)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(t);
+  if (!match) return null;
+  const [, minus, euro, cent = ""] = match;
+  const digits = `${euro!.replace(/\./g, "")}${cent.padEnd(2, "0")}`.replace(/^0+(?=\d)/, "");
+  if (digits.length > String(VALUE_LIMIT).length) return null;
+  const value = Number(digits);
+  if (value > VALUE_LIMIT) return null;
+  return minus && value !== 0 ? -value : value;
 }
 
 /** Cent als „1234,56“ für Eingabefelder und den Datenträger: ohne Tausenderpunkte, mit Komma */

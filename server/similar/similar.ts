@@ -10,15 +10,13 @@ import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
  * ts_rank. Lexeme, die nur dieses Dokument hat, helfen nicht und fallen weg, Zahlen und sehr kurze Wörter auch.
  */
 
-export type Aehnliches = Similar;
-
 /** Bis zu limit ähnliche Dokumente, ohne gelöschte; mit Sicht (Prüfer, Mitarbeiter) nur solche darin */
-export async function aehnliche(
+export async function similarDocuments(
   db: Datenbank,
   id: string,
-  { limit = 5, sicht }: { limit?: number; sicht?: Sicht } = {},
-): Promise<Aehnliches[]> {
-  const zeilen = await db.execute<{
+  { limit = 5, sicht: scope }: { limit?: number; sicht?: Sicht } = {},
+): Promise<Similar[]> {
+  const rows = await db.execute<{
     id: string;
     asn: string;
     dateiname: string | null;
@@ -55,10 +53,10 @@ export async function aehnliche(
                           order by x.erstellt_am desc, x.id desc limit 1) e on true
      where d.id <> ${id}
        and not exists (select 1 from loeschungen l where l.dokument_id = d.id and l.bestaetigt_am is not null)
-       and ${sichtBedingung("d.id", sicht)}
+       and ${sichtBedingung("d.id", scope)}
      order by ts_rank(st.vektor, f.q) desc, d.eingegangen_am desc, d.id
      limit ${limit}`);
-  return [...zeilen].map((z) => ({
+  return [...rows].map((z) => ({
     id: z.id,
     asn: Number(z.asn),
     dateiname: z.dateiname,

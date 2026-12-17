@@ -71,9 +71,9 @@ describe("fristende (§ 147 Abs. 4 AO: ab Schluss des Kalenderjahres)", () => {
 
 describe("loeschbar", () => {
   it("erst nach dem letzten Tag der Frist", () => {
-    const frist = retentionEnd("beleg", "2017-05-10");
-    expect(isDeletable(frist, "2025-12-31")).toBe(false);
-    expect(isDeletable(frist, "2026-01-01")).toBe(true);
+    const retention = retentionEnd("beleg", "2017-05-10");
+    expect(isDeletable(retention, "2025-12-31")).toBe(false);
+    expect(isDeletable(retention, "2026-01-01")).toBe(true);
   });
 
   it("freie Ablage jederzeit", () => {

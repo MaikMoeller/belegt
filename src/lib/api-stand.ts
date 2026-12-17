@@ -14,7 +14,7 @@ export type DatenbankProblem = DatabaseProblem;
 export type TabellenRechte = TablePrivileges;
 export type Datenbankzugriff = DatabaseAccess;
 export type BackupLauf = BackupRun;
-/** Stand der Sicherung aus dem Backup-Container (server/betrieb/backup.ts) */
+/** Stand der Sicherung aus dem Backup-Container (server/operations/backup.ts) */
 export type BackupStand = BackupState;
 export type Betriebsstand = Health;
 

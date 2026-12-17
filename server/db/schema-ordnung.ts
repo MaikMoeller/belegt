@@ -199,7 +199,7 @@ export const dokumentKorrespondenten = pgTable(
 
 /**
  * Was die Zuordnungsregeln für ein Dokument im Eingang vorschlagen, einmal nach dem Lesen des Inhalts ausgewertet
- * (server/abgleich/vorschlaege.ts). Aus dem Inhalt abgeleitet: geht mit der Löschung mit, nicht im Audit-Log.
+ * (server/matching/suggestions.ts). Aus dem Inhalt abgeleitet: geht mit der Löschung mit, nicht im Audit-Log.
  */
 export const zuordnungVorschlaege = pgTable("zuordnung_vorschlaege", {
   dokumentId: uuid("dokument_id")

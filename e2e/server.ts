@@ -6,7 +6,7 @@ import { dateispeicher } from "@speicherstadt/gobd-kern/dateispeicher";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import postgres from "postgres";
 import { SMTPServer } from "smtp-server";
-import { zuordnungVorschlaegeErzeugen } from "../server/abgleich/vorschlaege.ts";
+import { createAiSuggestions } from "../server/ai/suggestions.ts";
 import { ansichtenErzeugen } from "../server/ansicht/ansicht.ts";
 import { createApp } from "../server/app.ts";
 import { archivfassungenErzeugen } from "../server/archivfassung/archivfassung.ts";
@@ -16,10 +16,10 @@ import { verbinden } from "../server/db/client.ts";
 import { migrierenMitRechten } from "../server/db/migrieren.ts";
 import { erechnungenPruefen } from "../server/erechnung/pruefung.ts";
 import { inhalteErzeugen } from "../server/inhalt/inhalt.ts";
-import { kiVorschlaegeErzeugen } from "../server/ki/vorschlaege.ts";
 import type { Oeffnen } from "../server/mail/abruf.ts";
 import { imapOeffnen } from "../server/mail/imapflow.ts";
 import { testPostfaecher } from "../server/mail/test-postfach.ts";
+import { createMatchingSuggestions } from "../server/matching/suggestions.ts";
 import { naechsterImport } from "../server/paperless/ausfuehren.ts";
 import { testPaperless } from "../server/paperless/test-paperless.ts";
 import { vorschaubilderErzeugen } from "../server/vorschaubild/vorschaubild.ts";
@@ -158,7 +158,7 @@ immerWieder(() =>
 );
 // Zuordnungsregeln. Gelernte Vorschläge prüft Vitest gegen Postgres; hier tauchten sie je nach Reihenfolge der Specs
 // bei Dokumenten anderer Tests auf
-immerWieder(() => zuordnungVorschlaegeErzeugen(db));
+immerWieder(() => createMatchingSuggestions(db));
 // Vorschaubilder
 immerWieder(() => vorschaubilderErzeugen({ db, speicher }));
 // Durchsuchbare PDFs von Scans (mit Tesseract), einer je Lauf
@@ -206,7 +206,7 @@ const kiAbfragen = async (_url: string, init: RequestInit) => {
   return Response.json({ message: { content: typeof vorschlag === "string" ? vorschlag : JSON.stringify(vorschlag) } });
 };
 immerWieder(() =>
-  kiVorschlaegeErzeugen(
+  createAiSuggestions(
     db,
     { url: "http://ki.invalid", modell: "e2e-modell" },
     // Der nachgebaute Vorschau-Dienst oben läuft: alte Office-Formate warten auf ihre Ansicht

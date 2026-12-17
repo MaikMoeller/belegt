@@ -73,7 +73,7 @@ export type NewWebhook = Webhook & { geheimnis: string };
 /** Angaben zum Betrieb (GoBD-Kern) und die Aufsicht, die die Frist für Buchungsbelege verlängert */
 export type CompanySettings = typeof einstellungen.$inferSelect;
 
-/** Eigene Fristvorlage: Name und Dauer in Monaten (server/fristvorlagen/) */
+/** Eigene Fristvorlage: Name und Dauer in Monaten (server/retention-templates/) */
 export interface RetentionTemplate {
   id: string;
   name: string;

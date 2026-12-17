@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { kiVorschlaegeErzeugen } from "../ki/vorschlaege.ts";
+import { createAiSuggestions } from "../ai/suggestions.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 
@@ -114,7 +114,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge für Tags, Dokumenttyp und Felde
       });
     };
     // Auch die Mail aus dem ersten Test liegt noch im Eingang
-    expect((await kiVorschlaegeErzeugen(t.db, { url: "http://ollama:11434", modell: "m" }, { abfragen })).erzeugt).toBe(
+    expect((await createAiSuggestions(t.db, { url: "http://ollama:11434", modell: "m" }, { abfragen })).erzeugt).toBe(
       2,
     );
     const format = JSON.parse(anfragen[0]!).format;

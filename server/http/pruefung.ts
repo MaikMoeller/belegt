@@ -1,13 +1,13 @@
 import type { Audit, ChainState } from "../../shared/api/operations.ts";
 import { dateienPruefen, pruefen } from "../dokumente/dokumente.ts";
-import {
-  EinstellungenEingabe,
-  laden as einstellungenLaden,
-  speichern as einstellungenSpeichern,
-} from "../einstellungen/einstellungen.ts";
 import { z3Export } from "../export/z3.ts";
 import { bericht } from "../pruefung/bericht.ts";
 import { kettePruefen, letztePruefung } from "../pruefung/kette.ts";
+import {
+  loadSettings as einstellungenLaden,
+  saveSettings as einstellungenSpeichern,
+  SettingsInput,
+} from "../settings/settings.ts";
 import { verfahrensdoku } from "../verfahrensdoku/verfahrensdoku.ts";
 import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeitstempel/zeitstempel.ts";
 import { schnitt } from "../zugang/pruefer.ts";
@@ -19,7 +19,7 @@ export function pruefungRouten(app: App, umgebung: AppUmgebung) {
   app.get("/api/einstellungen", async (c) => c.json(await einstellungenLaden(umgebung.db)));
 
   app.post("/api/einstellungen", async (c) => {
-    const eingabe = EinstellungenEingabe.safeParse(await c.req.json().catch(() => null));
+    const eingabe = SettingsInput.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success) return c.json({ fehler: "Ungültige Angaben", details: eingabe.error.issues }, 400);
     return c.json(await einstellungenSpeichern(umgebung.db, eingabe.data, akteur(c.get("nutzer"))));
   });

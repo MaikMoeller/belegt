@@ -27,8 +27,8 @@ describe("Betrag aus deutscher Schreibweise", () => {
   );
 
   it("nimmt Beträge bis zur Grenze und keine darüber", () => {
-    const groesster = `${String(VALUE_LIMIT / 100)},00`;
-    expect(parseAmount(groesster)).toBe(VALUE_LIMIT);
+    const largest = `${String(VALUE_LIMIT / 100)},00`;
+    expect(parseAmount(largest)).toBe(VALUE_LIMIT);
     expect(parseAmount(`${String(VALUE_LIMIT / 100)},01`)).toBeNull();
     expect(parseAmount("99999999999999999999,99")).toBeNull();
     expect(Number.isSafeInteger(VALUE_LIMIT)).toBe(true);

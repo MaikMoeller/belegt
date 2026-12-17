@@ -22,7 +22,7 @@ export interface Scope {
   ohneOrdnung: boolean;
 }
 
-export const canWrite = (rolle: Role | null | undefined): boolean => rolle === "inhaber";
+export const canWrite = (role: Role | null | undefined): boolean => role === "inhaber";
 
 /** Wer Dokumente aufnehmen, einordnen und ordnen darf: der Inhaber und Mitarbeiter mit dem Recht bearbeiten */
 export const canEdit = (n: { role: Role; recht?: Permission | null } | null | undefined): boolean =>

@@ -55,13 +55,13 @@ export interface Taxpayer {
 }
 
 /** Jahre nach § 147 Abs. 3 AO; null, wenn keine gesetzliche Frist gilt */
-export function statutoryYears(art: RetentionKind, wer: Taxpayer = {}): number | null {
-  switch (art) {
+export function statutoryYears(kind: RetentionKind, taxpayer: Taxpayer = {}): number | null {
+  switch (kind) {
     case "buecher":
     case "zoll":
       return 10;
     case "beleg":
-      return wer.aufsicht ? 10 : 8;
+      return taxpayer.aufsicht ? 10 : 8;
     case "geschaeftsbrief":
     case "sonstige":
       return 6;
@@ -71,19 +71,18 @@ export function statutoryYears(art: RetentionKind, wer: Taxpayer = {}): number |
   }
 }
 
-const ISO_DATUM = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-function jahrVon(datum: string): number {
-  const treffer = ISO_DATUM.exec(datum);
-  if (!treffer) throw new Error(`Kein Datum im Format JJJJ-MM-TT: ${datum}`);
-  const [jahr, monat, tag] = [Number(treffer[1]), Number(treffer[2]), Number(treffer[3])];
+function yearOf(date: string): number {
+  const match = ISO_DATE.exec(date);
+  if (!match) throw new Error(`Kein Datum im Format JJJJ-MM-TT: ${date}`);
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   // Date rechnet einen 30. Februar in den März um; stimmt der Tag danach nicht mehr, gibt es ihn nicht
-  const probe = new Date(Date.UTC(jahr, monat - 1, tag));
-  if (probe.getUTCMonth() !== monat - 1 || probe.getUTCDate() !== tag)
-    throw new Error(`Den Tag ${datum} gibt es nicht`);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) throw new Error(`Den Tag ${date} gibt es nicht`);
   // Postgres kennt kein Jahr 0, und `bis` hat keine führenden Nullen: Dreistellige Jahre würden falsch gespeichert
-  if (jahr < 1000) throw new Error(`Das Datum ${datum} ist zu früh: Belegt nimmt Jahre ab 1000 an`);
-  return jahr;
+  if (year < 1000) throw new Error(`Das Datum ${date} ist zu früh: Belegt nimmt Jahre ab 1000 an`);
+  return year;
 }
 
 export interface RetentionPeriod {
@@ -98,26 +97,26 @@ export interface RetentionPeriod {
  * (§ 147 Abs. 4 AO), bei Büchern der Tag der letzten Eintragung. Bei freiwilliger Aufbewahrung gilt `freiwilligBis`.
  */
 export function retentionEnd(
-  art: RetentionKind,
-  entstanden: string,
-  optionen: Taxpayer & { freiwilligBis?: string } = {},
+  kind: RetentionKind,
+  createdOn: string,
+  options: Taxpayer & { freiwilligBis?: string } = {},
 ): RetentionPeriod {
-  const jahr = jahrVon(entstanden);
-  if (art === "frei") return { bis: null, grund: "keine" };
-  if (art === "freiwillig") {
-    if (!optionen.freiwilligBis) throw new Error("Freiwillige Aufbewahrung braucht ein Datum, bis wann");
-    jahrVon(optionen.freiwilligBis);
-    if (optionen.freiwilligBis < entstanden) throw new Error("Das Datum liegt vor der Entstehung der Unterlage");
-    return { bis: optionen.freiwilligBis, grund: "freiwillig" };
+  const year = yearOf(createdOn);
+  if (kind === "frei") return { bis: null, grund: "keine" };
+  if (kind === "freiwillig") {
+    if (!options.freiwilligBis) throw new Error("Freiwillige Aufbewahrung braucht ein Datum, bis wann");
+    yearOf(options.freiwilligBis);
+    if (options.freiwilligBis < createdOn) throw new Error("Das Datum liegt vor der Entstehung der Unterlage");
+    return { bis: options.freiwilligBis, grund: "freiwillig" };
   }
-  const jahre = statutoryYears(art, optionen)!;
+  const years = statutoryYears(kind, options)!;
   // Das Format hat vier Stellen für das Jahr; ein fünfstelliges Fristende würde als Datum falsch gelesen
-  if (jahr + jahre > 9999) throw new Error("Das Datum liegt zu weit in der Zukunft: Belegt rechnet bis 9999");
-  return { bis: `${jahr + jahre}-12-31`, grund: "gesetz" };
+  if (year + years > 9999) throw new Error("Das Datum liegt zu weit in der Zukunft: Belegt rechnet bis 9999");
+  return { bis: `${year + years}-12-31`, grund: "gesetz" };
 }
 
 /** Ob eine Löschung am Tag `heute` in Frage kommt: erst nach dem letzten Tag der Frist */
-export function isDeletable(frist: RetentionPeriod, heute: string): boolean {
-  jahrVon(heute);
-  return frist.bis === null || heute > frist.bis;
+export function isDeletable(period: RetentionPeriod, today: string): boolean {
+  yearOf(today);
+  return period.bis === null || today > period.bis;
 }

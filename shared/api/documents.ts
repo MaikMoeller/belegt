@@ -136,7 +136,7 @@ export interface LearnedSuggestion {
   tags: (TagShort & Explanation)[];
 }
 
-/** Vorschlag des Sprachmodells (server/ki/) */
+/** Vorschlag des Sprachmodells (server/ai/) */
 export interface AiSuggestion {
   art: RetentionKind;
   entstanden: string | null;
