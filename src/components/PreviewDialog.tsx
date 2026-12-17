@@ -8,7 +8,7 @@ export const hatVorschau = (mimeType: string) =>
   mimeType === "application/pdf" || (mimeType.startsWith("image/") && mimeType !== "image/heic");
 
 /**
- * Schnelle Vorschau aus der Liste: ein Dialog mit den Seiten eines PDFs oder dem Bild, ohne die Liste zu verlassen. Escape oder „Schließen“
+ * Schnelle Vorschau aus der Liste: ein Dialog mit den Seiten eines PDFs oder dem Bild, ohne die Liste zu verlassen. Escape bei geschlossener Auswahl oder „Schließen“
  * führen zurück, der Fokus geht dann an den Knopf, der ihn geöffnet hat (natives dialog)
  */
 export function PreviewDialog({
@@ -28,6 +28,18 @@ export function PreviewDialog({
     <dialog
       ref={dialog}
       onClose={onClose}
+      onKeyDownCapture={(event) => {
+        if (event.key !== "Escape") return;
+        const mehr = event.currentTarget.querySelector<HTMLButtonElement>(
+          '.pdf-viewer-toolbar button[aria-controls][aria-expanded="true"]',
+        );
+        if (!mehr) return;
+        // Auch nach Tab aus der Leiste zuerst „Mehr“ schließen und den Dialog offen lassen.
+        event.preventDefault();
+        event.stopPropagation();
+        mehr.click();
+        mehr.focus();
+      }}
       aria-label={m.preview_title({ name: titel })}
       className="m-auto h-[90vh] w-[min(56rem,95vw)] rounded-lg border border-border bg-bg p-0 text-fg backdrop:bg-black/50"
     >
