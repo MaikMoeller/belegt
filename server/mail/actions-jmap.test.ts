@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { aktionenAusfuehren } from "./aktionen-ausfuehren.ts";
+import { runMailboxActions } from "./run-actions.ts";
 import { mailRoh } from "./test-postfach.ts";
 
 /*
@@ -34,7 +34,7 @@ function jmapServer() {
     { id: "projekte-archiv", name: "Archiv", role: null, parentId: "projekte" },
     { id: "ablage", name: "Ablage", role: "trash" },
   ];
-  const anlegen = (id: string, blob: Uint8Array, weitere: string[] = []) => {
+  const createSource = (id: string, blob: Uint8Array, weitere: string[] = []) => {
     const mailboxIds: Record<string, true> = { posteingang: true };
     for (const w of weitere) mailboxIds[w] = true;
     zustand.mails.set(id, { blob, mailboxIds, keywords: {} });
@@ -115,7 +115,7 @@ function jmapServer() {
     };
     senden({ methodResponses: methodCalls.map(([name, a, id]) => [name, antworten(name, a), id]) });
   });
-  return { zustand, anlegen, server };
+  return { zustand, anlegen: createSource, server };
 }
 
 describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
@@ -123,14 +123,14 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
   let cookie: string;
   let port: number;
-  const anfrage = (pfad: string, init: RequestInit = {}) => t.anfrage(pfad, init, cookie);
+  const request = (pfad: string, init: RequestInit = {}) => t.anfrage(pfad, init, cookie);
   const json = (body: unknown) => ({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  async function quelle(name: string) {
-    const res = await anfrage(
+  async function source(name: string) {
+    const res = await request(
       "/api/quellen",
       json({ name, art: "jmap", host: "127.0.0.1", port, tls: false, benutzer: "anna", passwort: "geheim" }),
     );
@@ -139,14 +139,13 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
     await t.abrufeAbwarten(id);
     return id;
   }
-  const einstellen = (id: string, aktion: Record<string, unknown>) =>
-    anfrage(`/api/quellen/${id}/aktion`, json(aktion));
-  const abholen = async (id: string) => (await anfrage(`/api/quellen/${id}/abrufen`, { method: "POST" })).json();
+  const configure = (id: string, aktion: Record<string, unknown>) => request(`/api/quellen/${id}/aktion`, json(aktion));
+  const pollMailbox = async (id: string) => (await request(`/api/quellen/${id}/abrufen`, { method: "POST" })).json();
   const keinImap = async () => {
     throw new Error("kein IMAP");
   };
-  const ausfuehren = (id: string, jetzt = new Date()) =>
-    aktionenAusfuehren({ db: t.db, speicher: t.speicher }, t.schluessel, id, keinImap, { jetzt });
+  const runActions = (id: string, now = new Date()) =>
+    runMailboxActions({ db: t.db, speicher: t.speicher }, t.schluessel, id, keinImap, { now });
 
   beforeAll(async () => {
     await new Promise<void>((fertig) => j.server.listen(0, "127.0.0.1", fertig));
@@ -160,19 +159,19 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
   });
 
   it("markiert als gelesen und mit Flagge über Schlüsselwörter, einmal je Mail", async () => {
-    const id = await quelle("jmap-gelesen");
-    await einstellen(id, { aktion: "gelesen" });
+    const id = await source("jmap-gelesen");
+    await configure(id, { aktion: "gelesen" });
     j.anlegen("m1", mailRoh(1, "jmap-aktion"));
-    expect(await abholen(id)).toEqual({ neu: 1, doppelt: 0, anhaengeVorhanden: 0, fehler: null });
-    expect(await ausfuehren(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
+    expect(await pollMailbox(id)).toEqual({ neu: 1, doppelt: 0, anhaengeVorhanden: 0, fehler: null });
+    expect(await runActions(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
     expect(j.zustand.mails.get("m1")!.keywords).toEqual({ $seen: true });
-    expect(await ausfuehren(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
+    expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
     expect(j.zustand.sets).toEqual([{ update: { m1: { "keywords/$seen": true } }, destroy: undefined }]);
 
-    await einstellen(id, { aktion: "markieren" });
+    await configure(id, { aktion: "markieren" });
     j.anlegen("m2", mailRoh(2, "jmap-aktion"));
-    await abholen(id);
-    expect(await ausfuehren(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
+    await pollMailbox(id);
+    expect(await runActions(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
     expect(j.zustand.mails.get("m2")!.keywords).toEqual({ $flagged: true });
     const [e] =
       await t.sql`select jmap_id, uid from postfach_aktionen where quelle_id = ${id} order by zeit desc limit 1`;
@@ -181,8 +180,8 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
 
   it("verschiebt in einen Ordner, den es gibt, und lässt andere Ordner der Mail stehen", async () => {
     j.zustand.mails.clear();
-    const id = await quelle("jmap-verschieben");
-    expect(await (await anfrage(`/api/quellen/${id}/ordner`)).json()).toEqual({
+    const id = await source("jmap-verschieben");
+    expect(await (await request(`/api/quellen/${id}/ordner`)).json()).toEqual({
       ordner: [
         { id: "posteingang", pfad: "Posteingang", papierkorb: false },
         { id: "archiv", pfad: "Archiv", papierkorb: false },
@@ -192,28 +191,28 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
         { id: "ablage", pfad: "Ablage", papierkorb: true },
       ],
     });
-    expect((await einstellen(id, { aktion: "verschieben", ziel: "gibtesnicht" })).status).toBe(400);
+    expect((await configure(id, { aktion: "verschieben", ziel: "gibtesnicht" })).status).toBe(400);
     // Der Name allein reicht nicht, gewählt wird über die Mailbox-ID
-    expect((await einstellen(id, { aktion: "verschieben", ziel: "Archiv" })).status).toBe(400);
+    expect((await configure(id, { aktion: "verschieben", ziel: "Archiv" })).status).toBe(400);
     // Die Mailbox mit der Rolle trash ist ein Papierkorb: Verschieben dorthin ist Löschen
-    expect((await einstellen(id, { aktion: "verschieben", ziel: "ablage" })).status).toBe(400);
-    expect((await einstellen(id, { aktion: "verschieben", ziel: "archiv" })).status).toBe(200);
+    expect((await configure(id, { aktion: "verschieben", ziel: "ablage" })).status).toBe(400);
+    expect((await configure(id, { aktion: "verschieben", ziel: "archiv" })).status).toBe(200);
     j.anlegen("m3", mailRoh(3, "jmap-aktion"), ["wichtig"]);
-    await abholen(id);
-    expect(await ausfuehren(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
+    await pollMailbox(id);
+    expect(await runActions(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
     expect(j.zustand.mails.get("m3")!.mailboxIds).toEqual({ wichtig: true, archiv: true });
   });
 
   it("wählt den Zielordner über seine ID, auch wenn es den Namen mehrfach gibt", async () => {
     j.zustand.mails.clear();
-    const id = await quelle("jmap-gleichnamig");
-    const { ordner } = await (await anfrage(`/api/quellen/${id}/ordner`)).json();
+    const id = await source("jmap-gleichnamig");
+    const { ordner } = await (await request(`/api/quellen/${id}/ordner`)).json();
     expect(ordner).toContainEqual(expect.objectContaining({ id: "projekte-archiv", pfad: "Projekte/Archiv" }));
     expect(ordner).toContainEqual(expect.objectContaining({ id: "archiv", pfad: "Archiv" }));
-    expect((await einstellen(id, { aktion: "verschieben", ziel: "projekte-archiv" })).status).toBe(200);
+    expect((await configure(id, { aktion: "verschieben", ziel: "projekte-archiv" })).status).toBe(200);
     j.anlegen("m10", mailRoh(10, "jmap-aktion"));
-    await abholen(id);
-    expect(await ausfuehren(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
+    await pollMailbox(id);
+    expect(await runActions(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
     expect(j.zustand.mails.get("m10")!.mailboxIds).toEqual({ "projekte-archiv": true });
     const [e] = await t.sql`select ziel from postfach_aktionen where quelle_id = ${id}`;
     expect(e!.ziel).toBe("Projekte/Archiv");
@@ -221,32 +220,32 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
 
   it("hält eine abgelehnte Änderung als Fehler fest und lässt eine verschwundene Mail aus", async () => {
     j.zustand.mails.clear();
-    const id = await quelle("jmap-fehler");
-    await einstellen(id, { aktion: "markieren" });
+    const id = await source("jmap-fehler");
+    await configure(id, { aktion: "markieren" });
     j.anlegen("m4", mailRoh(4, "jmap-aktion"));
     j.anlegen("m5", mailRoh(5, "jmap-aktion"));
-    await abholen(id);
+    await pollMailbox(id);
     j.zustand.mails.delete("m5");
     j.zustand.ablehnen = "forbidden";
-    expect(await ausfuehren(id)).toEqual({ ausgefuehrt: 0, entfallen: 1, fehler: 1 });
+    expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 1, fehler: 1 });
     j.zustand.ablehnen = null;
     const fehler = await t.sql`select meldung from postfach_aktionen where quelle_id = ${id} and ergebnis = 'fehler'`;
     expect(fehler).toEqual([{ meldung: "JMAP: forbidden" }]);
-    expect(await ausfuehren(id, new Date(Date.now() + 3_600_000))).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
+    expect(await runActions(id, new Date(Date.now() + 3_600_000))).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
   });
 
   it("löscht mit destroy erst nach der Wartezeit und nur bei gleichem Inhalt", async () => {
     j.zustand.mails.clear();
-    const id = await quelle("jmap-loeschen");
-    await einstellen(id, { aktion: "loeschen", warteStunden: 24, loeschenBestaetigt: true });
+    const id = await source("jmap-loeschen");
+    await configure(id, { aktion: "loeschen", warteStunden: 24, loeschenBestaetigt: true });
     j.anlegen("m6", mailRoh(6, "jmap-aktion"));
     j.anlegen("m7", mailRoh(7, "jmap-aktion"));
-    await abholen(id);
+    await pollMailbox(id);
     // m7 hat danach im Postfach einen anderen Inhalt als das Original im Archiv: bleibt stehen
     j.zustand.mails.get("m7")!.blob = mailRoh(8, "jmap-aktion");
-    expect(await ausfuehren(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
+    expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
     expect(j.zustand.mails.has("m6")).toBe(true);
-    expect(await ausfuehren(id, new Date(Date.now() + 25 * 3_600_000))).toEqual({
+    expect(await runActions(id, new Date(Date.now() + 25 * 3_600_000))).toEqual({
       ausgefuehrt: 1,
       entfallen: 0,
       fehler: 1,
@@ -258,11 +257,11 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über JMAP", () => {
 
   it("nimmt beim Löschen eine Mail, die auch in anderen Ordnern liegt, nur aus dem abgeholten Ordner", async () => {
     j.zustand.mails.clear();
-    const id = await quelle("jmap-loeschen-mehrere");
-    await einstellen(id, { aktion: "loeschen", warteStunden: 1, loeschenBestaetigt: true });
+    const id = await source("jmap-loeschen-mehrere");
+    await configure(id, { aktion: "loeschen", warteStunden: 1, loeschenBestaetigt: true });
     j.anlegen("m9", mailRoh(9, "jmap-aktion"), ["wichtig"]);
-    await abholen(id);
-    expect(await ausfuehren(id, new Date(Date.now() + 2 * 3_600_000))).toEqual({
+    await pollMailbox(id);
+    expect(await runActions(id, new Date(Date.now() + 2 * 3_600_000))).toEqual({
       ausgefuehrt: 1,
       entfallen: 0,
       fehler: 0,
