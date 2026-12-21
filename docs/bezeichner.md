@@ -34,6 +34,7 @@ noch nicht hat, gelten für diese.
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |
+| Einladung | `invitation` | `createInvitation`, `redeemInvitation`, `withdrawInvitation`. Die Namen der HTTP-Header und Rollenwerte bleiben Teil der Schnittstelle. |
 | Einordnung | `classification` | Einordnen: `classify`. |
 | Einstellungen | `settings` | `loadSettings`, `saveSettings`. |
 | Farbe | `color` | `COLORS`; die Namen der Farben (`"grau"`, `"rot"`) bleiben, sie stehen in der Datenbank. |
@@ -65,6 +66,7 @@ noch nicht hat, gelten für diese.
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
 | Zeitraum (Datumsfilter) | `dateRange` | `DateRange`. Die Oberfläche sagt „Period“; der Code sagt „range“, damit es nicht mit der Frist (`RetentionPeriod`) verwechselt wird. |
 | Zuordnung, Zuordnungsregel | `matching` | `MatchingRule`, `MatchAlgorithm`; „unscharf“ heißt `fuzzy`. Oberfläche: „Matching“. |
+| Zweiter Faktor | `twoFactor` | `loadTwoFactorPolicy`, `resetTwoFactor`. Gespeicherte Anmeldewege wie `zwei_faktor` behalten ihren Wert. |
 
 ## Ausnahmen
 

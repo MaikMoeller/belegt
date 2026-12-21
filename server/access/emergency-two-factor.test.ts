@@ -2,7 +2,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { notfallZuruecksetzen } from "./notfall.ts";
+import { resetTwoFactorInEmergency } from "./emergency-two-factor.ts";
 
 describe.skipIf(!testDatenbankUrl)("Notfall: zweiten Faktor des Inhabers zurücksetzen", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
@@ -32,12 +32,12 @@ describe.skipIf(!testDatenbankUrl)("Notfall: zweiten Faktor des Inhabers zurück
     u.username = fremd;
     u.password = "notfall-test";
     const app = postgres(u.toString(), { max: 1, onnotice: () => {} });
-    await expect(notfallZuruecksetzen(app, "anna@example.org")).rejects.toThrow(/Eigentümer/);
+    await expect(resetTwoFactorInEmergency(app, "anna@example.org")).rejects.toThrow(/Eigentümer/);
     await app.end();
     expect(await t.sql`select 1 from two_factor`).toHaveLength(1);
 
-    await expect(notfallZuruecksetzen(t.sql, "niemand@example.org")).rejects.toThrow(/Kein Zugang/);
-    expect(await notfallZuruecksetzen(t.sql, "Anna@example.org")).toMatch(/zurückgesetzt/);
+    await expect(resetTwoFactorInEmergency(t.sql, "niemand@example.org")).rejects.toThrow(/Kein Zugang/);
+    expect(await resetTwoFactorInEmergency(t.sql, "Anna@example.org")).toMatch(/zurückgesetzt/);
     expect(await t.sql`select two_factor_enabled from "user"`).toEqual([{ two_factor_enabled: false }]);
     expect(await t.sql`select 1 from two_factor`).toHaveLength(0);
     expect((await t.anfrage("/api/ich", {}, cookie)).status).toBe(401);
