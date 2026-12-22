@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type ArchiveView, EMPTY_VIEW, viewToParams } from "../../shared/archive-view.ts";
 import { api } from "../lib/api.ts";
 import { tag as tagText } from "../lib/format.ts";
+import { documentKeys, organizationKeys } from "../lib/keys.ts";
 import { m } from "../paraglide/messages.js";
 
 const HOECHSTENS = 5;
@@ -34,14 +35,18 @@ export function GlobalSearch() {
   const suche = text.trim();
   const aktiv = offen && suche.length >= 2;
   const dokumente = useQuery({
-    queryKey: ["schnellsuche", suche],
+    queryKey: documentKeys.quickSearch(suche),
     queryFn: () => api.dokumente(suche, "alle", "", 1, 25),
     enabled: aktiv,
     staleTime: 10_000,
   });
-  const tags = useQuery({ queryKey: ["tags"], queryFn: api.tags, enabled: aktiv });
-  const korrespondenten = useQuery({ queryKey: ["korrespondenten"], queryFn: api.korrespondenten, enabled: aktiv });
-  const typen = useQuery({ queryKey: ["dokumenttypen"], queryFn: api.dokumenttypen, enabled: aktiv });
+  const tags = useQuery({ queryKey: organizationKeys.tags, queryFn: api.tags, enabled: aktiv });
+  const korrespondenten = useQuery({
+    queryKey: organizationKeys.correspondents,
+    queryFn: api.korrespondenten,
+    enabled: aktiv,
+  });
+  const typen = useQuery({ queryKey: organizationKeys.documentTypes, queryFn: api.dokumenttypen, enabled: aktiv });
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
