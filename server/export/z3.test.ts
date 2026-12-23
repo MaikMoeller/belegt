@@ -29,8 +29,8 @@ describe.skipIf(!testDatenbankUrl)("Z3-Export gegen Postgres", () => {
   let taxAdvisor: string;
   const asUser =
     (cookie: string) =>
-    (invitationPath: string, init: RequestInit = {}) =>
-      t.anfrage(invitationPath, init, cookie);
+    (path: string, init: RequestInit = {}) =>
+      t.anfrage(path, init, cookie);
   const json = (body: unknown): RequestInit => ({
     method: "POST",
     headers: { "content-type": "application/json" },

@@ -107,7 +107,7 @@ export type ZipResult =
 export async function exportSelectedDocuments(
   environment: Umgebung,
   ids: string[],
-  scope?: Sicht,
+  visibility?: Sicht,
   { maxBytes = ZIP_MAX_BYTES }: { maxBytes?: number } = {},
 ): Promise<ZipResult> {
   // Postgres liefert UUIDs klein geschrieben; so findet die Reihenfolge jede Zeile wieder
@@ -126,7 +126,7 @@ export async function exportSelectedDocuments(
          uniqueIds.map((id) => sql`${id}`),
          sql`, `,
        )}]::uuid[]`})
-         and ${sichtBedingung("d.id", scope)}`)),
+         and ${sichtBedingung("d.id", visibility)}`)),
   ];
   if (!rows.length) return { ok: false, reason: "none" };
   const positions = new Map(uniqueIds.map((id, i) => [id, i]));

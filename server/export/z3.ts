@@ -3,7 +3,7 @@ import { formatPruefwert } from "@speicherstadt/gobd-kern/pruefwert";
 import { makeZip } from "client-zip";
 import { sql } from "drizzle-orm";
 import type { Umgebung } from "../dokumente/dokumente.ts";
-import { loadSettings as einstellungenLaden } from "../settings/settings.ts";
+import { loadSettings } from "../settings/settings.ts";
 import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeitstempel/zeitstempel.ts";
 import { FIELDS, fieldRows, ORGANIZATION_AUDIT_TABLES, TAGS, tagRows } from "./z3-organization.ts";
 
@@ -205,7 +205,11 @@ const scopedOrganization = ({ von, bis }: ExportDateRange) => sql`
      and coalesce(new_value, old_value) ->> 'dokument_id' in (
        select d.id::text from dokumente d where belegt_dokument_tag(d.id) between ${von}::date and ${bis}::date))`;
 
-async function auditLogCsv({ db }: Umgebung, { von, bis }: ExportDateRange, restrictToScope: boolean): Promise<string> {
+async function auditLogCsv(
+  { db }: Umgebung,
+  { von, bis }: ExportDateRange,
+  onlyPeriodDocuments: boolean,
+): Promise<string> {
   const rows = await db.execute<{
     seq: string;
     at: Date;
@@ -222,7 +226,7 @@ async function auditLogCsv({ db }: Umgebung, { von, bis }: ExportDateRange, rest
       from audit_log
      where (at at time zone 'Europe/Berlin')::date between ${von}::date and ${bis}::date
        ${
-         restrictToScope
+         onlyPeriodDocuments
            ? sql`and ((table_name in ('dokumente', 'archivnummern', 'einordnungen', 'loeschungen', 'mails', 'mail_anhaenge', 'mail_verweise')
                        and row_id in (${scopedDocumentRows({ von, bis })}))
                    or (table_name = 'seals' and new_value ->> 'row_id' in (${scopedDocumentRows({ von, bis })}))
@@ -263,11 +267,11 @@ export async function exportZ3(
   environment: Umgebung,
   dateRange: ExportDateRange,
   /** Prüferzugang: im Protokoll nur Einträge zu Dokumenten des Zeitraums, keine Sperren, Regeln oder Zugänge */
-  { restrictToScope = false }: { restrictToScope?: boolean } = {},
+  { onlyPeriodDocuments = false }: { onlyPeriodDocuments?: boolean } = {},
 ): Promise<ReadableStream<Uint8Array>> {
   const documents = await loadDocumentsInRange(environment, dateRange);
   const ids = documents.map((d) => d.id);
-  const companySettings = await einstellungenLaden(environment.db);
+  const companySettings = await loadSettings(environment.db);
   const timestamps = await zeitstempelListen(environment.db);
   const paths = new Map(
     documents.map((d) => [d.id, `dokumente/${d.id}/${safeFileName(d.dateiname, d.sha256)}`] as const),
@@ -304,7 +308,7 @@ export async function exportZ3(
     },
     { name: TAGS.path, content: csv(columnNames(TAGS), await tagRows(environment.db, ids)) },
     { name: FIELDS.path, content: csv(columnNames(FIELDS), await fieldRows(environment.db, ids)) },
-    { name: AUDIT_LOG.path, content: await auditLogCsv(environment, dateRange, restrictToScope) },
+    { name: AUDIT_LOG.path, content: await auditLogCsv(environment, dateRange, onlyPeriodDocuments) },
     {
       name: "index.xml",
       content: beschreibungXml({
