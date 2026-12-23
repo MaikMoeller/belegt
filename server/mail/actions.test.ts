@@ -8,29 +8,29 @@ import { mailRoh, testPostfaecher } from "./test-postfach.ts";
 
 /*
  * Aktionen nach dem Abholen über IMAP, gegen einen nachgebauten Server (test-postfach.ts): jede Aktion erst nach der
- * Archivierung, idempotent, mit Protokoll, Fehlern und Wiederholung. Löschen steht in aktionen-loeschen.test.ts.
+ * Archivierung, idempotent, mit Protokoll, Fehlern und Wiederholung. Löschen steht in actions-deletion.test.ts.
  */
 describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
   const p = testPostfaecher();
   let t: Awaited<ReturnType<typeof testApp>>;
   let cookie: string;
-  const request = (pfad: string, init: RequestInit = {}) => t.anfrage(pfad, init, cookie);
+  const request = (path: string, init: RequestInit = {}) => t.anfrage(path, init, cookie);
   const json = (body: unknown) => ({
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 
-  async function source(benutzer: string) {
+  async function source(user: string) {
     const res = await request(
       "/api/quellen",
-      json({ name: benutzer, host: "imap.example.org", benutzer, passwort: "geheim-123" }),
+      json({ name: user, host: "imap.example.org", benutzer: user, passwort: "geheim-123" }),
     );
     const { id } = (await res.json()) as { id: string };
     await t.abrufeAbwarten(id);
     return id;
   }
-  const configure = (id: string, aktion: Record<string, unknown>) => request(`/api/quellen/${id}/aktion`, json(aktion));
+  const configure = (id: string, action: Record<string, unknown>) => request(`/api/quellen/${id}/aktion`, json(action));
   const pollMailbox = async (id: string) => (await request(`/api/quellen/${id}/abrufen`, { method: "POST" })).json();
   const runActions = (id: string, now = new Date()) =>
     runMailboxActions({ db: t.db, speicher: t.speicher }, t.schluessel, id, p.oeffnen, { now });
@@ -65,10 +65,10 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
     await pollMailbox(id);
     // Vorgemerkt sind nur Mails, deren Dokument im Archiv liegt
-    const [archiv] = await t.sql`select count(*)::int as n from postfach_mails pm
+    const [archived] = await t.sql`select count(*)::int as n from postfach_mails pm
                                    join dokumente d on d.id = pm.dokument_id and d.sha256 = pm.sha256
                                    join mails m on m.dokument_id = d.id where pm.quelle_id = ${id}`;
-    expect(archiv!.n).toBe(2);
+    expect(archived!.n).toBe(2);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 2, entfallen: 0, fehler: 0 });
     expect(p.konto("gelesen@example.org").aufrufe).toEqual(["flagge 1 \\Seen", "flagge 2 \\Seen"]);
     // Ein zweiter Lauf und ein zweiter Abruf ändern nichts mehr
@@ -102,22 +102,22 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
   });
 
   it("verschiebt nur in einen Ordner, den es gibt, und hält einen später fehlenden Ordner als Fehler fest", async () => {
-    const benutzer = "verschieben@example.org";
-    const id = await source(benutzer);
-    const ordner = await (await request(`/api/quellen/${id}/ordner`)).json();
-    expect(ordner).toEqual({ ordner: [{ id: "INBOX", pfad: "INBOX", papierkorb: false }] });
-    const fehlt = await configure(id, { aktion: "verschieben", ziel: "Archiv" });
-    expect(fehlt.status).toBe(400);
-    expect((await fehlt.json()).fehler).toContain("Archiv");
+    const user = "verschieben@example.org";
+    const id = await source(user);
+    const folders = await (await request(`/api/quellen/${id}/ordner`)).json();
+    expect(folders).toEqual({ ordner: [{ id: "INBOX", pfad: "INBOX", papierkorb: false }] });
+    const missing = await configure(id, { aktion: "verschieben", ziel: "Archiv" });
+    expect(missing.status).toBe(400);
+    expect((await missing.json()).fehler).toContain("Archiv");
     expect((await configure(id, { aktion: "verschieben" })).status).toBe(400);
-    p.konto(benutzer).ordner.set("Archiv", p.neuerOrdner());
+    p.konto(user).ordner.set("Archiv", p.neuerOrdner());
     expect((await configure(id, { aktion: "verschieben", ziel: "Archiv" })).status).toBe(200);
-    p.einliefern(benutzer, mailRoh(1, "verschieben"));
-    p.einliefern(benutzer, mailRoh(2, "verschieben"));
+    p.einliefern(user, mailRoh(1, "verschieben"));
+    p.einliefern(user, mailRoh(2, "verschieben"));
     await pollMailbox(id);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 2, entfallen: 0, fehler: 0 });
-    expect(p.konto(benutzer).ordner.get("INBOX")!.mails.size).toBe(0);
-    expect(p.konto(benutzer).ordner.get("Archiv")!.mails.size).toBe(2);
+    expect(p.konto(user).ordner.get("INBOX")!.mails.size).toBe(0);
+    expect(p.konto(user).ordner.get("Archiv")!.mails.size).toBe(2);
     expect((await readActionLog(id))[0]).toMatchObject({
       aktion: "verschieben",
       ziel: "Archiv",
@@ -125,8 +125,8 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     });
 
     // Der Ordner verschwindet: Fehler festgehalten, begrenzt wiederholt, danach fehlgeschlagen
-    p.konto(benutzer).ordner.delete("Archiv");
-    p.einliefern(benutzer, mailRoh(3, "verschieben"));
+    p.konto(user).ordner.delete("Archiv");
+    p.einliefern(user, mailRoh(3, "verschieben"));
     await pollMailbox(id);
     let now = new Date();
     expect(await runActions(id, now)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 1 });
@@ -144,86 +144,86 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     expect((await entries(id))[2]).toMatchObject({ status: "fehlgeschlagen", versuche: MAX_ATTEMPTS });
     now = new Date(now.getTime() + 24 * 3_600_000);
     expect(await runActions(id, now)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
-    expect(p.konto(benutzer).aufrufe).toHaveLength(2);
+    expect(p.konto(user).aufrufe).toHaveLength(2);
   });
 
   it("lässt eine Mail aus, die nicht mehr im Ordner liegt", async () => {
-    const benutzer = "weg@example.org";
-    const id = await source(benutzer);
+    const user = "weg@example.org";
+    const id = await source(user);
     await configure(id, { aktion: "gelesen" });
-    const uid = p.einliefern(benutzer, mailRoh(1, "weg"));
+    const uid = p.einliefern(user, mailRoh(1, "weg"));
     await pollMailbox(id);
-    p.konto(benutzer).ordner.get("INBOX")!.mails.delete(uid);
+    p.konto(user).ordner.get("INBOX")!.mails.delete(uid);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 1, fehler: 0 });
     expect(await readActionLog(id)).toMatchObject([
       { ergebnis: "entfallen", meldung: "Die Mail liegt nicht mehr im Ordner" },
     ]);
-    expect(p.konto(benutzer).aufrufe).toEqual([]);
+    expect(p.konto(user).aufrufe).toEqual([]);
   });
 
   it("adressiert nach einem Wechsel der UIDVALIDITY keine alte UID, sondern die neu zugeordnete Mail", async () => {
-    const benutzer = "uidvalidity@example.org";
-    const id = await source(benutzer);
+    const user = "uidvalidity@example.org";
+    const id = await source(user);
     await configure(id, { aktion: "markieren" });
-    p.einliefern(benutzer, mailRoh(1, "uv"));
-    p.einliefern(benutzer, mailRoh(2, "uv"));
+    p.einliefern(user, mailRoh(1, "uv"));
+    p.einliefern(user, mailRoh(2, "uv"));
     await pollMailbox(id);
     // Der Server nummeriert neu: die alte UID 2 ist jetzt eine andere Mail
-    p.konto(benutzer).ordner.get("INBOX")!.mails.delete(1);
-    p.neuNummerieren(benutzer);
+    p.konto(user).ordner.get("INBOX")!.mails.delete(1);
+    p.neuNummerieren(user);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 2, fehler: 0 });
-    expect(p.konto(benutzer).aufrufe).toEqual([]);
+    expect(p.konto(user).aufrufe).toEqual([]);
     // Der nächste Abruf beginnt von vorn, erkennt die Mail als doppelt und merkt sie mit der neuen UID vor
     expect(await pollMailbox(id)).toEqual({ neu: 0, doppelt: 1, anhaengeVorhanden: 0, fehler: null });
     expect(await runActions(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
-    expect(p.konto(benutzer).aufrufe).toEqual(["flagge 1 \\Flagged"]);
-    const neu = p.konto(benutzer).ordner.get("INBOX")!.mails.get(1)!;
-    expect(new TextDecoder().decode(neu.roh)).toContain("uv 2");
+    expect(p.konto(user).aufrufe).toEqual(["flagge 1 \\Flagged"]);
+    const renumbered = p.konto(user).ordner.get("INBOX")!.mails.get(1)!;
+    expect(new TextDecoder().decode(renumbered.roh)).toContain("uv 2");
   });
 
   it("führt bei einem Speicherfehler keine Aktion aus", async () => {
-    const benutzer = "speicher@example.org";
-    const id = await source(benutzer);
+    const user = "speicher@example.org";
+    const id = await source(user);
     await configure(id, { aktion: "gelesen" });
-    p.einliefern(benutzer, mailRoh(1, "speicher"));
-    const kaputt = {
+    p.einliefern(user, mailRoh(1, "speicher"));
+    const brokenStorage = {
       ...t.speicher,
       speichern: async () => {
         throw new Error("Platte voll");
       },
     };
-    const r = await abrufen({ db: t.db, speicher: kaputt }, t.schluessel, id, p.oeffnen);
-    expect(r).toEqual({ neu: 0, doppelt: 0, anhaengeVorhanden: 0, fehler: "Platte voll" });
+    const result = await abrufen({ db: t.db, speicher: brokenStorage }, t.schluessel, id, p.oeffnen);
+    expect(result).toEqual({ neu: 0, doppelt: 0, anhaengeVorhanden: 0, fehler: "Platte voll" });
     expect(await entries(id)).toEqual([]);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
-    expect(p.konto(benutzer).aufrufe).toEqual([]);
+    expect(p.konto(user).aufrufe).toEqual([]);
   });
 
   it("führt keine Aktion aus, wenn das Original im Speicher nicht mehr zum Hash passt", async () => {
-    const benutzer = "hash@example.org";
-    const id = await source(benutzer);
+    const user = "hash@example.org";
+    const id = await source(user);
     await configure(id, { aktion: "gelesen" });
-    p.einliefern(benutzer, mailRoh(1, "hash"));
+    p.einliefern(user, mailRoh(1, "hash"));
     await pollMailbox(id);
     const [e] = await t.sql`select sha256 from postfach_mails where quelle_id = ${id}`;
     await writeFile(t.speicher.pfad(e!.sha256), "verändert");
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 1 });
     expect((await entries(id))[0]!.fehler).toContain("Original im Speicher nicht lesbar");
-    expect(p.konto(benutzer).aufrufe).toEqual([]);
+    expect(p.konto(user).aufrufe).toEqual([]);
   });
 
   it("wiederholt nach einem Verbindungsabbruch, ohne etwas doppelt zu tun", async () => {
-    const benutzer = "abbruch@example.org";
-    const id = await source(benutzer);
+    const user = "abbruch@example.org";
+    const id = await source(user);
     await configure(id, { aktion: "markieren" });
-    p.einliefern(benutzer, mailRoh(1, "abbruch"));
-    p.einliefern(benutzer, mailRoh(2, "abbruch"));
+    p.einliefern(user, mailRoh(1, "abbruch"));
+    p.einliefern(user, mailRoh(2, "abbruch"));
     await pollMailbox(id);
-    p.konto(benutzer).schreibenFehler = 1;
+    p.konto(user).schreibenFehler = 1;
     const now = new Date();
     expect(await runActions(id, now)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 2 });
     // Die erste Aktion kommt beim Server an, dann bricht die Verbindung ab
-    p.konto(benutzer).abbruchNachAktion = true;
+    p.konto(user).abbruchNachAktion = true;
     const later = new Date(now.getTime() + 3_600_000);
     expect(await runActions(id, later)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 1 });
     // Markieren ist idempotent: der zweite Versuch setzt dieselbe Flagge noch einmal, sonst nichts
@@ -232,20 +232,20 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
       entfallen: 0,
       fehler: 0,
     });
-    expect(p.konto(benutzer).aufrufe).toEqual(["flagge 1 \\Flagged", "flagge 2 \\Flagged", "flagge 1 \\Flagged"]);
+    expect(p.konto(user).aufrufe).toEqual(["flagge 1 \\Flagged", "flagge 2 \\Flagged", "flagge 1 \\Flagged"]);
     expect(await entries(id)).toMatchObject([{ status: "erledigt" }, { status: "erledigt" }]);
   });
 
   it("lässt Offenes entfallen, wenn die Aktion abgeschaltet wird", async () => {
-    const benutzer = "abgeschaltet@example.org";
-    const id = await source(benutzer);
+    const user = "abgeschaltet@example.org";
+    const id = await source(user);
     await configure(id, { aktion: "gelesen" });
-    p.einliefern(benutzer, mailRoh(1, "ab"));
+    p.einliefern(user, mailRoh(1, "ab"));
     await pollMailbox(id);
     expect((await configure(id, { aktion: "keine" })).status).toBe(200);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 1, fehler: 0 });
     expect(await readActionLog(id)).toMatchObject([{ aktion: "keine", ergebnis: "entfallen" }]);
-    expect(p.konto(benutzer).aufrufe).toEqual([]);
+    expect(p.konto(user).aufrufe).toEqual([]);
   });
 
   it("hält das Protokoll unveränderlich und die Kette intakt", async () => {
@@ -258,12 +258,12 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
       objektsperre: false,
     });
     // Ohne S3 mit Object Lock gäbe es nie eine Sperre: abgelehnt, statt nie zu löschen
-    const ohneS3 = await configure(await source("ohne-s3@example.org"), {
+    const withoutS3 = await configure(await source("ohne-s3@example.org"), {
       aktion: "loeschen",
       nachSperre: true,
       loeschenBestaetigt: true,
     });
-    expect(ohneS3.status).toBe(400);
+    expect(withoutS3.status).toBe(400);
     expect(await (await request("/api/pruefung")).json()).toMatchObject({ ok: true, befunde: [] });
   });
 });
