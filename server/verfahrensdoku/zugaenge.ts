@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Scope } from "../../shared/roles.ts";
-import { listAccess as zugaengeListen } from "../access/invitations.ts";
+import { listAccess } from "../access/invitations.ts";
 import { loadTwoFactorPolicy, loadTwoFactorStates, type UserTwoFactorState } from "../access/two-factor.ts";
 import type { Datenbank } from "../db/client.ts";
 
@@ -53,7 +53,7 @@ export function sichtbereichText(b: Scope, namen: Map<string, string>): string {
 /** Die Zugänge für Abschnitt 6 der Verfahrensdokumentation, Mitarbeiter mit Recht und Sichtbereich */
 export async function zugaengeBeschreiben(db: Datenbank): Promise<string[]> {
   const [{ zugaenge }, namen] = await Promise.all([
-    zugaengeListen(db),
+    listAccess(db),
     db.execute<{ id: string; name: string }>(sql`
       select id::text, name from tags union all select id::text, name from dokumenttypen
       union all select id::text, name from korrespondenten`),

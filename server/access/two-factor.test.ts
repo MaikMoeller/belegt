@@ -28,26 +28,26 @@ describe("Anmeldeweg und Pflicht", () => {
 });
 
 /** Die Cookies einer Antwort für die nächste Anfrage; abgelaufene (Max-Age=0) fallen weg */
-function cookiesAus(res: Response, vorher = ""): string {
-  const alle = new Map(
-    vorher
+function cookiesFrom(res: Response, previous = ""): string {
+  const all = new Map(
+    previous
       .split("; ")
       .filter(Boolean)
       .map((c) => [c.split("=")[0]!, c] as const),
   );
   for (const c of res.headers.getSetCookie()) {
-    const [paar] = c.split(";");
-    const name = paar!.split("=")[0]!;
-    if (/max-age=0/i.test(c) || paar!.endsWith("=")) alle.delete(name);
-    else alle.set(name, paar!);
+    const [pair] = c.split(";");
+    const name = pair!.split("=")[0]!;
+    if (/max-age=0/i.test(c) || pair!.endsWith("=")) all.delete(name);
+    else all.set(name, pair!);
   }
-  return [...alle.values()].join("; ");
+  return [...all.values()].join("; ");
 }
 
 describe.skipIf(!testDatenbankUrl)("Zwei-Faktor-Anmeldung gegen Postgres", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
   let owner: string;
-  const PASSWORT = "ein-langes-passwort";
+  const PASSWORD = "ein-langes-passwort";
 
   const post = (pfad: string, body: unknown, cookie?: string) =>
     t.anfrage(
@@ -56,17 +56,17 @@ describe.skipIf(!testDatenbankUrl)("Zwei-Faktor-Anmeldung gegen Postgres", () =>
       cookie,
     );
 
-  const signIn = (email: string, password = PASSWORT) => post("/api/auth/sign-in/email", { email, password: password });
+  const signIn = (email: string, password = PASSWORD) => post("/api/auth/sign-in/email", { email, password: password });
 
   /** Richtet TOTP für die Sitzung ein und bestätigt es; gibt Geheimnis, Backup-Codes und das neue Cookie zurück */
-  async function totpEinrichten(cookie: string) {
-    const res = await post("/api/auth/two-factor/enable", { password: PASSWORT }, cookie);
+  async function setUpTotp(cookie: string) {
+    const res = await post("/api/auth/two-factor/enable", { password: PASSWORD }, cookie);
     expect(res.status).toBe(200);
     const { totpURI, backupCodes } = (await res.json()) as { totpURI: string; backupCodes: string[] };
-    const geheimnis = geheimnisAus(totpURI);
-    const bestaetigt = await post("/api/auth/two-factor/verify-totp", { code: totpCode(geheimnis) }, cookie);
-    expect(bestaetigt.status).toBe(200);
-    return { geheimnis, backupCodes, totpURI, cookie: cookiesAus(bestaetigt, cookie) };
+    const secret = geheimnisAus(totpURI);
+    const confirmed = await post("/api/auth/two-factor/verify-totp", { code: totpCode(secret) }, cookie);
+    expect(confirmed.status).toBe(200);
+    return { secret, backupCodes, totpURI, cookie: cookiesFrom(confirmed, cookie) };
   }
 
   beforeAll(async () => {
@@ -77,8 +77,8 @@ describe.skipIf(!testDatenbankUrl)("Zwei-Faktor-Anmeldung gegen Postgres", () =>
   afterEach(() => vi.useRealTimers());
 
   it("richtet TOTP mit Bestätigung ein; ein falscher Code bestätigt nichts", async () => {
-    const zugang = await zugangAnlegen(t, owner, "tom@example.org", { rolle: "steuerberatung" });
-    const res = await post("/api/auth/two-factor/enable", { password: PASSWORT }, zugang);
+    const accessCookie = await zugangAnlegen(t, owner, "tom@example.org", { rolle: "steuerberatung" });
+    const res = await post("/api/auth/two-factor/enable", { password: PASSWORD }, accessCookie);
     const { totpURI, backupCodes } = (await res.json()) as { totpURI: string; backupCodes: string[] };
     expect(totpURI).toMatch(/^otpauth:\/\/totp\/Belegt:tom%40example\.org\?/);
     expect(backupCodes).toHaveLength(10);
@@ -87,40 +87,40 @@ describe.skipIf(!testDatenbankUrl)("Zwei-Faktor-Anmeldung gegen Postgres", () =>
       { two_factor_enabled: false },
     ]);
     const code = totpCode(geheimnisAus(totpURI));
-    const falsch = String((Number(code) + 1) % 1_000_000).padStart(6, "0");
-    expect((await post("/api/auth/two-factor/verify-totp", { code: falsch }, zugang)).status).toBe(401);
-    const bestaetigt = await post("/api/auth/two-factor/verify-totp", { code }, zugang);
-    expect(bestaetigt.status).toBe(200);
+    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+    expect((await post("/api/auth/two-factor/verify-totp", { code: wrong }, accessCookie)).status).toBe(401);
+    const confirmed = await post("/api/auth/two-factor/verify-totp", { code }, accessCookie);
+    expect(confirmed.status).toBe(200);
     expect(await t.sql`select two_factor_enabled from "user" where email = 'tom@example.org'`).toEqual([
       { two_factor_enabled: true },
     ]);
     // Better Auth ersetzt dabei die Sitzung; die neue zählt als mit zweitem Faktor
-    const neu = cookiesAus(bestaetigt, zugang);
-    expect((await t.anfrage("/api/ich", {}, zugang)).status).toBe(401);
+    const renewed = cookiesFrom(confirmed, accessCookie);
+    expect((await t.anfrage("/api/ich", {}, accessCookie)).status).toBe(401);
     // Den QR-Code erzeugt Belegt selbst
-    const qr = await post("/api/konto/qr", { text: totpURI }, neu);
+    const qr = await post("/api/konto/qr", { text: totpURI }, renewed);
     expect(qr.status).toBe(200);
     expect(((await qr.json()) as { pfad: string }).pfad).toMatch(/^M\d+ \d+h1v1h-1z/);
-    expect((await post("/api/konto/qr", { text: "https://example.org" }, neu)).status).toBe(400);
+    expect((await post("/api/konto/qr", { text: "https://example.org" }, renewed)).status).toBe(400);
   });
 
   it("verlangt nach dem Passwort den TOTP-Code zur richtigen Zeit", async () => {
-    const zugang = await zugangAnlegen(t, owner, "zeit@example.org", { rolle: "steuerberatung" });
-    const { geheimnis } = await totpEinrichten(zugang);
-    const jetzt = new Date("2026-11-16T10:00:10Z").getTime();
-    vi.useFakeTimers({ toFake: ["Date"], now: jetzt });
+    const accessCookie = await zugangAnlegen(t, owner, "zeit@example.org", { rolle: "steuerberatung" });
+    const { secret } = await setUpTotp(accessCookie);
+    const now = new Date("2026-11-16T10:00:10Z").getTime();
+    vi.useFakeTimers({ toFake: ["Date"], now });
 
-    const schritt1 = await signIn("zeit@example.org");
-    expect(await schritt1.json()).toMatchObject({ twoFactorRedirect: true, twoFactorMethods: ["totp"] });
-    const halb = cookiesAus(schritt1);
+    const firstStep = await signIn("zeit@example.org");
+    expect(await firstStep.json()).toMatchObject({ twoFactorRedirect: true, twoFactorMethods: ["totp"] });
+    const pending = cookiesFrom(firstStep);
     // Ohne zweiten Schritt keine Sitzung
-    expect((await t.anfrage("/api/ich", {}, halb)).status).toBe(401);
+    expect((await t.anfrage("/api/ich", {}, pending)).status).toBe(401);
     // Ein Code von vor zwei Minuten gilt nicht mehr
-    const alt = await post("/api/auth/two-factor/verify-totp", { code: totpCode(geheimnis, jetzt - 120_000) }, halb);
-    expect(alt.status).toBe(401);
-    const ok = await post("/api/auth/two-factor/verify-totp", { code: totpCode(geheimnis, jetzt) }, halb);
+    const stale = await post("/api/auth/two-factor/verify-totp", { code: totpCode(secret, now - 120_000) }, pending);
+    expect(stale.status).toBe(401);
+    const ok = await post("/api/auth/two-factor/verify-totp", { code: totpCode(secret, now) }, pending);
     expect(ok.status).toBe(200);
-    const session = cookiesAus(ok, halb);
+    const session = cookiesFrom(ok, pending);
     expect(await (await t.anfrage("/api/ich", {}, session)).json()).toMatchObject({ email: "zeit@example.org" });
     const [s] = await t.sql`select s.anmeldeweg from session s join "user" u on u.id = s.user_id
       where u.email = 'zeit@example.org' order by s.created_at desc limit 1`;
@@ -128,118 +128,125 @@ describe.skipIf(!testDatenbankUrl)("Zwei-Faktor-Anmeldung gegen Postgres", () =>
   });
 
   it("nimmt jeden Backup-Code genau einmal", async () => {
-    const zugang = await zugangAnlegen(t, owner, "backup@example.org", { rolle: "steuerberatung" });
-    const { backupCodes } = await totpEinrichten(zugang);
-    const halb1 = cookiesAus(await signIn("backup@example.org"));
-    const erst = await post("/api/auth/two-factor/verify-backup-code", { code: backupCodes[0] }, halb1);
-    expect(erst.status).toBe(200);
-    expect((await t.anfrage("/api/ich", {}, cookiesAus(erst, halb1))).status).toBe(200);
-    const halb2 = cookiesAus(await signIn("backup@example.org"));
-    expect((await post("/api/auth/two-factor/verify-backup-code", { code: backupCodes[0] }, halb2)).status).toBe(401);
-    expect((await post("/api/auth/two-factor/verify-backup-code", { code: backupCodes[1] }, halb2)).status).toBe(200);
+    const accessCookie = await zugangAnlegen(t, owner, "backup@example.org", { rolle: "steuerberatung" });
+    const { backupCodes } = await setUpTotp(accessCookie);
+    const firstPending = cookiesFrom(await signIn("backup@example.org"));
+    const first = await post("/api/auth/two-factor/verify-backup-code", { code: backupCodes[0] }, firstPending);
+    expect(first.status).toBe(200);
+    expect((await t.anfrage("/api/ich", {}, cookiesFrom(first, firstPending))).status).toBe(200);
+    const secondPending = cookiesFrom(await signIn("backup@example.org"));
+    expect(
+      (await post("/api/auth/two-factor/verify-backup-code", { code: backupCodes[0] }, secondPending)).status,
+    ).toBe(401);
+    expect(
+      (await post("/api/auth/two-factor/verify-backup-code", { code: backupCodes[1] }, secondPending)).status,
+    ).toBe(200);
   });
 
   it("speichert TOTP-Geheimnis und Backup-Codes verschlüsselt und nie im Audit-Log", async () => {
-    const zugang = await zugangAnlegen(t, owner, "geheim@example.org", { rolle: "steuerberatung" });
-    const { totpURI, backupCodes } = await totpEinrichten(zugang);
+    const accessCookie = await zugangAnlegen(t, owner, "geheim@example.org", { rolle: "steuerberatung" });
+    const { totpURI, backupCodes } = await setUpTotp(accessCookie);
     const base32 = new URL(totpURI).searchParams.get("secret")!;
-    const [zeile] = await t.sql<{ secret: string; backup_codes: string }[]>`
+    const [row] = await t.sql<{ secret: string; backup_codes: string }[]>`
       select f.secret, f.backup_codes from two_factor f join "user" u on u.id = f.user_id
        where u.email = 'geheim@example.org'`;
-    const geheimnis = geheimnisAus(totpURI).toString();
-    for (const wert of [zeile!.secret, zeile!.backup_codes]) {
-      expect(wert).not.toContain(geheimnis);
-      expect(wert).not.toContain(base32);
-      for (const code of backupCodes) expect(wert).not.toContain(code);
+    const secret = geheimnisAus(totpURI).toString();
+    for (const value of [row!.secret, row!.backup_codes]) {
+      expect(value).not.toContain(secret);
+      expect(value).not.toContain(base32);
+      for (const code of backupCodes) expect(value).not.toContain(code);
     }
-    const protokoll = await t.sql<{ alt: unknown; neu: unknown }[]>`
+    const log = await t.sql<{ alt: unknown; neu: unknown }[]>`
       select old_value as alt, new_value as neu from audit_log where table_name = 'two_factor'`;
-    expect(protokoll.length).toBeGreaterThan(0);
-    const text = JSON.stringify(protokoll);
+    expect(log.length).toBeGreaterThan(0);
+    const text = JSON.stringify(log);
     expect(text).not.toContain('"secret"');
     expect(text).not.toContain('"backup_codes"');
-    expect(text).not.toContain(zeile!.secret);
+    expect(text).not.toContain(row!.secret);
   });
 
   it("registriert einen Passkey, meldet damit an und lässt das Passwort allein dann nicht mehr gelten", async () => {
-    const zugang = await zugangAnlegen(t, owner, "pia@example.org", { rolle: "steuerberatung" });
-    const schluessel = softwarePasskey("http://localhost:3000");
-    const reg = await t.anfrage("/api/auth/passkey/generate-register-options", {}, zugang);
-    const regOptionen = await reg.json();
-    expect(regOptionen.rp).toEqual({ name: "Belegt", id: "localhost" });
-    const regCookie = cookiesAus(reg, zugang);
-    const registriert = await post(
+    const accessCookie = await zugangAnlegen(t, owner, "pia@example.org", { rolle: "steuerberatung" });
+    const passkey = softwarePasskey("http://localhost:3000");
+    const reg = await t.anfrage("/api/auth/passkey/generate-register-options", {}, accessCookie);
+    const registrationOptions = await reg.json();
+    expect(registrationOptions.rp).toEqual({ name: "Belegt", id: "localhost" });
+    const registrationCookie = cookiesFrom(reg, accessCookie);
+    const registered = await post(
       "/api/auth/passkey/verify-registration",
-      { response: schluessel.registrieren(regOptionen), name: "Laptop" },
-      regCookie,
+      { response: passkey.registrieren(registrationOptions), name: "Laptop" },
+      registrationCookie,
     );
-    expect(registriert.status).toBe(200);
-    expect(await (await t.anfrage("/api/konto", {}, zugang)).json()).toMatchObject({
+    expect(registered.status).toBe(200);
+    expect(await (await t.anfrage("/api/konto", {}, accessCookie)).json()).toMatchObject({
       totp: false,
       passkeys: [{ name: "Laptop" }],
     });
 
     // Mit Passkey anmelden, ohne Sitzung
     const auth = await t.anfrage("/api/auth/passkey/generate-authenticate-options");
-    const authOptionen = await auth.json();
-    const angemeldet = await post(
+    const authOptions = await auth.json();
+    const signedIn = await post(
       "/api/auth/passkey/verify-authentication",
-      { response: schluessel.anmelden(authOptionen) },
-      cookiesAus(auth),
+      { response: passkey.anmelden(authOptions) },
+      cookiesFrom(auth),
     );
-    expect(angemeldet.status).toBe(200);
-    expect((await t.anfrage("/api/ich", {}, cookiesAus(angemeldet, cookiesAus(auth)))).status).toBe(200);
+    expect(signedIn.status).toBe(200);
+    expect((await t.anfrage("/api/ich", {}, cookiesFrom(signedIn, cookiesFrom(auth)))).status).toBe(200);
     const [s] = await t.sql`select s.anmeldeweg from session s join "user" u on u.id = s.user_id
       where u.email = 'pia@example.org' order by s.created_at desc limit 1`;
     expect(s).toEqual({ anmeldeweg: "passkey" });
 
     // Passwort allein: abgelehnt, keine Sitzung
-    const nurPasswort = await signIn("pia@example.org");
-    expect(nurPasswort.status).toBe(403);
-    expect((await t.anfrage("/api/ich", {}, cookiesAus(nurPasswort))).status).toBe(401);
+    const passwordOnly = await signIn("pia@example.org");
+    expect(passwordOnly.status).toBe(403);
+    expect((await t.anfrage("/api/ich", {}, cookiesFrom(passwordOnly))).status).toBe(401);
     // Ein falsches Passwort verrät nicht, dass der Zugang Passkeys hat
     expect((await signIn("pia@example.org", "falsches-passwort-123")).status).toBe(401);
   });
 
   it("erzwingt bei Pflicht die Einrichtung, bevor der Zugang etwas anderes aufruft", async () => {
-    const zugang = await zugangAnlegen(t, owner, "mia@example.org", {
+    const accessCookie = await zugangAnlegen(t, owner, "mia@example.org", {
       rolle: "mitarbeiter",
       recht: "lesen",
       sichtbereich: {},
     });
     // Nur der Inhaber legt die Pflicht fest
-    const verweigert = await t.anfrage(
+    const refused = await t.anfrage(
       "/api/zwei-faktor",
       { method: "PUT", headers: { "content-type": "application/json" }, body: '{"rollen":["mitarbeiter"]}' },
-      zugang,
+      accessCookie,
     );
-    expect(verweigert.status).toBe(403);
-    const gesetzt = await t.anfrage(
+    expect(refused.status).toBe(403);
+    const updated = await t.anfrage(
       "/api/zwei-faktor",
       { method: "PUT", headers: { "content-type": "application/json" }, body: '{"rollen":["mitarbeiter"]}' },
       owner,
     );
-    expect(await gesetzt.json()).toEqual({ pflicht: ["mitarbeiter"] });
+    expect(await updated.json()).toEqual({ pflicht: ["mitarbeiter"] });
     expect(
       await t.sql`select actor from audit_log where table_name = 'anmeldung_einstellungen'
       order by seq desc limit 1`,
     ).toEqual([{ actor: "nutzer:anna@example.org" }]);
 
-    const res = await t.anfrage("/api/dokumente", {}, zugang);
+    const res = await t.anfrage("/api/dokumente", {}, accessCookie);
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ zweiFaktorEinrichten: true });
-    expect(await (await t.anfrage("/api/ich", {}, zugang)).json()).toMatchObject({ zweiFaktorEinrichten: true });
-    expect(await (await t.anfrage("/api/konto", {}, zugang)).json()).toMatchObject({ pflicht: true, einrichten: true });
+    expect(await (await t.anfrage("/api/ich", {}, accessCookie)).json()).toMatchObject({ zweiFaktorEinrichten: true });
+    expect(await (await t.anfrage("/api/konto", {}, accessCookie)).json()).toMatchObject({
+      pflicht: true,
+      einrichten: true,
+    });
     // Der Inhaber ist nicht betroffen
     expect((await t.anfrage("/api/dokumente", {}, owner)).status).toBe(200);
 
-    const { cookie } = await totpEinrichten(zugang);
+    const { cookie } = await setUpTotp(accessCookie);
     expect((await t.anfrage("/api/dokumente", {}, cookie)).status).toBe(200);
     expect(await (await t.anfrage("/api/ich", {}, cookie)).json()).not.toHaveProperty("zweiFaktorEinrichten");
     // Die Verfahrensdokumentation nennt Pflicht und zweiten Faktor je Zugang
-    const doku = JSON.stringify(await (await t.anfrage("/api/verfahrensdoku", {}, owner)).json());
-    expect(doku).toContain("Ein zweiter Faktor ist Pflicht für: Mitarbeiter");
-    expect(doku).toMatch(/mia@example\.org: Mitarbeiter, [^"]*, zweiter Faktor: TOTP"/);
+    const documentation = JSON.stringify(await (await t.anfrage("/api/verfahrensdoku", {}, owner)).json());
+    expect(documentation).toContain("Ein zweiter Faktor ist Pflicht für: Mitarbeiter");
+    expect(documentation).toMatch(/mia@example\.org: Mitarbeiter, [^"]*, zweiter Faktor: TOTP"/);
 
     await t.anfrage(
       "/api/zwei-faktor",
@@ -249,31 +256,31 @@ describe.skipIf(!testDatenbankUrl)("Zwei-Faktor-Anmeldung gegen Postgres", () =>
   });
 
   it("setzt als Inhaber den zweiten Faktor eines anderen Zugangs zurück, mit Audit, nie den eigenen", async () => {
-    const zugang = await zugangAnlegen(t, owner, "verlust@example.org", { rolle: "steuerberatung" });
-    const { cookie } = await totpEinrichten(zugang);
+    const accessCookie = await zugangAnlegen(t, owner, "verlust@example.org", { rolle: "steuerberatung" });
+    const { cookie } = await setUpTotp(accessCookie);
     const [{ id }] = (await t.sql`select id from "user" where email = 'verlust@example.org'`) as unknown as [
       { id: string },
     ];
-    const liste = (await (await t.anfrage("/api/zugaenge", {}, owner)).json()) as {
+    const list = (await (await t.anfrage("/api/zugaenge", {}, owner)).json()) as {
       zugaenge: { email: string; zweiFaktor: { totp: boolean } }[];
     };
-    expect(liste.zugaenge.find((z) => z.email === "verlust@example.org")?.zweiFaktor).toEqual({
+    expect(list.zugaenge.find((entry) => entry.email === "verlust@example.org")?.zweiFaktor).toEqual({
       totp: true,
       passkeys: 0,
     });
     // Andere Rollen dürfen das nicht
     expect((await post(`/api/zugaenge/${id}/zwei-faktor-zuruecksetzen`, {}, cookie)).status).toBe(403);
-    const [{ id: eigen }] = (await t.sql`select id from "user" where role = 'inhaber'`) as unknown as [{ id: string }];
-    expect((await post(`/api/zugaenge/${eigen}/zwei-faktor-zuruecksetzen`, {}, owner)).status).toBe(400);
+    const [{ id: ownId }] = (await t.sql`select id from "user" where role = 'inhaber'`) as unknown as [{ id: string }];
+    expect((await post(`/api/zugaenge/${ownId}/zwei-faktor-zuruecksetzen`, {}, owner)).status).toBe(400);
 
     expect((await post(`/api/zugaenge/${id}/zwei-faktor-zuruecksetzen`, {}, owner)).status).toBe(200);
     expect(await t.sql`select 1 from two_factor where user_id = ${id}`).toHaveLength(0);
     // Seine Sitzungen enden
     expect((await t.anfrage("/api/ich", {}, cookie)).status).toBe(401);
-    const protokoll = await t.sql`select actor, action from audit_log
+    const log = await t.sql`select actor, action from audit_log
       where table_name = 'two_factor' and row_id = (select row_id from audit_log where table_name = 'two_factor'
         and new_value->>'user_id' = ${id} limit 1) order by seq`;
-    expect(protokoll.at(-1)).toEqual({ actor: "nutzer:anna@example.org", action: "DELETE" });
+    expect(log.at(-1)).toEqual({ actor: "nutzer:anna@example.org", action: "DELETE" });
     // Danach meldet er sich wieder nur mit dem Passwort an
     expect(await (await signIn("verlust@example.org")).json()).not.toHaveProperty("twoFactorRedirect");
   });
@@ -297,21 +304,21 @@ describe.skipIf(!testDatenbankUrl)("Grenzen für den zweiten Schritt", () => {
     const { totpURI } = (await (
       await post("/api/auth/two-factor/enable", { password: "ein-langes-passwort" }, owner)
     ).json()) as { totpURI: string };
-    const geheimnis = geheimnisAus(totpURI);
-    expect((await post("/api/auth/two-factor/verify-totp", { code: totpCode(geheimnis) }, owner)).status).toBe(200);
-    const anmeldung = await post("/api/auth/sign-in/email", {
+    const secret = geheimnisAus(totpURI);
+    expect((await post("/api/auth/two-factor/verify-totp", { code: totpCode(secret) }, owner)).status).toBe(200);
+    const signInResponse = await post("/api/auth/sign-in/email", {
       email: "anna@example.org",
       password: "ein-langes-passwort",
     });
-    const halb = cookiesAus(anmeldung);
-    const richtig = totpCode(geheimnis);
-    const falsch = String((Number(richtig) + 500_000) % 1_000_000).padStart(6, "0");
+    const pending = cookiesFrom(signInResponse);
+    const correct = totpCode(secret);
+    const wrong = String((Number(correct) + 500_000) % 1_000_000).padStart(6, "0");
     const status: number[] = [];
     for (let i = 0; i < 6; i++)
-      status.push((await post("/api/auth/two-factor/verify-totp", { code: falsch }, halb)).status);
+      status.push((await post("/api/auth/two-factor/verify-totp", { code: wrong }, pending)).status);
     expect(status[0]).toBe(401);
     expect(status).toContain(429);
     // Auch der richtige Code hilft dann nicht sofort weiter
-    expect((await post("/api/auth/two-factor/verify-totp", { code: richtig }, halb)).status).not.toBe(200);
+    expect((await post("/api/auth/two-factor/verify-totp", { code: correct }, pending)).status).not.toBe(200);
   });
 });
