@@ -15,9 +15,9 @@ describe("Verschlüsselung", () => {
 
   it("lehnt veränderte, gekürzte und mit anderem Schlüssel verschlüsselte Werte ab", () => {
     const v = encrypt(key, Buffer.from("geheim"));
-    const verfaelscht = Buffer.from(v);
-    verfaelscht[verfaelscht.length - 1]! ^= 1;
-    expect(() => decrypt(key, verfaelscht)).toThrow();
+    const tampered = Buffer.from(v);
+    tampered[tampered.length - 1]! ^= 1;
+    expect(() => decrypt(key, tampered)).toThrow();
     expect(() => decrypt(key, v.subarray(0, 20))).toThrow(/unvollständig/);
     expect(() => decrypt(randomBytes(32), v)).toThrow();
   });

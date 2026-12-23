@@ -306,10 +306,10 @@ async function paperlessImportLoop() {
 async function chainCheckLoop() {
   for (;;) {
     await kettePruefen(db, "system:worker", { faelligAm: new Date() })
-      .then((lauf) => {
-        if (lauf)
+      .then((run) => {
+        if (run)
           console.log(
-            `Prüfung der Kette: ${lauf.ok ? "keine Befunde" : `${lauf.befunde} Befunde`}, ${lauf.eintraege} Einträge`,
+            `Prüfung der Kette: ${run.ok ? "keine Befunde" : `${run.befunde} Befunde`}, ${run.eintraege} Einträge`,
           );
       })
       .catch((err) => console.error(`Prüfung der Kette fehlgeschlagen: ${errorMessage(err)}`));
