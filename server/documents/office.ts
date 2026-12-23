@@ -66,10 +66,10 @@ export function detectOfficeMimeType(bytes: Uint8Array): string | null {
 
 const PREDEFINED_XML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const decodeEntities = (t: string) =>
-  t.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (ganz, e: string) => {
-    if (!e.startsWith("#")) return PREDEFINED_XML_ENTITIES[e] ?? ganz;
+  t.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (match, e: string) => {
+    if (!e.startsWith("#")) return PREDEFINED_XML_ENTITIES[e] ?? match;
     const code = e[1] === "x" ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1));
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ganz;
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
   });
 
 /** Text aus einem XML-Teil: Absätze und Zeilen werden zu Zeilenumbrüchen, Tabulatoren bleiben, Tags fallen weg */

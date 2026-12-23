@@ -73,12 +73,12 @@ describe("Text aus Office-Dateien", () => {
   });
 
   it("entpackt keine ZIP-Bombe", () => {
-    const bombe = zipSync({
+    const bomb = zipSync({
       "[Content_Types].xml": types,
       "word/document.xml": [new Uint8Array(60 * 1024 * 1024), { level: 9 }],
     });
-    expect(bombe.length).toBeLessThan(1024 * 1024);
-    expect(() => officeText(bombe, OFFICE_MIME_TYPES.docx)).toThrow("entpackt zu groß");
+    expect(bomb.length).toBeLessThan(1024 * 1024);
+    expect(() => officeText(bomb, OFFICE_MIME_TYPES.docx)).toThrow("entpackt zu groß");
   });
 
   it("hängt nicht an einem ZIP, das Milliarden Einträge behauptet", () => {
