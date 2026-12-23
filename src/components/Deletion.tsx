@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, type Einordnung, type Ich, type Loeschung } from "../lib/api.ts";
 import { zeitpunkt } from "../lib/format.ts";
 import { accessKeys } from "../lib/keys.ts";
+import { useAccesses } from "../lib/queries.ts";
 import { alleinInhaber } from "../lib/rollen.ts";
 import { m } from "../paraglide/messages.js";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
@@ -29,11 +30,7 @@ export function Deletion({
 }) {
   const queryClient = useQueryClient();
   const ich = useQuery({ queryKey: accessKeys.me, queryFn: api.ich });
-  const zugaenge = useQuery({
-    queryKey: accessKeys.accesses,
-    queryFn: api.zugaenge,
-    enabled: ich.data?.role === "inhaber",
-  });
+  const zugaenge = useAccesses(ich.data?.role === "inhaber");
   const [fragenBestaetigen, setFragenBestaetigen] = useState(false);
   const [fragenJetzt, setFragenJetzt] = useState(false);
   const neu = () => queryClient.invalidateQueries();

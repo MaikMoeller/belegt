@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Minus, Plus } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { COLORS, type Color } from "../../shared/organization.ts";
 import { ApiFehler, api, type Eintrag, type OrdnungAenderung } from "../lib/api.ts";
-import { organizationKeys } from "../lib/keys.ts";
+import { useCorrespondents, useDocumentTypes, useTags } from "../lib/queries.ts";
 import { m } from "../paraglide/messages.js";
 
 /** Was eine Liste an der Leiste der Auswahl setzt */
@@ -37,17 +37,9 @@ export function AuswahlListe({
   schliessen: () => void;
 }) {
   const queryClient = useQueryClient();
-  const tags = useQuery({ queryKey: organizationKeys.tags, queryFn: api.tags, enabled: art === "tags" });
-  const korrespondenten = useQuery({
-    queryKey: organizationKeys.correspondents,
-    queryFn: api.korrespondenten,
-    enabled: art === "korrespondent",
-  });
-  const typen = useQuery({
-    queryKey: organizationKeys.documentTypes,
-    queryFn: api.dokumenttypen,
-    enabled: art === "dokumenttyp",
-  });
+  const tags = useTags(art === "tags");
+  const korrespondenten = useCorrespondents(art === "korrespondent");
+  const typen = useDocumentTypes(art === "dokumenttyp");
   const eintraege = (art === "tags" ? tags.data : art === "korrespondent" ? korrespondenten.data : typen.data) ?? [];
   const [suche, setSuche] = useState("");
   const feld = useRef<HTMLInputElement>(null);

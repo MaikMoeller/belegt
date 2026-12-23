@@ -4,6 +4,7 @@ import { canEdit } from "../../shared/roles.ts";
 import { api, type Feld, type Ordnung, type OrdnungAenderung } from "../lib/api.ts";
 import { accessKeys, organizationKeys } from "../lib/keys.ts";
 import { feldwertText } from "../lib/ordnung.ts";
+import { useCorrespondents, useDocumentTypes, useTags } from "../lib/queries.ts";
 import { m } from "../paraglide/messages.js";
 import { ausEingabe, FieldInput, feldKlasse } from "./FieldInput.tsx";
 import { PartyChip } from "./PartyChip.tsx";
@@ -28,13 +29,9 @@ export function DocumentOrdnung({
 }) {
   const ich = useQuery({ queryKey: accessKeys.me, queryFn: api.ich });
   const schreiben = canEdit(ich.data) && !geloescht;
-  const tags = useQuery({ queryKey: organizationKeys.tags, queryFn: api.tags });
-  const typen = useQuery({ queryKey: organizationKeys.documentTypes, queryFn: api.dokumenttypen });
-  const korrespondenten = useQuery({
-    queryKey: organizationKeys.correspondents,
-    queryFn: api.korrespondenten,
-    enabled: schreiben,
-  });
+  const tags = useTags();
+  const typen = useDocumentTypes();
+  const korrespondenten = useCorrespondents(schreiben);
   const felder = useQuery({ queryKey: organizationKeys.fields, queryFn: api.felder });
   const queryClient = useQueryClient();
   const [ungueltig, setUngueltig] = useState<string | null>(null);
