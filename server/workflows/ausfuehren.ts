@@ -3,7 +3,7 @@ import { conditionsMet, type DocumentAttributes, needsText, type WorkflowTrigger
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { mailBody } from "../db/mail-body.ts";
-import { notesTable, webhookEventsTable, weitergaben, workflowLaeufe } from "../db/schema.ts";
+import { forwardingsTable, notesTable, webhookEventsTable, workflowRunsTable } from "../db/schema.ts";
 import { aktuelle, einordnenIn } from "../einordnung/einordnung.ts";
 import { LESBAR } from "../inhalt/inhalt.ts";
 import { ocrVerfuegbar } from "../inhalt/ocr.ts";
@@ -163,7 +163,7 @@ async function aktionAusfuehren(
     // Gesendet wird im Hintergrund mit Wiederholung (server/weitergabe/); hier nur vorgemerkt, einmal je Aktion
     case "senden":
       await tx
-        .insert(weitergaben)
+        .insert(forwardingsTable)
         .values({ workflowId: w.id, workflowName: w.name, position, dokumentId })
         .onConflictDoNothing();
       return { art: a.art, ziel: new URL(a.url).host };
@@ -190,7 +190,9 @@ async function ausfuehren(db: Database, w: Workflow, e: Ereignis): Promise<Ergeb
       const getan = [];
       for (const [position, a] of w.aktionen.entries())
         getan.push(await aktionAusfuehren(tx, w, e.dokumentId, a, position));
-      await tx.insert(workflowLaeufe).values({ ...lauf, ereignisId: e.id, ergebnis: "ausgefuehrt", aktionen: getan });
+      await tx
+        .insert(workflowRunsTable)
+        .values({ ...lauf, ereignisId: e.id, ergebnis: "ausgefuehrt", aktionen: getan });
     });
     return "ausgefuehrt";
   } catch (err) {
@@ -199,8 +201,8 @@ async function ausfuehren(db: Database, w: Workflow, e: Ereignis): Promise<Ergeb
   }
 }
 
-async function protokollieren(db: Database, w: Workflow, lauf: typeof workflowLaeufe.$inferInsert) {
-  await withActor(db, `workflow:${w.name}`, (tx) => tx.insert(workflowLaeufe).values(lauf).onConflictDoNothing());
+async function protokollieren(db: Database, w: Workflow, lauf: typeof workflowRunsTable.$inferInsert) {
+  await withActor(db, `workflow:${w.name}`, (tx) => tx.insert(workflowRunsTable).values(lauf).onConflictDoNothing());
 }
 
 /**

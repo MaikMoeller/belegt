@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Transaction } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { missingImapMails } from "../db/schema-postfach.ts";
+import { missingImapMails } from "../db/schema-mailbox.ts";
 
 /*
  * Fehlende Mails je Ordner (quellen_imap_fehlende): Bevor letzte_uid über eine Mail hinausgeht, die nicht ankam, steht sie

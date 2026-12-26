@@ -4,7 +4,7 @@ import type { Accesses, Invitation, OpenInvitation } from "../../shared/api/acce
 import type { Permission, Scope } from "../../shared/roles.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { einladungen, passwortLinks, session, user } from "../db/schema.ts";
+import { invitationsTable, passwordLinksTable, session, user } from "../db/schema.ts";
 
 /** Kopfzeile, mit der die Registrierung das Token einer Einladung mitschickt */
 export const INVITATION_HEADER = "x-belegt-einladung";
@@ -19,10 +19,10 @@ const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 
 const redeemableInvitation = (token: string) =>
   and(
-    eq(einladungen.tokenHash, hash(token)),
-    isNull(einladungen.eingeloestAm),
-    isNull(einladungen.zurueckgezogenAm),
-    gt(einladungen.gueltigBis, sql`now()`),
+    eq(invitationsTable.tokenHash, hash(token)),
+    isNull(invitationsTable.eingeloestAm),
+    isNull(invitationsTable.zurueckgezogenAm),
+    gt(invitationsTable.gueltigBis, sql`now()`),
   );
 
 export type PublicInvitation = Invitation;
@@ -46,7 +46,7 @@ export async function createInvitation(
   const token = randomBytes(32).toString("base64url");
   const [created] = await withActor(db, actor, (tx) =>
     tx
-      .insert(einladungen)
+      .insert(invitationsTable)
       .values({
         tokenHash: hash(token),
         rolle,
@@ -65,12 +65,12 @@ export async function createInvitation(
 export async function loadOpenInvitation(db: Database, token: string): Promise<OpenInvitation | null> {
   const [e] = await db
     .select({
-      rolle: einladungen.rolle,
-      zeitraumVon: einladungen.zeitraumVon,
-      zeitraumBis: einladungen.zeitraumBis,
-      recht: einladungen.recht,
+      rolle: invitationsTable.rolle,
+      zeitraumVon: invitationsTable.zeitraumVon,
+      zeitraumBis: invitationsTable.zeitraumBis,
+      recht: invitationsTable.recht,
     })
-    .from(einladungen)
+    .from(invitationsTable)
     .where(redeemableInvitation(token));
   if (!e) return null;
   const { recht: permission, ...rest } = e;
@@ -82,15 +82,15 @@ export async function loadOpenInvitation(db: Database, token: string): Promise<O
 export async function redeemInvitation(db: Database, token: string, email: string): Promise<InvitedAccess | null> {
   const [e] = await withActor(db, "system:einladung", (tx) =>
     tx
-      .update(einladungen)
+      .update(invitationsTable)
       .set({ eingeloestAm: sql`now()`, eingeloestVon: email })
       .where(redeemableInvitation(token))
       .returning({
-        rolle: einladungen.rolle,
-        von: einladungen.zeitraumVon,
-        bis: einladungen.zeitraumBis,
-        recht: einladungen.recht,
-        sichtbereich: einladungen.sichtbereich,
+        rolle: invitationsTable.rolle,
+        von: invitationsTable.zeitraumVon,
+        bis: invitationsTable.zeitraumBis,
+        recht: invitationsTable.recht,
+        sichtbereich: invitationsTable.sichtbereich,
       }),
   );
   if (!e) return null;
@@ -103,10 +103,16 @@ export async function redeemInvitation(db: Database, token: string, email: strin
 export async function withdrawInvitation(db: Database, id: string, actor: string): Promise<boolean> {
   const rows = await withActor(db, actor, (tx) =>
     tx
-      .update(einladungen)
+      .update(invitationsTable)
       .set({ zurueckgezogenAm: sql`now()` })
-      .where(and(eq(einladungen.id, id), isNull(einladungen.eingeloestAm), isNull(einladungen.zurueckgezogenAm)))
-      .returning({ id: einladungen.id }),
+      .where(
+        and(
+          eq(invitationsTable.id, id),
+          isNull(invitationsTable.eingeloestAm),
+          isNull(invitationsTable.zurueckgezogenAm),
+        ),
+      )
+      .returning({ id: invitationsTable.id }),
   );
   return rows.length > 0;
 }
@@ -114,20 +120,20 @@ export async function withdrawInvitation(db: Database, id: string, actor: string
 export async function listAccess(db: Database): Promise<Accesses> {
   const invitations = await db
     .select({
-      id: einladungen.id,
-      rolle: einladungen.rolle,
-      zeitraumVon: einladungen.zeitraumVon,
-      zeitraumBis: einladungen.zeitraumBis,
-      recht: einladungen.recht,
-      sichtbereich: einladungen.sichtbereich,
-      erstelltAm: einladungen.erstelltAm,
-      gueltigBis: einladungen.gueltigBis,
-      eingeloestAm: einladungen.eingeloestAm,
-      eingeloestVon: einladungen.eingeloestVon,
-      zurueckgezogenAm: einladungen.zurueckgezogenAm,
+      id: invitationsTable.id,
+      rolle: invitationsTable.rolle,
+      zeitraumVon: invitationsTable.zeitraumVon,
+      zeitraumBis: invitationsTable.zeitraumBis,
+      recht: invitationsTable.recht,
+      sichtbereich: invitationsTable.sichtbereich,
+      erstelltAm: invitationsTable.erstelltAm,
+      gueltigBis: invitationsTable.gueltigBis,
+      eingeloestAm: invitationsTable.eingeloestAm,
+      eingeloestVon: invitationsTable.eingeloestVon,
+      zurueckgezogenAm: invitationsTable.zurueckgezogenAm,
     })
-    .from(einladungen)
-    .orderBy(desc(einladungen.erstelltAm));
+    .from(invitationsTable)
+    .orderBy(desc(invitationsTable.erstelltAm));
   const accounts = await db
     .select({
       id: user.id,
@@ -177,7 +183,7 @@ export async function revokeAccess(db: Database, id: string, actor: string): Pro
       .returning({ id: user.id });
     if (!rows.length) return false;
     await tx.delete(session).where(eq(session.userId, id));
-    await tx.delete(passwortLinks).where(eq(passwortLinks.userId, id));
+    await tx.delete(passwordLinksTable).where(eq(passwordLinksTable.userId, id));
     return true;
   });
 }

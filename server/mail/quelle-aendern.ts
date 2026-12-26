@@ -3,7 +3,7 @@ import { z } from "zod";
 import { encrypt } from "../crypto.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { mailboxSourcesTable, postfachMails } from "../db/schema.ts";
+import { mailboxMessagesTable, mailboxSourcesTable } from "../db/schema.ts";
 import { ohneGeheimnis, QuelleEingabe, type QuelleOhneGeheimnis } from "./abruf.ts";
 import { dropQueue } from "./mail-queue.ts";
 import { dropMissing } from "./missing-imap.ts";
@@ -78,15 +78,15 @@ export async function aendern(
     // Vorgemerkte Aktionen gelten dem alten Postfach (UID, Benutzer); im neuen träfen sie fremde Mails
     if (andererServer) {
       const ziel = alt.aktion === "verschieben" ? (alt.aktionZielPfad ?? alt.aktionZiel) : null;
-      const offen = and(eq(postfachMails.quelleId, id), eq(postfachMails.status, "offen"));
+      const offen = and(eq(mailboxMessagesTable.quelleId, id), eq(mailboxMessagesTable.status, "offen"));
       // In der Datenbank kopiert: Als Parameter wären es bei Tausenden Mails mehr, als Postgres je Abfrage nimmt
       await tx.execute(sql`
         insert into postfach_aktionen
                (postfach_mail_id, quelle_id, dokument_id, aktion, ziel, ordner, uid_validity, uid, jmap_id, ergebnis, meldung)
         select id, quelle_id, dokument_id, ${alt.aktion}, ${ziel}, ordner, uid_validity, uid, jmap_id, 'entfallen',
                'Das Postfach wurde auf einen anderen Server, Port oder Benutzer umgestellt'
-          from ${postfachMails} where ${offen}`);
-      await tx.update(postfachMails).set({ status: "entfallen" }).where(offen);
+          from ${mailboxMessagesTable} where ${offen}`);
+      await tx.update(mailboxMessagesTable).set({ status: "entfallen" }).where(offen);
     }
     return ohneGeheimnis(neu!);
   });

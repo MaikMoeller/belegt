@@ -4,7 +4,7 @@ import type {
   documentsTable,
   holdsTable,
   mailDeliveries,
-  verlaengerungen,
+  retentionExtensionsTable,
 } from "../../server/db/schema.ts";
 import type { RetentionKind } from "../retention.ts";
 import type { Suggestion } from "../rules.ts";
@@ -19,7 +19,7 @@ import type { Named, Organization, ResolvedSuggestion, TagShort } from "./organi
 export type Document = typeof documentsTable.$inferSelect & { asn: number };
 export type Classification = typeof classificationsTable.$inferSelect;
 /** Verlängerte Aufbewahrung über das Fristende hinaus: bis zu einem Tag oder bis auf Weiteres (POST …/verlaengerung) */
-export type RetentionExtension = typeof verlaengerungen.$inferSelect;
+export type RetentionExtension = typeof retentionExtensionsTable.$inferSelect;
 export type Deletion = typeof deletionsTable.$inferSelect;
 export type Hold = typeof holdsTable.$inferSelect;
 /** GET /api/loeschungen: die Löschungen mit dem Dateinamen des Dokuments */

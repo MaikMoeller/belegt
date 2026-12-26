@@ -14,7 +14,7 @@ import {
 import { ACCESS_KINDS } from "../../shared/access-log.ts";
 import { user } from "./auth-schema.ts";
 import { apiTokens, documentsTable } from "./schema.ts";
-import { weitergaben } from "./schema-weitergabe.ts";
+import { forwardingsTable } from "./schema-forwarding.ts";
 
 /*
  * Zugriffsprotokoll (docs/zugaenge.md#zugriffsprotokoll): wer welches Dokument geöffnet oder heruntergeladen hat, nur
@@ -55,7 +55,7 @@ export const accesses = pgTable(
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     tokenId: uuid("token_id").references(() => apiTokens.id, { onDelete: "cascade" }),
     /** Je Weitergabe ein Eintrag, auch wenn der Worker es mehrmals versucht */
-    weitergabeId: uuid("weitergabe_id").references(() => weitergaben.id, { onDelete: "cascade" }),
+    weitergabeId: uuid("weitergabe_id").references(() => forwardingsTable.id, { onDelete: "cascade" }),
   },
   (t) => [
     index("zugriffe_dokument").on(t.dokumentId, t.zeit),

@@ -5,7 +5,7 @@ import type { MailboxActionLog } from "../../shared/api/operations.ts";
 import { canWriteToMailbox } from "../../shared/mailbox-kinds.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { documentsTable, mailboxSourcesTable, postfachAktionen, postfachMails } from "../db/schema.ts";
+import { documentsTable, mailboxActionsTable, mailboxMessagesTable, mailboxSourcesTable } from "../db/schema.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { type AbrufOptionen, type Oeffnen, type Ordner, quellenAkteur, zugangZu } from "./abruf.ts";
 import { jmapOrdner } from "./jmap.ts";
@@ -88,7 +88,7 @@ export async function queueMailboxAction(
     .where(eq(documentsTable.id, m.documentId));
   if (!d) throw new Error("Mail nicht im Archiv");
   await tx
-    .insert(postfachMails)
+    .insert(mailboxMessagesTable)
     .values({
       quelleId: m.sourceId,
       dokumentId: m.documentId,
@@ -138,29 +138,29 @@ export async function loadMailboxActionLog(
   limit = 50,
 ): Promise<Omit<MailboxActionLog, "objektsperre">> {
   const counts = await db
-    .select({ status: postfachMails.status, anzahl: sql<number>`count(*)::int` })
-    .from(postfachMails)
-    .where(eq(postfachMails.quelleId, sourceId))
-    .groupBy(postfachMails.status);
+    .select({ status: mailboxMessagesTable.status, anzahl: sql<number>`count(*)::int` })
+    .from(mailboxMessagesTable)
+    .where(eq(mailboxMessagesTable.quelleId, sourceId))
+    .groupBy(mailboxMessagesTable.status);
   const statusCounts = { offen: 0, erledigt: 0, entfallen: 0, fehlgeschlagen: 0 };
   for (const z of counts) statusCounts[z.status] = z.anzahl;
   const entries = await db
     .select({
-      id: postfachAktionen.id,
-      dokumentId: postfachAktionen.dokumentId,
-      aktion: postfachAktionen.aktion,
-      ziel: postfachAktionen.ziel,
-      ordner: postfachAktionen.ordner,
-      uidValidity: postfachAktionen.uidValidity,
-      uid: postfachAktionen.uid,
-      jmapId: postfachAktionen.jmapId,
-      ergebnis: postfachAktionen.ergebnis,
-      meldung: postfachAktionen.meldung,
-      zeit: postfachAktionen.zeit,
+      id: mailboxActionsTable.id,
+      dokumentId: mailboxActionsTable.dokumentId,
+      aktion: mailboxActionsTable.aktion,
+      ziel: mailboxActionsTable.ziel,
+      ordner: mailboxActionsTable.ordner,
+      uidValidity: mailboxActionsTable.uidValidity,
+      uid: mailboxActionsTable.uid,
+      jmapId: mailboxActionsTable.jmapId,
+      ergebnis: mailboxActionsTable.ergebnis,
+      meldung: mailboxActionsTable.meldung,
+      zeit: mailboxActionsTable.zeit,
     })
-    .from(postfachAktionen)
-    .where(eq(postfachAktionen.quelleId, sourceId))
-    .orderBy(desc(postfachAktionen.zeit), desc(postfachAktionen.id))
+    .from(mailboxActionsTable)
+    .where(eq(mailboxActionsTable.quelleId, sourceId))
+    .orderBy(desc(mailboxActionsTable.zeit), desc(mailboxActionsTable.id))
     .limit(limit);
   return { stand: statusCounts, eintraege: entries };
 }

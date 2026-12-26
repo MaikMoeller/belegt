@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isFuzzyShortEnough, isValidRegex } from "../../shared/matching.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { dokumentKorrespondenten, korrespondenten, mailRulesTable, workflows } from "../db/schema.ts";
+import { correspondentsTable, documentCorrespondentsTable, mailRulesTable, workflows } from "../db/schema.ts";
 import type { Korrespondent } from "../einordnung/korrespondent-setzen.ts";
 import type { Sicht } from "../zugang/sicht.ts";
 import { documentCounts } from "./document-counts.ts";
@@ -46,8 +46,8 @@ export async function korrespondentenListen(
 ): Promise<(Korrespondent & { anzahl: number })[]> {
   const rows = await db
     .select()
-    .from(korrespondenten)
-    .orderBy(asc(sql`lower(${korrespondenten.name})`));
+    .from(correspondentsTable)
+    .orderBy(asc(sql`lower(${correspondentsTable.name})`));
   const notDeleted = sql`not exists (select 1 from loeschungen l
     where l.dokument_id = x.dokument_id and l.bestaetigt_am is not null)`;
   const count = await documentCounts(db, "korrespondenten", sicht, notDeleted);
@@ -66,7 +66,7 @@ export async function korrespondentAnlegen(
   eingabe: z.infer<typeof KorrespondentEingabe>,
   akteur: string,
 ): Promise<Korrespondent> {
-  const [neu] = await eindeutig(db, akteur, (tx) => tx.insert(korrespondenten).values(sauber(eingabe)).returning());
+  const [neu] = await eindeutig(db, akteur, (tx) => tx.insert(correspondentsTable).values(sauber(eingabe)).returning());
   return neu!;
 }
 
@@ -78,12 +78,12 @@ export async function korrespondentAendern(
   akteur: string,
 ): Promise<Korrespondent | null> {
   const [k] = await eindeutig(db, akteur, (tx) =>
-    tx.update(korrespondenten).set(sauber(eingabe)).where(eq(korrespondenten.id, id)).returning(),
+    tx.update(correspondentsTable).set(sauber(eingabe)).where(eq(correspondentsTable.id, id)).returning(),
   );
   return k ?? null;
 }
 
-const geloescht = sql`exists (select 1 from loeschungen l where l.dokument_id = ${dokumentKorrespondenten.dokumentId}
+const geloescht = sql`exists (select 1 from loeschungen l where l.dokument_id = ${documentCorrespondentsTable.dokumentId}
                                and l.bestaetigt_am is not null)`;
 
 /**
@@ -92,7 +92,9 @@ const geloescht = sql`exists (select 1 from loeschungen l where l.dokument_id = 
  * versiegelten Einordnung und im Audit-Log.
  */
 const geloeschteLoesen = (tx: Transaction, id: string) =>
-  tx.delete(dokumentKorrespondenten).where(sql`${dokumentKorrespondenten.korrespondentId} = ${id} and ${geloescht}`);
+  tx
+    .delete(documentCorrespondentsTable)
+    .where(sql`${documentCorrespondentsTable.korrespondentId} = ${id} and ${geloescht}`);
 
 /** Löscht einen Korrespondenten, den kein Dokument im Archiv nutzt; sonst ein Konflikt (zusammenführen) */
 export function korrespondentLoeschen(db: Database, id: string, akteur: string): Promise<boolean> {
@@ -108,8 +110,12 @@ export function korrespondentLoeschen(db: Database, id: string, akteur: string):
     await geloeschteLoesen(tx, id);
     await regelnUmhaengen(tx, id, null);
     return (
-      (await tx.delete(korrespondenten).where(eq(korrespondenten.id, id)).returning({ id: korrespondenten.id }))
-        .length > 0
+      (
+        await tx
+          .delete(correspondentsTable)
+          .where(eq(correspondentsTable.id, id))
+          .returning({ id: correspondentsTable.id })
+      ).length > 0
     );
   });
 }
@@ -124,19 +130,19 @@ export function zusammenfuehren(db: Database, id: string, ziel: string, akteur: 
     await lockAuditLog(tx);
     const da = await tx
       .select()
-      .from(korrespondenten)
-      .where(sql`${korrespondenten.id} in (${id}, ${ziel})`)
+      .from(correspondentsTable)
+      .where(sql`${correspondentsTable.id} in (${id}, ${ziel})`)
       .for("update");
     const zielZeile = da.find((k) => k.id === ziel);
     if (da.length !== 2 || !zielZeile) return null;
     await geloeschteLoesen(tx, id);
     await tx
-      .update(dokumentKorrespondenten)
+      .update(documentCorrespondentsTable)
       .set({ korrespondentId: ziel, geaendertAm: sql`now()` })
-      .where(eq(dokumentKorrespondenten.korrespondentId, id));
+      .where(eq(documentCorrespondentsTable.korrespondentId, id));
     await regelnUmhaengen(tx, id, ziel);
     await sichtbereicheUmhaengen(tx, id, ziel);
-    await tx.delete(korrespondenten).where(eq(korrespondenten.id, id));
+    await tx.delete(correspondentsTable).where(eq(correspondentsTable.id, id));
     return zielZeile;
   });
 }

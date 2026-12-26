@@ -7,7 +7,7 @@ import { parseMailSearch } from "../../shared/mail-search.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
-import { archiveNumbersTable, documentsTable, dokumentTags, einlieferungen } from "../db/schema.ts";
+import { archiveNumbersTable, documentsTable, documentTagsTable, documentUploadsTable } from "../db/schema.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
 import { type Gruppe, gruppenBedingung } from "../einordnung/einordnung.ts";
 import { filterBedingung, type OrdnungFilter } from "../ordnung/filter.ts";
@@ -81,10 +81,10 @@ export async function zeileAnlegen(
     .from(archiveNumbersTable)
     .where(eq(archiveNumbersTable.dokumentId, neu!.id));
   if (eingang.einlieferer)
-    await tx.insert(einlieferungen).values({ dokumentId: neu!.id, nutzerId: eingang.einlieferer });
+    await tx.insert(documentUploadsTable).values({ dokumentId: neu!.id, nutzerId: eingang.einlieferer });
   for (const name of eingang.tags ?? []) {
     const tag = await tagMitNamen(tx, name);
-    await tx.insert(dokumentTags).values({ dokumentId: neu!.id, tagId: tag.id }).onConflictDoNothing();
+    await tx.insert(documentTagsTable).values({ dokumentId: neu!.id, tagId: tag.id }).onConflictDoNothing();
   }
   return { ...neu!, asn: a!.nummer };
 }

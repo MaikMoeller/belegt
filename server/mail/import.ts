@@ -2,7 +2,7 @@ import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import type { MailImport, MailView } from "../../shared/api/documents.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import { mailBody } from "../db/mail-body.ts";
-import { documentsTable, emailsTable, mailAttachmentsTable, mailVerweise } from "../db/schema.ts";
+import { documentsTable, emailsTable, mailAttachmentLinksTable, mailAttachmentsTable } from "../db/schema.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { aufnehmenEinmal, vorhandenes } from "../dokumente/doppelt.ts";
@@ -60,7 +60,7 @@ async function addAttachment(
   const vorhanden = await vorhandenes(tx, a.sha256);
   if (vorhanden?.id) {
     await tx
-      .insert(mailVerweise)
+      .insert(mailAttachmentLinksTable)
       .values({ mailDokumentId, dokumentId: vorhanden.id, dateiname: a.dateiname, eingebettet: a.eingebettet });
     return true;
   }
@@ -286,13 +286,13 @@ export async function mailZuDokument(db: Umgebung["db"], dokumentId: string): Pr
   const verwiesen = await db
     .select({
       dokumentId: documentsTable.id,
-      dateiname: mailVerweise.dateiname,
+      dateiname: mailAttachmentLinksTable.dateiname,
       mimeType: documentsTable.mimeType,
-      eingebettet: mailVerweise.eingebettet,
+      eingebettet: mailAttachmentLinksTable.eingebettet,
     })
-    .from(mailVerweise)
-    .innerJoin(documentsTable, eq(documentsTable.id, mailVerweise.dokumentId))
-    .where(eq(mailVerweise.mailDokumentId, mailId));
+    .from(mailAttachmentLinksTable)
+    .innerJoin(documentsTable, eq(documentsTable.id, mailAttachmentLinksTable.dokumentId))
+    .where(eq(mailAttachmentLinksTable.mailDokumentId, mailId));
   const anhaenge = [
     ...eigene.map((a) => ({ ...a, vorhanden: false })),
     ...verwiesen.map((a) => ({ ...a, vorhanden: true })),

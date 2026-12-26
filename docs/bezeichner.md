@@ -32,6 +32,7 @@ noch nicht hat, gelten für diese.
 | Betrieb | `operations`, `company` | `operations` für die Sicherung (`server/operations/backup.ts`), `company` für die Angaben zum Betrieb (`CompanySettings`). |
 | Dateityp | `mimeType` | Bezeichnet das Dateiformat, etwa `application/pdf`. `detectMimeType` erkennt es aus dem Inhalt. Die Oberfläche sagt „File type“; der Code sagt `mimeType` wie das Datenbankfeld `mime_type`. Die Workflow-Bedingung heißt in API und JSON weiter `mimeTyp`. |
 | Dokumenttyp | `documentType` | Oberfläche: „Document type“. |
+| Drizzle-Tabellenbindung | `Table` | `documentTypesTable`, `mailboxActionsTable`. SQL-Tabellen und -Spalten behalten ihre Namen. Schlüssel von Drizzle-Zeilen, die direkt in HTTP-Antworten oder JSON-Daten stehen, behalten ihre bisherige Schreibweise. |
 | Drizzle-Tabellenbindung | `Table` | `documentsTable`, `classificationsTable`. SQL-Tabellen, SQL-Spalten und bestehende API-Schlüssel behalten ihre Namen. |
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |

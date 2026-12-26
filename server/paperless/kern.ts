@@ -4,11 +4,11 @@ import type { FieldType } from "../../shared/organization.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import {
-  dokumentDokumenttypen,
-  felder,
-  feldwerte,
-  importEintraege,
-  importZuordnungen,
+  documentDocumentTypesTable,
+  fieldsTable,
+  fieldValuesTable,
+  importEntriesTable,
+  importMappingsTable,
   notesTable,
 } from "../db/schema.ts";
 import { type Umgebung, zeileAnlegen } from "../dokumente/dokumente.ts";
@@ -57,7 +57,7 @@ export interface PaperlessDokument {
   felder: { feldId: number; wert: unknown }[];
 }
 
-type Art = (typeof importZuordnungen.$inferSelect)["zielArt"];
+type Art = (typeof importMappingsTable.$inferSelect)["zielArt"];
 
 interface Zielfeld {
   id: string;
@@ -80,9 +80,12 @@ export interface Vorbereitet {
 async function feldFuer(tx: Transaction, name: string, a: Feldabbildung): Promise<Zielfeld | null> {
   const basis = name.trim().slice(0, 85) || "Feld";
   for (const kandidat of [name.trim().slice(0, 100) || "Feld", `${basis} (Paperless-ngx)`]) {
-    const [da] = await tx.select().from(felder).where(sql`lower(${felder.name}) = lower(${kandidat})`);
+    const [da] = await tx.select().from(fieldsTable).where(sql`lower(${fieldsTable.name}) = lower(${kandidat})`);
     if (!da) {
-      const [neu] = await tx.insert(felder).values({ name: kandidat, typ: a.typ, optionen: a.optionen }).returning();
+      const [neu] = await tx
+        .insert(fieldsTable)
+        .values({ name: kandidat, typ: a.typ, optionen: a.optionen })
+        .returning();
       return { id: neu!.id, typ: a.typ, optionen: a.optionen };
     }
     if (da.typ !== a.typ) continue;
@@ -90,7 +93,8 @@ async function feldFuer(tx: Transaction, name: string, a: Feldabbildung): Promis
     const bekannt = new Set(da.optionen.map((o) => o.toLowerCase()));
     const optionen = [...da.optionen, ...a.optionen.filter((o) => !bekannt.has(o.toLowerCase()))];
     if (optionen.length > 50) continue;
-    if (optionen.length !== da.optionen.length) await tx.update(felder).set({ optionen }).where(eq(felder.id, da.id));
+    if (optionen.length !== da.optionen.length)
+      await tx.update(fieldsTable).set({ optionen }).where(eq(fieldsTable.id, da.id));
     return { id: da.id, typ: "auswahl", optionen };
   }
   return null;
@@ -111,9 +115,9 @@ export async function vorbereiten(db: Database, paperlessFelder: PaperlessFeld[]
     return m;
   });
   const zuordnungen = await db
-    .select({ art: importZuordnungen.art, name: importZuordnungen.name, zielArt: importZuordnungen.zielArt })
-    .from(importZuordnungen)
-    .orderBy(asc(importZuordnungen.erstelltAm));
+    .select({ art: importMappingsTable.art, name: importMappingsTable.name, zielArt: importMappingsTable.zielArt })
+    .from(importMappingsTable)
+    .orderBy(asc(importMappingsTable.erstelltAm));
   return { felder: zugeordnet, zuordnungen, hinweise };
 }
 
@@ -147,7 +151,7 @@ export async function fehlerFesthalten(
   const g = grund.slice(0, 1000);
   await withActor(db, AKTEUR, (tx) =>
     tx
-      .insert(importEintraege)
+      .insert(importEntriesTable)
       .values({
         importId,
         paperlessId: d.id,
@@ -191,7 +195,7 @@ async function schonImArchiv(db: Database, sha256: string): Promise<string | nul
 async function ordnungSetzen(tx: Transaction, dokumentId: string, v: Vorbereitet, d: PaperlessDokument) {
   const rest: string[] = [];
   const setzen = (ex: Transaction, feld: Zielfeld, wert: unknown) =>
-    ex.insert(feldwerte).values({ dokumentId, feldId: feld.id, ...feldwertSpalten(feld, wert) });
+    ex.insert(fieldValuesTable).values({ dokumentId, feldId: feld.id, ...feldwertSpalten(feld, wert) });
   for (const { feldId, wert } of d.felder) {
     const f = v.felder.get(feldId);
     if (!f) continue;
@@ -240,7 +244,7 @@ export async function dokumentUebernehmen(
   const schon = await schonImArchiv(db, sha256);
   if (schon) {
     await withActor(db, AKTEUR, (tx) =>
-      tx.insert(importEintraege).values({
+      tx.insert(importEntriesTable).values({
         importId,
         paperlessId: d.id,
         ergebnis: "doppelt",
@@ -258,7 +262,7 @@ export async function dokumentUebernehmen(
     const dok = await zeileAnlegen(tx, sha256, { bytes, dateiname: d.dateiname, quelle: "import", tags: d.tags });
     if (d.dokumenttyp?.trim()) {
       const typ = await dokumenttypMitNamen(tx, d.dokumenttyp);
-      await tx.insert(dokumentDokumenttypen).values({ dokumentId: dok.id, dokumenttypId: typ.id });
+      await tx.insert(documentDocumentTypesTable).values({ dokumentId: dok.id, dokumenttypId: typ.id });
     }
     // Korrespondent aus Paperless-ngx in die Liste (vorhandene Schreibweise ohne Groß- und Kleinschreibung) und zum Dokument
     if (v0.korrespondent) await korrespondentSetzen(tx, dok.id, (await korrespondentMitNamen(tx, v0.korrespondent)).id);
@@ -275,7 +279,7 @@ export async function dokumentUebernehmen(
         korrespondent: v0.korrespondent ?? undefined,
       });
     }
-    await tx.insert(importEintraege).values({
+    await tx.insert(importEntriesTable).values({
       importId,
       paperlessId: d.id,
       ergebnis: "uebernommen",
@@ -309,19 +313,19 @@ export async function erledigt(db: Database, importId: string): Promise<Set<numb
 export async function importVorschlagZu(db: Database, dokumentId: string) {
   const [e] = await db
     .select({
-      titel: importEintraege.titel,
-      korrespondent: importEintraege.korrespondent,
-      entstanden: importEintraege.entstanden,
+      titel: importEntriesTable.titel,
+      korrespondent: importEntriesTable.korrespondent,
+      entstanden: importEntriesTable.entstanden,
     })
-    .from(importEintraege)
+    .from(importEntriesTable)
     // Nach der bestätigten Löschung kein Vorschlag mehr: Titel und Korrespondent bleiben nur im versiegelten Ergebnis
     .where(
       and(
-        eq(importEintraege.dokumentId, dokumentId),
+        eq(importEntriesTable.dokumentId, dokumentId),
         sql`not exists (select 1 from loeschungen l where l.dokument_id = ${dokumentId} and l.bestaetigt_am is not null)`,
       ),
     )
-    .orderBy(sql`${importEintraege.erstelltAm} desc`)
+    .orderBy(sql`${importEntriesTable.erstelltAm} desc`)
     .limit(1);
   return e && (e.titel || e.korrespondent || e.entstanden) ? { ...e, herkunft: "Paperless-ngx" as const } : null;
 }

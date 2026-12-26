@@ -4,10 +4,10 @@ import { inArray, like, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Database } from "../db/client.ts";
 import {
+  archiveCopiesTable,
   archiveViewsTable,
-  archivfassungen,
   documentContentTable,
-  erechnungPruefungen,
+  eInvoiceValidationsTable,
   thumbnailsTable,
 } from "../db/schema.ts";
 import { unavailable } from "../unavailable.ts";
@@ -87,8 +87,8 @@ export async function retryStorageErrors(db: Database): Promise<number> {
     release(documentContentTable, documentContentTable.fehler),
     release(thumbnailsTable, thumbnailsTable.fehler),
     release(archiveViewsTable, archiveViewsTable.fehler),
-    release(archivfassungen, archivfassungen.fehler),
-    release(erechnungPruefungen, sql`${erechnungPruefungen.meldungen} -> 0 ->> 'text'`),
+    release(archiveCopiesTable, archiveCopiesTable.fehler),
+    release(eInvoiceValidationsTable, sql`${eInvoiceValidationsTable.meldungen} -> 0 ->> 'text'`),
   ]);
   return counts.reduce((sum, n) => sum + n, 0);
 }

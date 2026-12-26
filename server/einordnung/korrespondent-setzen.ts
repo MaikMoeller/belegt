@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Transaction } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { dokumentKorrespondenten, korrespondenten } from "../db/schema.ts";
+import { correspondentsTable, documentCorrespondentsTable } from "../db/schema.ts";
 import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
 /*
@@ -9,7 +9,7 @@ import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
  * auch, und ordnung.ts hängt selbst an der Einordnung.
  */
 
-export type Korrespondent = typeof korrespondenten.$inferSelect;
+export type Korrespondent = typeof correspondentsTable.$inferSelect;
 
 /**
  * Der Korrespondent mit diesem Namen (ohne Groß- und Kleinschreibung), angelegt, falls es ihn nicht gibt; gekürzt auf
@@ -19,7 +19,7 @@ export async function korrespondentMitNamen(tx: Transaction, name: string): Prom
   const n = name.trim().slice(0, 300);
   if (!n) throw new Error("Name fehlt");
   await tx.execute(sql`insert into korrespondenten (name) values (${n}) on conflict ((lower(name))) do nothing`);
-  const [k] = await tx.select().from(korrespondenten).where(sql`lower(${korrespondenten.name}) = lower(${n})`);
+  const [k] = await tx.select().from(correspondentsTable).where(sql`lower(${correspondentsTable.name}) = lower(${n})`);
   return k!;
 }
 
@@ -36,8 +36,8 @@ export async function listedCorrespondent(
 ): Promise<Korrespondent | null> {
   const [k] = await db
     .select()
-    .from(korrespondenten)
-    .where(sql`lower(${korrespondenten.name}) = lower(${name.trim().slice(0, 300)})`);
+    .from(correspondentsTable)
+    .where(sql`lower(${correspondentsTable.name}) = lower(${name.trim().slice(0, 300)})`);
   return k && (await isListed(db, k.id, sicht, documentId)) ? k : null;
 }
 
@@ -51,9 +51,9 @@ export async function isListed(
   if (!sicht?.bereich) return true;
   if (documentId) {
     const [current] = await db
-      .select({ id: dokumentKorrespondenten.korrespondentId })
-      .from(dokumentKorrespondenten)
-      .where(eq(dokumentKorrespondenten.dokumentId, documentId));
+      .select({ id: documentCorrespondentsTable.korrespondentId })
+      .from(documentCorrespondentsTable)
+      .where(eq(documentCorrespondentsTable.dokumentId, documentId));
     if (current?.id === id) return true;
   }
   const { nurEigeneMails, korrespondenten: allowed } = sicht.bereich;
@@ -68,16 +68,16 @@ export async function isListed(
 /** Setzt den Korrespondenten eines Dokuments (null entfernt ihn); derselbe noch einmal ändert nichts */
 export async function korrespondentSetzen(tx: Transaction, dokumentId: string, korrespondentId: string | null) {
   if (korrespondentId === null) {
-    await tx.delete(dokumentKorrespondenten).where(eq(dokumentKorrespondenten.dokumentId, dokumentId));
+    await tx.delete(documentCorrespondentsTable).where(eq(documentCorrespondentsTable.dokumentId, dokumentId));
     return;
   }
   await tx
-    .insert(dokumentKorrespondenten)
+    .insert(documentCorrespondentsTable)
     .values({ dokumentId, korrespondentId })
     .onConflictDoUpdate({
-      target: dokumentKorrespondenten.dokumentId,
+      target: documentCorrespondentsTable.dokumentId,
       set: { korrespondentId, geaendertAm: sql`now()` },
       // Gleicher Korrespondent: keine Änderung, kein Eintrag im Audit-Log
-      setWhere: sql`${dokumentKorrespondenten.korrespondentId} is distinct from excluded.korrespondent_id`,
+      setWhere: sql`${documentCorrespondentsTable.korrespondentId} is distinct from excluded.korrespondent_id`,
     });
 }
