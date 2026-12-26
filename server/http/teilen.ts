@@ -1,12 +1,19 @@
 import { z } from "zod";
 import type { NewSharedLink } from "../../shared/api/documents.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { abrufFesthalten, einloesenGeteilt, geteilteListen, TAGE, teilen, widerrufen } from "../freigabe/teilen.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
+import {
+  createSharedLink,
+  listSharedLinks,
+  recordLinkDownload,
+  redeemSharedLink,
+  revokeSharedLink,
+  SHARE_DURATIONS_DAYS,
+} from "../sharing/shared-links.ts";
 import { type App, type AppEnvironment, akteur, encodeFileName, Id } from "./common.ts";
 
-const Eingabe = z.object({ tage: z.union(TAGE.map((t) => z.literal(t))) });
+const Eingabe = z.object({ tage: z.union(SHARE_DURATIONS_DAYS.map((t) => z.literal(t))) });
 
 /** Antwort für Menschen, die den Link im Browser öffnen */
 const text = (meldung: string, status: 404 | 409 | 410) =>
@@ -44,7 +51,7 @@ export function teilenRouten(app: App, umgebung: AppEnvironment) {
       );
     const withheld = await originalWithheld(umgebung.db, dokument, null, load);
     if (withheld) return c.json({ fehler: `${WITHHELD[withheld]}; ein Link gäbe sie weiter` }, 409);
-    const link = await teilen(umgebung.db, dokument.id, akteur(c.get("nutzer")), eingabe.data.tage);
+    const link = await createSharedLink(umgebung.db, dokument.id, akteur(c.get("nutzer")), eingabe.data.tage);
     // Den Link gibt es nur in dieser Antwort; gespeichert ist nur sein Hash
     return c.json(
       { id: link.id, url: `${basis}/api/geteilt/${link.token}`, gueltigBis: link.gueltigBis } satisfies NewSharedLink,
@@ -56,7 +63,7 @@ export function teilenRouten(app: App, umgebung: AppEnvironment) {
     if (!inhaber(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     const id = Id.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ fehler: "Nicht gefunden" }, 404);
-    return c.json(await geteilteListen(umgebung.db, id.data));
+    return c.json(await listSharedLinks(umgebung.db, id.data));
   });
 
   app.post("/api/dokumente/:id/links/:link/widerrufen", async (c) => {
@@ -64,12 +71,12 @@ export function teilenRouten(app: App, umgebung: AppEnvironment) {
     const id = Id.safeParse(c.req.param("id"));
     const link = Id.safeParse(c.req.param("link"));
     const ok =
-      id.success && link.success && (await widerrufen(umgebung.db, id.data, link.data, akteur(c.get("nutzer"))));
+      id.success && link.success && (await revokeSharedLink(umgebung.db, id.data, link.data, akteur(c.get("nutzer"))));
     return ok ? c.json({ ok: true }) : c.json({ fehler: "Kein gültiger Link mit dieser ID" }, 404);
   });
 
   app.get("/api/geteilt/:token", async (c) => {
-    const link = await einloesenGeteilt(umgebung.db, c.req.param("token"));
+    const link = await redeemSharedLink(umgebung.db, c.req.param("token"));
     const dokument = link ? await loadDocument(umgebung.db, link.dokumentId) : null;
     if (!link || !dokument) return text("Der Link ist ungültig, abgelaufen oder widerrufen.", 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)
@@ -90,7 +97,7 @@ export function teilenRouten(app: App, umgebung: AppEnvironment) {
     // Auch für Links, die es schon vor dieser Regel gab
     if (await originalWithheld(umgebung.db, dokument, null, async () => new Uint8Array(bytes)))
       return text("Diese Datei wird nicht über einen Link weitergegeben.", 409);
-    if (!(await abrufFesthalten(umgebung.db, link.freigabeId)))
+    if (!(await recordLinkDownload(umgebung.db, link.freigabeId)))
       return text("Der Link ist ungültig, abgelaufen oder widerrufen.", 404);
     return c.body(new Uint8Array(bytes), 200, kopf);
   });

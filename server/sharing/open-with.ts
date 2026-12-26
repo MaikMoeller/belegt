@@ -10,44 +10,50 @@ import { shareLinksTable } from "../db/schema.ts";
  */
 
 /** Wie lange ein Link gilt; die App holt die Datei gleich nach dem Öffnen */
-export const GUELTIG_MINUTEN = 10;
+export const OPEN_WITH_EXPIRY_MINUTES = 10;
 
-export interface OeffnenMit {
+export interface OpenWith {
   /** Name der App auf dem Knopf, aus der Einstellung */
   name: string;
   /** Adresse der App mit {url} (Link auf die Datei), optional {name} (Dateiname) */
   url: string;
 }
 
-export type Zweck = "oeffnen" | "teilen";
+export type LinkPurpose = "oeffnen" | "teilen";
 
 export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 /** Form eines Links: 32 Zufallsbytes als base64url */
-export const tokenGueltig = (token: string) => /^[A-Za-z0-9_-]{43}$/.test(token);
+export const isLinkToken = (token: string) => /^[A-Za-z0-9_-]{43}$/.test(token);
 
 /** Legt eine Freigabe an; den Klartext gibt es nur hier */
-export async function freigeben(
+export async function createLinkGrant(
   db: Database,
-  dokumentId: string,
-  akteur: string,
-  minuten = GUELTIG_MINUTEN,
-  zweck: Zweck = "oeffnen",
+  documentId: string,
+  actor: string,
+  minutes = OPEN_WITH_EXPIRY_MINUTES,
+  purpose: LinkPurpose = "oeffnen",
 ) {
   const token = randomBytes(32).toString("base64url");
-  const gueltigBis = new Date(Date.now() + minuten * 60_000);
-  const [f] = await withActor(db, akteur, (tx) =>
+  const expiresAt = new Date(Date.now() + minutes * 60_000);
+  const [grant] = await withActor(db, actor, (tx) =>
     tx
       .insert(shareLinksTable)
-      .values({ dokumentId, tokenHash: tokenHash(token), erstelltVon: akteur, gueltigBis, zweck })
+      .values({
+        dokumentId: documentId,
+        tokenHash: tokenHash(token),
+        erstelltVon: actor,
+        gueltigBis: expiresAt,
+        zweck: purpose,
+      })
       .returning({ id: shareLinksTable.id }),
   );
-  return { id: f!.id, token, gueltigBis };
+  return { id: grant!.id, token, gueltigBis: expiresAt };
 }
 
 /** Das Dokument einer gültigen Freigabe für „Öffnen mit …“ oder null; ein geteilter Link gilt hier nicht */
-export async function einloesen(db: Database, token: string): Promise<string | null> {
-  if (!tokenGueltig(token)) return null;
-  const [f] = await db
+export async function redeemOpenWithLink(db: Database, token: string): Promise<string | null> {
+  if (!isLinkToken(token)) return null;
+  const [grant] = await db
     .select({ dokumentId: shareLinksTable.dokumentId })
     .from(shareLinksTable)
     .where(
@@ -57,12 +63,12 @@ export async function einloesen(db: Database, token: string): Promise<string | n
         gt(shareLinksTable.gueltigBis, sql`now()`),
       ),
     );
-  return f?.dokumentId ?? null;
+  return grant?.dokumentId ?? null;
 }
 
 /** Die Adresse der App mit eingesetztem Link und Dateinamen */
-export function zielAdresse(vorlage: string, werte: { url: string; name: string }): string {
-  return vorlage
-    .replaceAll("{url}", encodeURIComponent(werte.url))
-    .replaceAll("{name}", encodeURIComponent(werte.name));
+export function openWithUrl(template: string, values: { url: string; name: string }): string {
+  return template
+    .replaceAll("{url}", encodeURIComponent(values.url))
+    .replaceAll("{name}", encodeURIComponent(values.name));
 }

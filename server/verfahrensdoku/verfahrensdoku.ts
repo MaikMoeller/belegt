@@ -15,7 +15,6 @@ import { listHolds } from "../classification/classification.ts";
 import type { Database } from "../db/client.ts";
 import { readDatabaseAccess } from "../db/permissions.ts";
 import { ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
-import { geteiltZahlen } from "../freigabe/teilen.ts";
 import { classifierStatus } from "../learning/learning.ts";
 import { listen as regelnListen } from "../mail/regeln.ts";
 import { describeMatchingRules } from "../matching/suggestions.ts";
@@ -24,6 +23,7 @@ import { laeufeFuerVerfahrensdoku } from "../paperless/laeufe.ts";
 import { letztePruefung } from "../pruefung/kette.ts";
 import { sharedCheck } from "../pruefung/shared-check.ts";
 import { loadSettings as einstellungenLaden } from "../settings/settings.ts";
+import { countSharedLinks } from "../sharing/shared-links.ts";
 import { describeWorkflows } from "../workflows/description.ts";
 import { listen as zeitstempelListen } from "../zeitstempel/zeitstempel.ts";
 import { rechteBeschreiben } from "./datenbank.ts";
@@ -166,7 +166,7 @@ export async function verfahrensdoku(
     zahlen(db),
     sharedCheck(db),
     zeitstempelListen(db),
-    geteiltZahlen(db),
+    countSharedLinks(db),
     laeufeFuerVerfahrensdoku(db),
     describeWorkflows(db),
     describeMatchingRules(db),

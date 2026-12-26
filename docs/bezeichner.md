@@ -67,6 +67,7 @@ noch nicht hat, gelten für diese.
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Oberfläche: „Tags und Felder“, „Tags and fields“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder. Ihre Definitionen liegen unter `server/organization/`. Oberfläche: „Organization“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder. Für die Zuweisung zu Dokumenten steht `assignments`. Die Feldgrenzen `von` und `bis` entsprechen den Suffixen der URL-Filter. Oberfläche: „Organization“. |
+| Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
 | Recht | `permission` | Oberfläche: „Permission“. |
@@ -83,6 +84,7 @@ noch nicht hat, gelten für diese.
 | Sperre | `hold` | Ein gesperrtes Dokument: `held`. Oberfläche: „Hold“. |
 | Startseite | `start` | Oberfläche: „Start“. `startCounts` und `startRoutes`. |
 | Steuerpflichtiger | `taxpayer` | `Taxpayer`. |
+| Teilen per Link | `sharing`, `sharedLink` | Ordner `sharing/`, Antworttyp `SharedLink`. Beide Linkarten beruhen auf einer Freigabe (`linkGrant`). |
 | Verlängerung (der Aufbewahrung) | `extension` | `RetentionExtension`, `extendRetention`; bis wann ein Dokument damit bleibt: `keptUntil`. Oberfläche: „Extended retention“. |
 | Umschlag (SMTP) | `envelope` | Absender und Empfänger aus `MAIL FROM` und `RCPT TO`: `Envelope`. |
 | Verfahrensdokumentation | `procedureDocumentation` | Oberfläche: „Procedure documentation“. |
@@ -104,6 +106,8 @@ noch nicht hat, gelten für diese.
 ## Ausnahmen
 
 Eigennamen und Schreibweisen aus bestehenden Verträgen bleiben erhalten.
+- **Linkfreigaben**: Die gespeicherten Zwecke `"oeffnen"` und `"teilen"` sowie die API-, SQL- und
+  Berichtsfelder wie `gueltigBis` und `letzterAbruf` sind Teil der jeweiligen Verträge.
 
 - **GoBD**, **Z1** und **Z3**: die Grundsätze des Bundesfinanzministeriums und ihre Zugriffsarten. Die Oberfläche übersetzt
   sie auch nicht.
