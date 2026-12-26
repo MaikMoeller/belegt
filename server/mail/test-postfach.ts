@@ -1,6 +1,6 @@
-import type { Oeffnen } from "./abruf.ts";
 import { mailFolders } from "./mail-folders.ts";
 import type { ImapStore } from "./mailbox-store.ts";
+import type { OpenImapMailbox } from "./polling.ts";
 import { isTrashFolderName } from "./trash-folders.ts";
 
 /*
@@ -137,9 +137,9 @@ export function testPostfaecher() {
     konto(benutzer).ordner.set(ordner, neu);
   };
 
-  const oeffnen: Oeffnen = async (zugang) => {
-    const k = konto(zugang.benutzer);
-    if (zugang.schreiben && k.schreibenFehler > 0) {
+  const oeffnen: OpenImapMailbox = async (zugang) => {
+    const k = konto(zugang.username);
+    if (zugang.writable && k.schreibenFehler > 0) {
       k.schreibenFehler--;
       throw new Error("Verbindung abgebrochen");
     }
@@ -150,7 +150,7 @@ export function testPostfaecher() {
       if (!ordner) throw Object.assign(new Error("Command failed"), { serverResponseCode: "NONEXISTENT" });
       return ordner;
     };
-    let o = holen(zugang.ordner);
+    let o = holen(zugang.folder);
     const mail = (uid: number) => {
       const m = o.mails.get(uid);
       if (!m) throw new Error(`UID ${uid} gibt es nicht`);
@@ -167,14 +167,14 @@ export function testPostfaecher() {
     return {
       uidValidity: o.uidValidity,
       praefix: k.praefix,
-      async *neue(seit, ankuendigen) {
+      async *messagesAfter(seit, ankuendigen) {
         const da = [...o.mails].filter(([uid]) => uid > seit).sort(([a], [b]) => a - b);
         ankuendigen?.(da.map(([uid]) => uid));
-        for (const [uid, m] of da) if (!k.gesperrt.has(m.roh)) yield { uid, roh: m.roh };
+        for (const [uid, m] of da) if (!k.gesperrt.has(m.roh)) yield { uid, raw: m.roh };
       },
       einzeln: async (uid) => einzeln(k, o.mails.get(uid)?.roh),
       vorhandene: async (bis) => [...o.mails.keys()].filter((uid) => uid <= bis),
-      ordner: async () => zielordner(k),
+      folder: async () => zielordner(k),
       alleOrdner: {
         auflisten: async () => alleMailordner(k),
         async oeffnen(pfad) {
@@ -182,10 +182,10 @@ export function testPostfaecher() {
           return { uidValidity: o.uidValidity };
         },
       },
-      async schliessen() {},
-      ...(zugang.schreiben
+      async close() {},
+      ...(zugang.writable
         ? {
-            bearbeiten: {
+            editor: {
               gibtEs: async (uid) => o.mails.has(uid),
               roh: async (uid) => o.mails.get(uid)?.roh ?? null,
               flagge: (uid, flagge) => schreiben(`flagge ${uid} ${flagge}`, () => mail(uid).flaggen.add(flagge)),

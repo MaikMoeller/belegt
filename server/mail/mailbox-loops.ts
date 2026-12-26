@@ -1,12 +1,12 @@
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import { type AbrufOptionen, alleAbrufen } from "./abruf.ts";
 import { syncCompanyMailboxes } from "./company-mailboxes.ts";
-import { imapOeffnen } from "./imapflow.ts";
+import { openImapMailbox } from "./imapflow.ts";
 import { ANBIETER } from "./oauth.ts";
+import { type MailboxPollingOptions, pollAllMailboxes } from "./polling.ts";
 
 /* Schleifen des Workers (server/worker.ts) für Postfächer: abrufen und, davon unabhängig, die Liste der Firma abgleichen */
 
-export interface MailboxLoopOptions extends AbrufOptionen {
+export interface MailboxLoopOptions extends MailboxPollingOptions {
   /** Abstand der Abrufe (ABRUF_MINUTEN) */
   minuten: number;
   /** Für Tests */
@@ -19,9 +19,9 @@ const errorMessage = (err: unknown) => (err instanceof Error ? err.message : Str
 async function pollMailboxesOnce(
   umgebung: DocumentEnvironment,
   schluessel: Buffer,
-  optionen: AbrufOptionen,
+  optionen: MailboxPollingOptions,
 ): Promise<boolean> {
-  const results = await alleAbrufen(umgebung, schluessel, imapOeffnen, optionen);
+  const results = await pollAllMailboxes(umgebung, schluessel, openImapMailbox, optionen);
   for (const [name, e] of Object.entries(results)) {
     if (e.laeuft) {
       console.log(`Abruf ${name}: läuft schon in einem anderen Prozess oder wurde unterbrochen, später noch einmal`);

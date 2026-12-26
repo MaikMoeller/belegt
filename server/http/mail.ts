@@ -118,7 +118,7 @@ function returnRoute(app: App, umgebung: AppEnvironment) {
       const actor = akteur(c.get("nutzer"));
       const result = await returnMail(umgebung, schluessel, id.data, input.data, actor, oeffnen, {
         oauth,
-        abfragen,
+        fetchRequest: abfragen,
         onSend: accessReporter(c, umgebung.db, "zurueckgelegt"),
       });
       return c.json(result satisfies MailReturn, result.ergebnis === "abgelegt" ? 201 : 200);

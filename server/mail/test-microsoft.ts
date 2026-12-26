@@ -1,5 +1,5 @@
-import type { Oeffnen } from "./abruf.ts";
 import type { Abfragen } from "./oauth.ts";
+import type { OpenImapMailbox } from "./polling.ts";
 import { mailRoh, testPostfaecher } from "./test-postfach.ts";
 
 /*
@@ -76,8 +76,8 @@ export function testMicrosoft(users: TestUser[]) {
     throw new Error(`Unerwartete Anfrage an ${url.host}`);
   };
 
-  const oeffnen: Oeffnen = async (zugang) => {
-    if (zugang.accessToken !== IMAP_TOKEN || !stand.freigegeben.has(zugang.benutzer))
+  const oeffnen: OpenImapMailbox = async (zugang) => {
+    if (zugang.accessToken !== IMAP_TOKEN || !stand.freigegeben.has(zugang.username))
       throw Object.assign(new Error("Command failed"), {
         authenticationFailed: true,
         responseText: `AUTHENTICATE failed ${zugang.accessToken}`,

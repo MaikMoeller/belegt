@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testDatenbankUrl } from "../test-db.ts";
-import { alleAbrufen } from "./abruf.ts";
 import { syncCompanyMailboxes } from "./company-mailboxes.ts";
+import { pollAllMailboxes } from "./polling.ts";
 import { companyTest } from "./test-company.ts";
 
 /* Was sich am Firmenzugang nach dem Einrichten ändert: Mandant, Geheimnis, Postfächer, Entfernen */
@@ -82,15 +82,15 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
       for (const n of [1, 2, 3]) c.ms.einliefern("bernd@firma.example", c.ms.mailRoh(n));
       await verbinden("bernd@firma.example", ["posteingang"]);
       const [q] = await c.t.sql`select id from quellen`;
-      await alleAbrufen(
+      await pollAllMailboxes(
         c.t,
         c.t.schluessel,
         async (z) => {
           const p = await c.ms.oeffnen(z);
           return {
             ...p,
-            async *neue(seit: number) {
-              for await (const m of p.neue(seit)) {
+            async *messagesAfter(seit: number) {
+              for await (const m of p.messagesAfter(seit)) {
                 yield m;
                 if (m.uid !== 1) continue;
                 if (art === "verschwindet") {
@@ -105,7 +105,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
             },
           };
         },
-        { abfragen: c.ms.abfragen },
+        { fetchRequest: c.ms.abfragen },
       );
       expect(await anzahl("mails")).toBe(1);
       expect((await c.t.sql`select letzter_fehler from quellen`)[0]!.letzter_fehler).toBe(
@@ -121,16 +121,16 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
       await verbinden(`${wer}@firma.example`, ["posteingang"]);
     }
     const geoeffnet: string[] = [];
-    await alleAbrufen(
+    await pollAllMailboxes(
       c.t,
       c.t.schluessel,
       async (z) => {
-        geoeffnet.push(z.benutzer);
-        for (const q of await c.t.sql`select id from quellen where benutzer <> ${z.benutzer}`)
+        geoeffnet.push(z.username);
+        for (const q of await c.t.sql`select id from quellen where benutzer <> ${z.username}`)
           await senden("POST", `/api/quellen/${q.id}/deaktivieren`);
         return c.ms.oeffnen(z);
       },
-      { abfragen: c.ms.abfragen },
+      { fetchRequest: c.ms.abfragen },
     );
     expect(geoeffnet).toHaveLength(1);
     expect(await anzahl("mails")).toBe(1);

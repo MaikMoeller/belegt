@@ -3,12 +3,12 @@ import type { FetchedFolder } from "../../shared/api/operations.ts";
 import type { Transaction } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { mailboxFolders, mailboxSourcesTable } from "../db/schema.ts";
-import type { Postfach } from "./abruf.ts";
 import { CompanyAccessError } from "./company-access-error.ts";
 import { type FolderSteps, fetchFolder } from "./fetch-folder.ts";
 import type { MailFolder } from "./mail-folders.ts";
 import { MailboxInactiveError } from "./mailbox-active.ts";
 import { dropMissing } from "./missing-imap.ts";
+import type { OpenMailbox } from "./polling.ts";
 import { abrufFehler, fehlerGrund } from "./pruefen.ts";
 
 /*
@@ -35,7 +35,7 @@ async function foldersOfOtherSources(db: Database, q: Pick<SourceRow, "id" | "fi
   return new Set(andere.map((x) => x.ordner));
 }
 
-/** Nur der Lauf, der die Sperre hält (abruf-sperre.ts), schreibt den Stand */
+/** Nur der Lauf, der die Sperre hält (poll-lease.ts), schreibt den Stand */
 const heldBy = (quelleId: string, inhaber: string) =>
   sql`exists (select 1 from abruf_sperren where quelle_id = ${quelleId} and inhaber = ${inhaber})`;
 
@@ -94,15 +94,15 @@ const nextInTurn = (untried: string[], fehlerAn: (pfad: string) => string | null
  */
 async function eachFolder(
   folders: string[],
-  first: Postfach,
-  reopen: () => Promise<Postfach>,
-  fetch: (postfach: Postfach, pfad: string) => Promise<void>,
-): Promise<{ fehler: Map<string, unknown>; untried: string[]; alive: Postfach | null; close: () => Promise<void> }> {
+  first: OpenMailbox,
+  reopen: () => Promise<OpenMailbox>,
+  fetch: (postfach: OpenMailbox, pfad: string) => Promise<void>,
+): Promise<{ fehler: Map<string, unknown>; untried: string[]; alive: OpenMailbox | null; close: () => Promise<void> }> {
   const fehler = new Map<string, unknown>();
-  const lauf = { postfach: first as Postfach | null, lost: 0 };
+  const lauf = { postfach: first as OpenMailbox | null, lost: 0 };
   // Die erste Verbindung schließt der Aufrufer
   const close = async () => {
-    if (lauf.postfach !== first) await lauf.postfach?.schliessen().catch(() => {});
+    if (lauf.postfach !== first) await lauf.postfach?.close().catch(() => {});
   };
   for (const [i, pfad] of folders.entries()) {
     lauf.postfach ??= lauf.lost < MAX_LOST ? await reopen().catch(() => null) : null;
@@ -137,8 +137,8 @@ export async function fetchAllFolders(
     inhaber,
     geheimnisse,
     reopen,
-  }: { db: Database; q: SourceRow; inhaber: string; geheimnisse: string[]; reopen: () => Promise<Postfach> },
-  postfach: Postfach,
+  }: { db: Database; q: SourceRow; inhaber: string; geheimnisse: string[]; reopen: () => Promise<OpenMailbox> },
+  postfach: OpenMailbox,
   aufnehmen: FolderSteps["aufnehmen"],
 ) {
   const { alleOrdner } = postfach;

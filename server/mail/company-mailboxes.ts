@@ -5,12 +5,12 @@ import { decrypt } from "../crypto.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { companyAccess, companyMailboxes, mailboxSourcesTable } from "../db/schema.ts";
-import type { Ordner } from "./abruf.ts";
 import { companyApp, loadCompanyApp } from "./company-access.ts";
 import { CompanyAccessError } from "./company-access-error.ts";
 import { type CheckOptions, COMPANY_PROVIDERS, type CompanyProvider } from "./company-providers.ts";
 import { applyDirectory, dropForgottenMailboxes, recordSyncError } from "./company-sync.ts";
 import type { Abfragen } from "./oauth.ts";
+import type { Folder } from "./polling.ts";
 import { abrufFehler, bereinigen, fehlerGrund, GRUND_MELDUNG, type Grund } from "./pruefen.ts";
 
 /** Fällig nach 23 statt 24 Stunden, damit ein neues Postfach sicher am nächsten Tag gemeldet ist */
@@ -70,7 +70,7 @@ export const ConnectInput = z.object({
 const FOLDER_LABEL: Record<CompanyFolder, string> = { posteingang: "Posteingang", gesendet: "Gesendet" };
 
 /** Pfad des Ordners und der Name der Quelle hinter der Adresse; null: Der Ordner für Gesendetes fehlt */
-function chosenFolders(wahl: CompanyFolderChoice, ordner: Ordner[]): Map<string, string> | null {
+function chosenFolders(wahl: CompanyFolderChoice, ordner: Folder[]): Map<string, string> | null {
   // Der Posteingang steht für das ganze Postfach: Ihn öffnet der Abruf zuerst (all-folders.ts)
   if (wahl === "alle") return new Map([["INBOX", "alle Ordner"]]);
   const gesendet = wahl.includes("gesendet") ? ordner.filter((o) => o.gesendet) : [];

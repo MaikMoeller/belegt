@@ -51,7 +51,7 @@ describe.skipIf(!testDatenbankUrl)("Mail zurücklegen gegen Postgres", () => {
   const later = (id: string) =>
     runMailboxActions({ db: t.db, speicher: t.speicher }, t.schluessel, id, p.oeffnen, {
       now: new Date(Date.now() + 100 * 3_600_000),
-      abfragen: j.abfragen,
+      fetchRequest: j.abfragen,
     });
   const folder = (user: string, name = ZIEL) => [...(p.konto(user).ordner.get(name)?.mails.values() ?? [])];
   const documents = async () => (await t.sql`select count(*)::int as n from dokumente`)[0]!.n as number;

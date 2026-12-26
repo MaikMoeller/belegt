@@ -69,9 +69,9 @@ describe.skipIf(!testDatenbankUrl)("Löschen im Postfach über IMAP", () => {
       const mailbox = await p.oeffnen(access);
       const raw = async (uid: number) => {
         if (uid === 2) expect((await configure(id, change)).status).toBe(200);
-        return mailbox.bearbeiten!.roh(uid);
+        return mailbox.editor!.roh(uid);
       };
-      return { ...mailbox, bearbeiten: { ...mailbox.bearbeiten!, roh: raw } };
+      return { ...mailbox, editor: { ...mailbox.editor!, roh: raw } };
     };
     const result = await runMailboxActions(t, t.schluessel, id, openMailbox, { now: later });
     expect(result).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });

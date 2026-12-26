@@ -8,15 +8,15 @@ import type { PdfReader } from "@speicherstadt/pdf";
 import type { Auth, AuthenticatedUser } from "../auth.ts";
 import type { Versender } from "../benachrichtigungen/versand.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import type { Oeffnen } from "../mail/abruf.ts";
 import type { OAuthKonfig } from "../mail/oauth.ts";
+import type { OpenImapMailbox } from "../mail/polling.ts";
 import type { OpenWith } from "../sharing/open-with.ts";
 
 /** Was die HTTP-Schnittstelle von außen bekommt */
 export type AppEnvironment = DocumentEnvironment & {
   auth: Auth;
   encryptionKey?: Buffer;
-  openMailbox?: Oeffnen;
+  openMailbox?: OpenImapMailbox;
   pollIntervalMinutes?: number;
   /** Wie lange die Prüfung beim Anlegen eines Postfachs höchstens dauert (ms); Tests setzen es kurz */
   mailboxCheckTimeoutMs?: number;

@@ -1,14 +1,5 @@
 import type { FetchedFolders, MailboxActionLog, MailboxFolders } from "../../shared/api/operations.ts";
 import {
-  abrufen,
-  type Ordner,
-  QuelleEingabe,
-  anlegen as quelleAnlegen,
-  entfernen as quelleEntfernen,
-  listen as quellenListen,
-  aktivSetzen as quelleSchalten,
-} from "../mail/abruf.ts";
-import {
   isReadOnlySource,
   listMailboxFolders,
   loadMailboxActionLog,
@@ -19,6 +10,15 @@ import { listFetchedFolders } from "../mail/all-folders.ts";
 import { CompanyAccessError, NO_COMPANY_ACCESS } from "../mail/company-access-error.ts";
 import { GMAIL_READ_ONLY } from "../mail/gmail-source.ts";
 import { MailboxInactiveError } from "../mail/mailbox-active.ts";
+import {
+  type Folder,
+  MailboxSourceInput,
+  pollMailbox,
+  createMailboxSource as quelleAnlegen,
+  removeMailboxSource as quelleEntfernen,
+  listMailboxSources as quellenListen,
+  setMailboxSourceActive as quelleSchalten,
+} from "../mail/polling.ts";
 import { fehlerGrund, GRUND_MELDUNG, verbindungPruefen } from "../mail/pruefen.ts";
 import { QuelleAenderung, aendern as quelleAendern } from "../mail/quelle-aendern.ts";
 import { type App, type AppEnvironment, akteur, Id, isOwner } from "./common.ts";
@@ -26,9 +26,9 @@ import { type App, type AppEnvironment, akteur, Id, isOwner } from "./common.ts"
 /** Startet den ersten Abruf einer neuen Quelle, ohne auf ihn zu warten; ein Fehler steht danach in letzter_fehler */
 export function ersterAbruf(umgebung: AppEnvironment, quelleId: string) {
   if (!umgebung.encryptionKey || !umgebung.openMailbox) return;
-  abrufen(umgebung, umgebung.encryptionKey, quelleId, umgebung.openMailbox, {
+  pollMailbox(umgebung, umgebung.encryptionKey, quelleId, umgebung.openMailbox, {
     oauth: umgebung.oauth,
-    abfragen: umgebung.fetchRequest,
+    fetchRequest: umgebung.fetchRequest,
   }).catch(() => console.error(`Erster Abruf der Quelle ${quelleId}: ${GRUND_MELDUNG.unbekannt}`));
 }
 
@@ -50,7 +50,7 @@ function verwaltungRouten(app: App, umgebung: AppEnvironment) {
   app.post("/api/quellen", async (c) => {
     if (!isOwner(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     if (!umgebung.encryptionKey) return c.json({ fehler: "BELEGT_SCHLUESSEL fehlt auf dem Server" }, 503);
-    const eingabe = QuelleEingabe.safeParse(await c.req.json().catch(() => null));
+    const eingabe = MailboxSourceInput.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success)
       return c.json(
         {
@@ -124,9 +124,9 @@ function abrufRouten(app: App, umgebung: AppEnvironment) {
       return c.json({ fehler: "BELEGT_SCHLUESSEL fehlt auf dem Server" }, 503);
     try {
       return c.json(
-        await abrufen(umgebung, umgebung.encryptionKey, id.data, umgebung.openMailbox, {
+        await pollMailbox(umgebung, umgebung.encryptionKey, id.data, umgebung.openMailbox, {
           oauth: umgebung.oauth,
-          abfragen: umgebung.fetchRequest,
+          fetchRequest: umgebung.fetchRequest,
         }),
       );
     } catch (err) {
@@ -154,7 +154,7 @@ function abrufRouten(app: App, umgebung: AppEnvironment) {
     try {
       const ordner = await listMailboxFolders(umgebung, umgebung.encryptionKey, id.data, umgebung.openMailbox, {
         oauth: umgebung.oauth,
-        abfragen: umgebung.fetchRequest,
+        fetchRequest: umgebung.fetchRequest,
       });
       return ordner ? c.json({ ordner } satisfies MailboxFolders) : c.json({ fehler: "Nicht gefunden" }, 404);
     } catch (err) {
@@ -180,15 +180,15 @@ function aktionRouten(app: App, umgebung: AppEnvironment) {
       );
     if (eingabe.data.aktion !== "keine" && (await isReadOnlySource(umgebung.db, id.data)))
       return c.json({ fehler: GMAIL_READ_ONLY }, 409);
-    let ziel: Ordner | null = null;
+    let ziel: Folder | null = null;
     if (eingabe.data.aktion === "verschieben") {
       if (!umgebung.encryptionKey || !umgebung.openMailbox)
         return c.json({ fehler: "BELEGT_SCHLUESSEL fehlt auf dem Server" }, 503);
-      let ordner: Ordner[] | null;
+      let ordner: Folder[] | null;
       try {
         ordner = await listMailboxFolders(umgebung, umgebung.encryptionKey, id.data, umgebung.openMailbox, {
           oauth: umgebung.oauth,
-          abfragen: umgebung.fetchRequest,
+          fetchRequest: umgebung.fetchRequest,
         });
       } catch (err) {
         return c.json({ fehler: foldersError(err) }, 502);

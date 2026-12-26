@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDatenbankUrl } from "../test-db.ts";
-import { alleAbrufen } from "./abruf.ts";
+import { pollAllMailboxes } from "./polling.ts";
 import { companyTest } from "./test-company.ts";
 
 const ANNA = "anna@firma.example";
@@ -103,7 +103,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfach mit allen Ordnern", () => {
     einliefern("INBOX");
     await verbinden(ANNA, "alle");
     const mitListe = (aendern: (liste: { pfad: string; ausgenommen: boolean }[]) => typeof liste) =>
-      alleAbrufen(
+      pollAllMailboxes(
         c.t,
         c.t.schluessel,
         async (z) => {
@@ -113,7 +113,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfach mit allen Ordnern", () => {
             alleOrdner: { ...p.alleOrdner!, auflisten: async () => aendern(await p.alleOrdner!.auflisten()) },
           };
         },
-        { abfragen: c.ms.abfragen },
+        { fetchRequest: c.ms.abfragen },
       );
     const [r] = Object.values(
       await mitListe((l) => {
@@ -226,7 +226,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfach mit allen Ordnern", () => {
     for (const o of ["INBOX", "Kunden"]) einliefern(o);
     await verbinden(ANNA, "alle");
     const { id } = await quelle();
-    const lauf = await alleAbrufen(
+    const lauf = await pollAllMailboxes(
       c.t,
       c.t.schluessel,
       async (z) => {
@@ -237,7 +237,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfach mit allen Ordnern", () => {
         };
         return { ...p, alleOrdner: { ...p.alleOrdner!, oeffnen } };
       },
-      { abfragen: c.ms.abfragen },
+      { fetchRequest: c.ms.abfragen },
     );
     expect(Object.values(lauf)[0]).toMatchObject({ neu: 1, fehler: null, deaktiviert: true });
     expect((await postfach(ANNA)).alleOrdner).toBe("deaktiviert");

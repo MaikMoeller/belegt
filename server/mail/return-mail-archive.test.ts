@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
-import type { Oeffnen } from "./abruf.ts";
+import type { OpenImapMailbox } from "./polling.ts";
 import { runMailboxActions } from "./run-actions.ts";
 import { testJmapStore } from "./test-jmap-store.ts";
 import { mailRoh, testPostfaecher } from "./test-postfach.ts";
@@ -23,7 +23,7 @@ describe.skipIf(!testDatenbankUrl)("Zurücklegen: Archivieren fällt nie aus, ge
     after?: () => number | null;
     load?: () => Promise<void>;
   } = {};
-  const oeffnen: Oeffnen = async (access) => {
+  const oeffnen: OpenImapMailbox = async (access) => {
     const mailbox = await p.oeffnen(access);
     const { ablage } = mailbox;
     if (!ablage) return mailbox;
@@ -213,7 +213,7 @@ describe.skipIf(!testDatenbankUrl)("Zurücklegen: Archivieren fällt nie aus, ge
     expect((await giveBack(await archive(raw), quelle)).body).toMatchObject({ ergebnis: "vorhanden" });
     const done = await runMailboxActions({ db: t.db, speicher: t.speicher }, t.schluessel, quelle, p.oeffnen, {
       now: new Date(Date.now() + 100 * 3_600_000),
-      abfragen: j.abfragen,
+      fetchRequest: j.abfragen,
     });
     expect(done).toEqual({ ausgefuehrt: 0, entfallen: 1, fehler: 0 });
     expect(j.state.mails.has(known)).toBe(true);

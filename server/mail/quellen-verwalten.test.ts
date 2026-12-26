@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decrypt } from "../crypto.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { abrufen, type Oeffnen } from "./abruf.ts";
+import { type OpenImapMailbox, pollMailbox } from "./polling.ts";
 import { runMailboxActions } from "./run-actions.ts";
 import { mailRoh, testPostfaecher } from "./test-postfach.ts";
 
@@ -214,12 +214,12 @@ describe.skipIf(!testDatenbankUrl)("Postfächer ändern und entfernen", () => {
     const benutzer = "rennen@example.org";
     const id = await quelle(benutzer);
     p.einliefern(benutzer, mailRoh(1, "rennen"));
-    const mittendrin: Oeffnen = async (zugang) => {
+    const mittendrin: OpenImapMailbox = async (zugang) => {
       const postfach = await p.oeffnen(zugang);
       return {
         ...postfach,
-        async *neue(seit) {
-          for await (const n of postfach.neue(seit)) {
+        async *messagesAfter(seit) {
+          for await (const n of postfach.messagesAfter(seit)) {
             // Wie ein PATCH, der Ordner ändert und den Stand zurücksetzt
             await t.sql`update quellen set ordner = 'Rechnungen', letzte_uid = 0, uid_validity = null where id = ${id}`;
             yield n;
@@ -227,7 +227,7 @@ describe.skipIf(!testDatenbankUrl)("Postfächer ändern und entfernen", () => {
         },
       };
     };
-    expect((await abrufen({ db: t.db, speicher: t.speicher }, t.schluessel, id, mittendrin)).neu).toBe(1);
+    expect((await pollMailbox({ db: t.db, speicher: t.speicher }, t.schluessel, id, mittendrin)).neu).toBe(1);
     expect(await zeile(id)).toMatchObject({ letzte_uid: 0, uid_validity: null });
   });
 
@@ -238,12 +238,12 @@ describe.skipIf(!testDatenbankUrl)("Postfächer ändern und entfernen", () => {
     p.einliefern(benutzer, mailRoh(1, "wechselt"));
     const stand = () => t.sql`select letzter_abruf, letzter_fehler from quellen where id = ${id}`;
     const vorher = await stand();
-    const mittendrin: Oeffnen = async (zugang) => {
+    const mittendrin: OpenImapMailbox = async (zugang) => {
       const postfach = await p.oeffnen(zugang);
       return {
         ...postfach,
-        async *neue(seit) {
-          for await (const n of postfach.neue(seit)) {
+        async *messagesAfter(seit) {
+          for await (const n of postfach.messagesAfter(seit)) {
             // Wie ein PATCH mit neuem Server und Benutzer: Zeile gesperrt und geändert, erst nach dem Aufnehmen fertig
             await new Promise<void>((bereit) => {
               void t.sql.begin(async (tx) => {
@@ -258,7 +258,7 @@ describe.skipIf(!testDatenbankUrl)("Postfächer ändern und entfernen", () => {
         },
       };
     };
-    expect((await abrufen({ db: t.db, speicher: t.speicher }, t.schluessel, id, mittendrin)).neu).toBe(1);
+    expect((await pollMailbox({ db: t.db, speicher: t.speicher }, t.schluessel, id, mittendrin)).neu).toBe(1);
     expect((await t.sql`select count(*)::int as n from postfach_mails where quelle_id = ${id}`)[0]!.n).toBe(0);
     expect(await stand()).toEqual(vorher);
   });

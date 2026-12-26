@@ -73,6 +73,7 @@ noch nicht hat, gelten für diese.
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
 | Prüfung, Nachweis | `audit`, `evidence` | `checkChain` für die Prüfung der Kette, `DocumentEvidence` für den Nachweis zum Original. |
+| Postfachabruf | `mailboxPolling` | `pollMailbox`, `pollAllMailboxes`; die Abrufsperre heißt `pollLease`. Benutzernamen und Ordner im HTTP-Vertrag bleiben unter den bisherigen Schlüsseln. |
 | Recht | `permission` | Oberfläche: „Permission“. |
 | Regel (Vorschlag beim Einordnen) | `rule` | `Rule`; der Vorschlag heißt `Suggestion`, vorschlagen `suggest`. |
 | Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter) für Variablen und Funktionen; die Werte (`"inhaber"`, `"pruefer"` …) bleiben. |

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { abrufen } from "./abruf.ts";
+import { pollMailbox } from "./polling.ts";
 import { GRUND_MELDUNG } from "./pruefen.ts";
 import { jmapServer } from "./test-jmap.ts";
 
@@ -13,7 +13,7 @@ describe.skipIf(!testDatenbankUrl)("JMAP-Abruf gegen Postgres", () => {
   const keinImap = async () => {
     throw new Error("kein IMAP");
   };
-  const holen = () => abrufen(t, t.schluessel, quelle, keinImap, { abfragen: s.abfragen });
+  const holen = () => pollMailbox(t, t.schluessel, quelle, keinImap, { fetchRequest: s.abfragen });
 
   beforeAll(async () => {
     t = await testApp({ openMailbox: keinImap, fetchRequest: s.abfragen });

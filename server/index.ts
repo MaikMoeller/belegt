@@ -10,9 +10,9 @@ import { databaseAccessWarning } from "./db/permissions.ts";
 import { isSetupComplete } from "./db/status.ts";
 import { readEnv } from "./env.ts";
 import { createClientIpResolver, parseTrustedProxies } from "./http/client-ip.ts";
-import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
-import { imapOeffnen } from "./mail/imapflow.ts";
+import { openImapMailbox } from "./mail/imapflow.ts";
 import { oauthAusEnv } from "./mail/oauth.ts";
+import { releaseHeldLocks } from "./mail/poll-lease.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { onShutdown } from "./shutdown.ts";
 import { storageFromEnv } from "./storage/configuration.ts";
@@ -59,7 +59,7 @@ const app = createApp({
   speicher: storage,
   auth,
   encryptionKey: encryptionKey,
-  openMailbox: imapOeffnen,
+  openMailbox: openImapMailbox,
   pollIntervalMinutes: env.ABRUF_MINUTEN,
   oauth: oauthAusEnv(env),
   oidcName: oidc?.name,

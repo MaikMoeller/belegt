@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { abrufen } from "./abruf.ts";
+import { pollMailbox } from "./polling.ts";
 import { MAX_ATTEMPTS, runMailboxActions } from "./run-actions.ts";
 import { mailRoh, testPostfaecher } from "./test-postfach.ts";
 
@@ -31,7 +31,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     return id;
   }
   const configure = (id: string, action: Record<string, unknown>) => request(`/api/quellen/${id}/aktion`, json(action));
-  const pollMailbox = async (id: string) => (await request(`/api/quellen/${id}/abrufen`, { method: "POST" })).json();
+  const pollByRequest = async (id: string) => (await request(`/api/quellen/${id}/abrufen`, { method: "POST" })).json();
   const runActions = (id: string, now = new Date()) =>
     runMailboxActions({ db: t.db, speicher: t.speicher }, t.schluessel, id, p.oeffnen, { now });
   const entries = (id: string) =>
@@ -50,7 +50,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
   it("tut ohne eingestellte Aktion nichts im Postfach und merkt nichts vor", async () => {
     const id = await source("keine@example.org");
     p.einliefern("keine@example.org", mailRoh(1, "keine"));
-    expect(await pollMailbox(id)).toEqual({ neu: 1, doppelt: 0, anhaengeVorhanden: 0, fehler: null });
+    expect(await pollByRequest(id)).toEqual({ neu: 1, doppelt: 0, anhaengeVorhanden: 0, fehler: null });
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
     expect(await entries(id)).toEqual([]);
     expect(p.konto("keine@example.org").aufrufe).toEqual([]);
@@ -63,7 +63,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     p.einliefern("gelesen@example.org", mailRoh(2, "gelesen"));
     // Vor dem Abruf gibt es nichts zu tun, auch nicht für die Mails im Postfach
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
-    await pollMailbox(id);
+    await pollByRequest(id);
     // Vorgemerkt sind nur Mails, deren Dokument im Archiv liegt
     const [archived] = await t.sql`select count(*)::int as n from postfach_mails pm
                                    join dokumente d on d.id = pm.dokument_id and d.sha256 = pm.sha256
@@ -73,7 +73,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     expect(p.konto("gelesen@example.org").aufrufe).toEqual(["flagge 1 \\Seen", "flagge 2 \\Seen"]);
     // Ein zweiter Lauf und ein zweiter Abruf ändern nichts mehr
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
-    expect(await pollMailbox(id)).toEqual({ neu: 0, doppelt: 0, anhaengeVorhanden: 0, fehler: null });
+    expect(await pollByRequest(id)).toEqual({ neu: 0, doppelt: 0, anhaengeVorhanden: 0, fehler: null });
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
     expect(p.konto("gelesen@example.org").aufrufe).toHaveLength(2);
     expect(await entries(id)).toMatchObject([
@@ -96,7 +96,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     form.append("datei", new File([mailRoh(1, "flagge")], "flagge.eml"));
     expect((await request("/api/mails", { method: "POST", body: form })).status).toBe(201);
     p.einliefern("flagge@example.org", mailRoh(1, "flagge"));
-    expect(await pollMailbox(id)).toEqual({ neu: 0, doppelt: 1, anhaengeVorhanden: 0, fehler: null });
+    expect(await pollByRequest(id)).toEqual({ neu: 0, doppelt: 1, anhaengeVorhanden: 0, fehler: null });
     expect(await runActions(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
     expect(p.konto("flagge@example.org").aufrufe).toEqual(["flagge 1 \\Flagged"]);
   });
@@ -114,7 +114,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     expect((await configure(id, { aktion: "verschieben", ziel: "Archiv" })).status).toBe(200);
     p.einliefern(user, mailRoh(1, "verschieben"));
     p.einliefern(user, mailRoh(2, "verschieben"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 2, entfallen: 0, fehler: 0 });
     expect(p.konto(user).ordner.get("INBOX")!.mails.size).toBe(0);
     expect(p.konto(user).ordner.get("Archiv")!.mails.size).toBe(2);
@@ -127,7 +127,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     // Der Ordner verschwindet: Fehler festgehalten, begrenzt wiederholt, danach fehlgeschlagen
     p.konto(user).ordner.delete("Archiv");
     p.einliefern(user, mailRoh(3, "verschieben"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     let now = new Date();
     expect(await runActions(id, now)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 1 });
     expect((await entries(id))[2]).toMatchObject({
@@ -152,7 +152,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     const id = await source(user);
     await configure(id, { aktion: "gelesen" });
     const uid = p.einliefern(user, mailRoh(1, "weg"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     p.konto(user).ordner.get("INBOX")!.mails.delete(uid);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 1, fehler: 0 });
     expect(await readActionLog(id)).toMatchObject([
@@ -167,14 +167,14 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     await configure(id, { aktion: "markieren" });
     p.einliefern(user, mailRoh(1, "uv"));
     p.einliefern(user, mailRoh(2, "uv"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     // Der Server nummeriert neu: die alte UID 2 ist jetzt eine andere Mail
     p.konto(user).ordner.get("INBOX")!.mails.delete(1);
     p.neuNummerieren(user);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 2, fehler: 0 });
     expect(p.konto(user).aufrufe).toEqual([]);
     // Der nächste Abruf beginnt von vorn, erkennt die Mail als doppelt und merkt sie mit der neuen UID vor
-    expect(await pollMailbox(id)).toEqual({ neu: 0, doppelt: 1, anhaengeVorhanden: 0, fehler: null });
+    expect(await pollByRequest(id)).toEqual({ neu: 0, doppelt: 1, anhaengeVorhanden: 0, fehler: null });
     expect(await runActions(id)).toEqual({ ausgefuehrt: 1, entfallen: 0, fehler: 0 });
     expect(p.konto(user).aufrufe).toEqual(["flagge 1 \\Flagged"]);
     const renumbered = p.konto(user).ordner.get("INBOX")!.mails.get(1)!;
@@ -192,7 +192,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
         throw new Error("Platte voll");
       },
     };
-    const result = await abrufen({ db: t.db, speicher: brokenStorage }, t.schluessel, id, p.oeffnen);
+    const result = await pollMailbox({ db: t.db, speicher: brokenStorage }, t.schluessel, id, p.oeffnen);
     expect(result).toEqual({ neu: 0, doppelt: 0, anhaengeVorhanden: 0, fehler: "Platte voll" });
     expect(await entries(id)).toEqual([]);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 0 });
@@ -204,7 +204,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     const id = await source(user);
     await configure(id, { aktion: "gelesen" });
     p.einliefern(user, mailRoh(1, "hash"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     const [e] = await t.sql`select sha256 from postfach_mails where quelle_id = ${id}`;
     await writeFile(t.speicher.pfad(e!.sha256), "verändert");
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 1 });
@@ -218,7 +218,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     await configure(id, { aktion: "markieren" });
     p.einliefern(user, mailRoh(1, "abbruch"));
     p.einliefern(user, mailRoh(2, "abbruch"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     p.konto(user).schreibenFehler = 1;
     const now = new Date();
     expect(await runActions(id, now)).toEqual({ ausgefuehrt: 0, entfallen: 0, fehler: 2 });
@@ -241,15 +241,15 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     const id = await source(user);
     await configure(id, { aktion: "gelesen" });
     for (const n of [1, 2]) p.einliefern(user, mailRoh(n, "aus"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     const schalten = (wie: string) => request(`/api/quellen/${id}/${wie}`, { method: "POST" });
     await runMailboxActions({ db: t.db, speicher: t.speicher }, t.schluessel, id, async (z) => {
       const box = await p.oeffnen(z);
       const flagge = async (uid: number, f: "\\Seen" | "\\Flagged") => {
-        await box.bearbeiten!.flagge(uid, f);
+        await box.editor!.flagge(uid, f);
         await schalten("deaktivieren");
       };
-      return { ...box, bearbeiten: { ...box.bearbeiten!, flagge } };
+      return { ...box, editor: { ...box.editor!, flagge } };
     });
     expect(p.konto(user).aufrufe).toEqual(["flagge 1 \\Seen"]);
     p.einliefern(user, mailRoh(3, "aus"));
@@ -260,7 +260,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     ]);
     // Wieder an: weiter, wo es war
     await schalten("aktivieren");
-    expect(await pollMailbox(id)).toMatchObject({ neu: 1, doppelt: 0 });
+    expect(await pollByRequest(id)).toMatchObject({ neu: 1, doppelt: 0 });
     expect(await runActions(id)).toEqual({ ausgefuehrt: 2, entfallen: 0, fehler: 0 });
   });
 
@@ -269,7 +269,7 @@ describe.skipIf(!testDatenbankUrl)("Aktionen im Postfach über IMAP", () => {
     const id = await source(user);
     await configure(id, { aktion: "gelesen" });
     p.einliefern(user, mailRoh(1, "ab"));
-    await pollMailbox(id);
+    await pollByRequest(id);
     expect((await configure(id, { aktion: "keine" })).status).toBe(200);
     expect(await runActions(id)).toEqual({ ausgefuehrt: 0, entfallen: 1, fehler: 0 });
     expect(await readActionLog(id)).toMatchObject([{ aktion: "keine", ergebnis: "entfallen" }]);

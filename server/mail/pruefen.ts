@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { MailboxCheckReason } from "../../shared/api/operations.ts";
-import type { Oeffnen, Ordner, QuelleEingabe, Zugang } from "./abruf.ts";
-import { type Abfragen, jmapPruefen } from "./jmap.ts";
+import { checkJmapMailbox, type JmapFetch } from "./jmap.ts";
+import type { Folder, MailboxConnection, MailboxSourceInput, OpenImapMailbox } from "./polling.ts";
 
 /** Wie lange die Prüfung einer neuen Verbindung höchstens dauert, bevor sie mit „zeit“ abbricht */
 export const PRUEF_ZEIT_MS = 15_000;
@@ -140,13 +140,17 @@ async function mitFrist<T>(lauf: () => Promise<T>, zeitMs: number): Promise<T> {
  * schließt sich selbst, sobald es da ist (finally).
  * shortcut: IMAP hat kein Signal, imapflow läuft bis zu seinem socketTimeout weiter
  */
-export const imapPruefen = (zugang: Zugang, oeffnen: Oeffnen, zeitMs = PRUEF_ZEIT_MS): Promise<Ordner[]> =>
+export const imapPruefen = (
+  zugang: MailboxConnection,
+  oeffnen: OpenImapMailbox,
+  zeitMs = PRUEF_ZEIT_MS,
+): Promise<Folder[]> =>
   mitFrist(async () => {
     const postfach = await oeffnen(zugang);
     try {
-      return (await postfach.ordner?.()) ?? [];
+      return (await postfach.folder?.()) ?? [];
     } finally {
-      await postfach.schliessen().catch(() => {});
+      await postfach.close().catch(() => {});
     }
   }, zeitMs);
 
@@ -156,23 +160,23 @@ export const imapPruefen = (zugang: Zugang, oeffnen: Oeffnen, zeitMs = PRUEF_ZEI
  * aufgehende Verbindung wird geschlossen.
  */
 export async function verbindungPruefen(
-  eingabe: z.infer<typeof QuelleEingabe>,
-  oeffnen: Oeffnen,
-  { abfragen, zeitMs = PRUEF_ZEIT_MS }: { abfragen?: Abfragen; zeitMs?: number } = {},
+  eingabe: z.infer<typeof MailboxSourceInput>,
+  oeffnen: OpenImapMailbox,
+  { abfragen, zeitMs = PRUEF_ZEIT_MS }: { abfragen?: JmapFetch; zeitMs?: number } = {},
 ): Promise<Pruefung> {
-  const zugang: Zugang = {
+  const zugang: MailboxConnection = {
     host: eingabe.host,
     port: eingabe.port,
     tls: eingabe.tls,
-    benutzer: eingabe.benutzer,
-    passwort: eingabe.passwort,
-    ordner: eingabe.ordner,
+    username: eingabe.benutzer,
+    password: eingabe.passwort,
+    folder: eingabe.ordner,
   };
   const jmap = async () => {
     // Nach der Frist bricht der Abruf selbst ab
     const signal = AbortSignal.timeout(zeitMs);
-    const begrenzt: Abfragen = (url, init) => (abfragen ?? fetch)(url, { ...init, signal });
-    if (!(await jmapPruefen(zugang, begrenzt))) throw new Error(`JMAP: Ordner ${zugang.ordner} nicht gefunden`);
+    const begrenzt: JmapFetch = (url, init) => (abfragen ?? fetch)(url, { ...init, signal });
+    if (!(await checkJmapMailbox(zugang, begrenzt))) throw new Error(`JMAP: Ordner ${zugang.folder} nicht gefunden`);
   };
   try {
     await (eingabe.art === "jmap" ? mitFrist(jmap, zeitMs) : imapPruefen(zugang, oeffnen, zeitMs));

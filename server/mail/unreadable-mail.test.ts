@@ -6,8 +6,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen } from "../test-zugaenge.ts";
-import { abrufen, anlegen } from "./abruf.ts";
 import { ingestMail } from "./mail-import.ts";
+import { createMailboxSource, pollMailbox } from "./polling.ts";
 import { smtpServer } from "./smtp.ts";
 import { longTextWithAttachment, UNPARSABLE, UNSTORABLE, withAttachment } from "./test-unreadable-mail.ts";
 
@@ -146,7 +146,7 @@ describe.skipIf(!testDatenbankUrl)("Mails, die sich nicht zerlegen lassen, werde
   });
 
   it("holt ein Postfach weiter ab, auch wenn solche Mails dazwischen liegen", async () => {
-    const box = await anlegen(
+    const box = await createMailboxSource(
       t.db,
       t.schluessel,
       { name: "Box", host: "h", port: 993, tls: true, benutzer: "b", passwort: "p", ordner: "INBOX", art: "imap" },
@@ -154,14 +154,14 @@ describe.skipIf(!testDatenbankUrl)("Mails, die sich nicht zerlegen lassen, werde
     );
     const last = new TextEncoder().encode("Subject: Danach\r\n\r\nText");
     const messages = [...ALL.map(([, make]) => make()), last];
-    const result = await abrufen(t, t.schluessel, box.id, async () => ({
+    const result = await pollMailbox(t, t.schluessel, box.id, async () => ({
       uidValidity: 1,
-      async *neue() {
-        for (const [i, roh] of messages.entries()) yield { uid: i + 1, roh };
+      async *messagesAfter() {
+        for (const [i, roh] of messages.entries()) yield { uid: i + 1, raw: roh };
       },
       einzeln: async () => "weg",
       vorhandene: async () => [],
-      async schliessen() {},
+      async close() {},
     }));
     expect(result.fehler).toBeNull();
     expect(result.neu + result.doppelt).toBe(messages.length);

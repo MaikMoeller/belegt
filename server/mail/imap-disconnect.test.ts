@@ -2,8 +2,8 @@ import net from "node:net";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { abrufen, type Oeffnen } from "./abruf.ts";
-import { imapOeffnen } from "./imapflow.ts";
+import { openImapMailbox } from "./imapflow.ts";
+import { type OpenImapMailbox, pollMailbox } from "./polling.ts";
 import { GRUND_MELDUNG } from "./pruefen.ts";
 import { mailRoh, testPostfaecher } from "./test-postfach.ts";
 
@@ -77,7 +77,7 @@ describe.skipIf(!testDatenbankUrl)("Verbindung bricht beim Abruf ab", () => {
   let id: string;
   const uncaught: unknown[] = [];
   const onUncaught = (err: unknown) => uncaught.push(err);
-  const open: Oeffnen = (access) => imapOeffnen({ ...access, host: "127.0.0.1", port: server.port });
+  const open: OpenImapMailbox = (access) => openImapMailbox({ ...access, host: "127.0.0.1", port: server.port });
 
   beforeAll(async () => {
     process.on("uncaughtExceptionMonitor", onUncaught);
@@ -109,7 +109,7 @@ describe.skipIf(!testDatenbankUrl)("Verbindung bricht beim Abruf ab", () => {
     async (ending) => {
       server.state.ending = ending;
       limits.socketMs = ending === "silent" ? 500 : 60_000;
-      expect(await abrufen(t, t.schluessel, id, open)).toMatchObject({ fehler: GRUND_MELDUNG.server });
+      expect(await pollMailbox(t, t.schluessel, id, open)).toMatchObject({ fehler: GRUND_MELDUNG.server });
       await new Promise((ok) => setTimeout(ok, 200));
       expect(uncaught).toEqual([]);
       const [source] = await t.sql`select letzter_fehler,
@@ -121,7 +121,7 @@ describe.skipIf(!testDatenbankUrl)("Verbindung bricht beim Abruf ab", () => {
   it("holt beim nächsten Abruf den Rest", async () => {
     server.state.ending = "none";
     limits.socketMs = 60_000;
-    expect(await abrufen(t, t.schluessel, id, open)).toMatchObject({ fehler: null });
+    expect(await pollMailbox(t, t.schluessel, id, open)).toMatchObject({ fehler: null });
     const mails = await t.sql`select betreff from mails order by betreff`;
     expect(mails).toHaveLength(2);
   });

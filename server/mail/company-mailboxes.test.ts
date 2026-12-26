@@ -3,8 +3,8 @@ import { meldungenSammeln } from "../benachrichtigungen/anlaesse.ts";
 import { Anlaesse } from "../benachrichtigungen/einstellungen.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
-import { alleAbrufen } from "./abruf.ts";
 import { syncCompanyMailboxes } from "./company-mailboxes.ts";
+import { pollAllMailboxes } from "./polling.ts";
 import { companyTest } from "./test-company.ts";
 import { testUser } from "./test-microsoft.ts";
 
@@ -127,14 +127,14 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
     c.ms.einliefern("info@firma.example", c.ms.mailRoh(1));
     vi.spyOn(console, "error").mockImplementation(() => {});
     // Eine Quelle wird entfernt, nachdem der Lauf die Liste gelesen hat; ihr Abruf wirft
-    await alleAbrufen(
+    await pollAllMailboxes(
       c.t,
       c.t.schluessel,
       async (z) => {
-        if (z.benutzer.startsWith("anna")) await c.t.sql`delete from quellen where benutzer = 'bernd@firma.example'`;
+        if (z.username.startsWith("anna")) await c.t.sql`delete from quellen where benutzer = 'bernd@firma.example'`;
         return c.ms.oeffnen(z);
       },
-      { abfragen: c.ms.abfragen },
+      { fetchRequest: c.ms.abfragen },
     );
     expect(await anzahl("mails")).toBe(1);
   });

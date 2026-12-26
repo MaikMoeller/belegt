@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decrypt } from "../crypto.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { abrufen, type Zugang } from "./abruf.ts";
 import { starten, vorgangLesen } from "./oauth.ts";
+import { type MailboxConnection, pollMailbox } from "./polling.ts";
 import { GEHEIMNIS_MELDUNG, GRUND_MELDUNG } from "./pruefen.ts";
 
 const schluessel = Buffer.alloc(32, 7);
@@ -49,15 +49,15 @@ describe.skipIf(!testDatenbankUrl)("OAuth gegen Postgres", () => {
       id_token: idToken(email),
     });
   };
-  const zuletzt: { zugang: Zugang | null } = { zugang: null };
-  const oeffnen = async (zugang: Zugang) => {
+  const zuletzt: { zugang: MailboxConnection | null } = { zugang: null };
+  const oeffnen = async (zugang: MailboxConnection) => {
     zuletzt.zugang = zugang;
     return {
       uidValidity: 1,
-      async *neue() {},
+      async *messagesAfter() {},
       einzeln: async () => "weg" as const,
       vorhandene: async () => [],
-      async schliessen() {},
+      async close() {},
     };
   };
 
@@ -99,7 +99,7 @@ describe.skipIf(!testDatenbankUrl)("OAuth gegen Postgres", () => {
     expect(decrypt(t.schluessel, q!.ciphertext).toString()).toBe("refresh-1");
     // Der erste Abruf lief mit dem Access-Token des Kontos
     expect(zuletzt.zugang).toMatchObject({
-      benutzer: "anna@gmail.example",
+      username: "anna@gmail.example",
       accessToken: "access-für-anna@gmail.example",
     });
     expect(q!.letzter_abruf).not.toBeNull();
@@ -119,11 +119,14 @@ describe.skipIf(!testDatenbankUrl)("OAuth gegen Postgres", () => {
     await verbinden("microsoft");
     const [q] = await t.sql`select id from quellen where oauth = 'microsoft'`;
     naechstesRefresh = "refresh-m2";
-    const ergebnis = await abrufen(t, t.schluessel, q!.id, oeffnen, { oauth: { microsoft }, abfragen });
+    const ergebnis = await pollMailbox(t, t.schluessel, q!.id, oeffnen, {
+      oauth: { microsoft },
+      fetchRequest: abfragen,
+    });
     expect(ergebnis.fehler).toBeNull();
     expect(zuletzt.zugang).toMatchObject({
       host: "outlook.office365.com",
-      benutzer: "anna@firma.example",
+      username: "anna@firma.example",
       accessToken: "access-für-anna@firma.example",
     });
     expect(anfragen.at(-1)!.felder.get("refresh_token")).toBe("refresh-m1");
@@ -141,7 +144,7 @@ describe.skipIf(!testDatenbankUrl)("OAuth gegen Postgres", () => {
         responseText: `AUTHENTICATE OAUTHBEARER ${zeile} refresh-m2`,
       });
     };
-    const leck = await abrufen(t, t.schluessel, q!.id, lecken, { oauth: { microsoft }, abfragen });
+    const leck = await pollMailbox(t, t.schluessel, q!.id, lecken, { oauth: { microsoft }, fetchRequest: abfragen });
     expect(leck.fehler).toBe(GRUND_MELDUNG.anmeldung);
     const gespeichert = JSON.stringify(await t.sql`select letzter_fehler from quellen where id = ${q!.id}`);
     const audit = JSON.stringify(await t.sql`select old_value, new_value from audit_log where table_name = 'quellen'`);
@@ -152,9 +155,9 @@ describe.skipIf(!testDatenbankUrl)("OAuth gegen Postgres", () => {
     }
 
     // Das gespeicherte Refresh-Token ist auch dann ein Geheimnis, wenn schon der Tausch scheitert
-    const tauschFehler = await abrufen(t, t.schluessel, q!.id, oeffnen, {
+    const tauschFehler = await pollMailbox(t, t.schluessel, q!.id, oeffnen, {
       oauth: { microsoft },
-      abfragen: async () => {
+      fetchRequest: async () => {
         throw new Error("Tausch von refresh-m2 abgelehnt");
       },
     });
@@ -162,19 +165,19 @@ describe.skipIf(!testDatenbankUrl)("OAuth gegen Postgres", () => {
 
     // Auch das neue Refresh-Token, das dieser Abruf erst erhält, ist ein Geheimnis
     naechstesRefresh = "refresh-m3";
-    const neuesToken = await abrufen(
+    const neuesToken = await pollMailbox(
       t,
       t.schluessel,
       q!.id,
       async () => {
         throw new Error("Zugriff mit refresh-m3 abgelehnt");
       },
-      { oauth: { microsoft }, abfragen },
+      { oauth: { microsoft }, fetchRequest: abfragen },
     );
     expect(neuesToken.fehler).toBe(GEHEIMNIS_MELDUNG);
 
     // Ohne eingerichtete App ein Fehler am Postfach, kein Abruf mit leerem Passwort
-    const ohne = await abrufen(t, t.schluessel, q!.id, oeffnen, { abfragen });
+    const ohne = await pollMailbox(t, t.schluessel, q!.id, oeffnen, { fetchRequest: abfragen });
     expect(ohne.fehler).toBe("OAuth für microsoft ist auf dem Server nicht eingerichtet");
   });
 

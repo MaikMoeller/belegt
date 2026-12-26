@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { abrufen, type Oeffnen } from "./abruf.ts";
+import { type OpenImapMailbox, pollMailbox } from "./polling.ts";
 import { mailRoh, testPostfaecher } from "./test-postfach.ts";
 
 /* Postfach mit allen Ordnern: Was nach einem Abriss der Verbindung aus den übrigen Ordnern wird */
@@ -41,7 +41,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
   /** Der Posteingang beendet jedes Mal die Verbindung; danach geht mit ihr nichts mehr. reachable: ab dann wieder erreichbar */
   function breaking(reachable = true) {
     const count = { opened: 0, closed: 0 };
-    const open: Oeffnen = async (access) => {
+    const open: OpenImapMailbox = async (access) => {
       if (count.opened && !reachable) throw Object.assign(new Error("connect"), { code: "ECONNREFUSED" });
       count.opened++;
       const mailbox = await p.oeffnen(access);
@@ -63,7 +63,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
             return mailbox.alleOrdner!.oeffnen(folder);
           },
         },
-        schliessen: async () => {
+        close: async () => {
           count.closed++;
         },
       };
@@ -80,7 +80,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
   it("holt die übrigen Ordner über eine neue Verbindung und schließt jede", async () => {
     const id = await source("neu");
     const { open, count } = breaking();
-    const result = await abrufen(t, t.schluessel, id, open);
+    const result = await pollMailbox(t, t.schluessel, id, open);
     expect(result.fehler).toMatch(/^1 von 3 Ordnern nicht abgerufen/);
     expect(await subjects("neu")).toHaveLength(2);
     expect(await errors(id)).toMatchObject({ INBOX: "Der Server ist nicht erreichbar", Projekte: null, Sent: null });
@@ -89,12 +89,12 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
 
   it("vermerkt den Fehler an allen übrigen, wenn keine neue Verbindung zustande kommt", async () => {
     const id = await source("weg");
-    const result = await abrufen(t, t.schluessel, id, breaking(false).open);
+    const result = await pollMailbox(t, t.schluessel, id, breaking(false).open);
     expect(result.fehler).toMatch(/^3 von 3 Ordnern nicht abgerufen/);
     const text = expect.stringMatching(/^Nicht abgerufen/);
     expect(await errors(id)).toMatchObject({ INBOX: "Der Server ist nicht erreichbar", Projekte: text, Sent: text });
     // Beim nächsten Abruf ist er wieder da
-    expect((await abrufen(t, t.schluessel, id, p.oeffnen)).fehler).toBeNull();
+    expect((await pollMailbox(t, t.schluessel, id, p.oeffnen)).fehler).toBeNull();
     expect(await subjects("weg")).toHaveLength(3);
   });
 
@@ -104,7 +104,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
     for (const folder of ["A", "B", "C", "D"]) p.konto(user).ordner.set(folder, p.neuerOrdner());
     const tried: string[] = [];
     const broken = new Set(["INBOX", "Projekte", "Sent", "A", "B", "C", "D"]);
-    const open: Oeffnen = async (access) => {
+    const open: OpenImapMailbox = async (access) => {
       const mailbox = await p.oeffnen(access);
       const oeffnen = async (folder: string) => {
         tried.push(folder);
@@ -115,7 +115,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
     };
     const run = async () => {
       tried.length = 0;
-      const { fehler } = await abrufen(t, t.schluessel, id, open);
+      const { fehler } = await pollMailbox(t, t.schluessel, id, open);
       return { tried: [...tried], fehler };
     };
     const rounds = [await run(), await run(), await run(), await run()];

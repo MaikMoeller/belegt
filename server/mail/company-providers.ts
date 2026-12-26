@@ -1,12 +1,12 @@
 import { z } from "zod";
 import type { CompanyAccess, CompanyAccessCheckReason } from "../../shared/api/operations.ts";
 import type { mailboxSourcesTable } from "../db/schema.ts";
-import type { Oeffnen, Ordner, Zugang } from "./abruf.ts";
 import { checkGmail, GMAIL_SERVER } from "./gmail.ts";
 import { directoryToken, listGoogleMailboxes } from "./google-directory.ts";
 import { GoogleAccessInput } from "./google-key.ts";
 import { type DirectoryMailbox, GRAPH_SCOPE, listMicrosoftMailboxes } from "./microsoft-directory.ts";
 import { type Abfragen, type AnbieterKonfig, appToken } from "./oauth.ts";
+import type { Folder, MailboxConnection, OpenImapMailbox } from "./polling.ts";
 import { bereinigen, fehlerGrund, GRUND_MELDUNG, imapPruefen } from "./pruefen.ts";
 
 /*
@@ -32,7 +32,7 @@ export interface AccessDraft {
 }
 
 export interface CheckOptions {
-  oeffnen: Oeffnen;
+  oeffnen: OpenImapMailbox;
   abfragen?: Abfragen;
   zeitMs?: number;
 }
@@ -73,18 +73,18 @@ interface ProviderSteps {
   /** Prüft der Reihe nach Anmeldung, Liste und das genannte Postfach; wirft CheckError, schreibt nichts */
   pruefen(app: AnbieterKonfig, postfach: string, optionen: CheckOptions): Promise<DirectoryMailbox[]>;
   /** Öffnet ein Postfach und nennt seine Ordner; merkt sich in geheimnisse, was in keiner Meldung stehen darf */
-  ordner(app: AnbieterKonfig, adresse: string, optionen: CheckOptions, geheimnisse: string[]): Promise<Ordner[]>;
+  ordner(app: AnbieterKonfig, adresse: string, optionen: CheckOptions, geheimnisse: string[]): Promise<Folder[]>;
 }
 
 const IMAP_SCOPE = "https://outlook.office365.com/.default";
 export const microsoftMailToken = (app: AnbieterKonfig, abfragen?: Abfragen) =>
   appToken("microsoft", app, IMAP_SCOPE, abfragen);
 const MICROSOFT_SERVER = { host: "outlook.office365.com", port: 993, tls: true };
-const microsoftLogin = (adresse: string, accessToken: string): Zugang => ({
+const microsoftLogin = (adresse: string, accessToken: string): MailboxConnection => ({
   ...MICROSOFT_SERVER,
-  benutzer: adresse,
-  passwort: "",
-  ordner: "INBOX",
+  username: adresse,
+  password: "",
+  folder: "INBOX",
   accessToken,
 });
 
