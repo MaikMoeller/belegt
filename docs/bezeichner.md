@@ -25,7 +25,6 @@ noch nicht hat, gelten für diese.
 | Ableitung, abgeleitetes Dokument | `derivation` | `Derivation`, `deriveDocuments`; Oberfläche: „Derivations“. |
 | Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
-| Ansicht (Office-Dokument als PDF), Vorschau | `preview` | `generatePreviews`, `getPreview`; die Oberfläche sagt „Preview“. |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
 | App-Umgebung | `AppEnvironment` | Abhängigkeiten und Optionen des HTTP-Servers. Namen in HTTP- und Better-Auth-Verträgen bleiben bestehen. |
 | Archiv, Ablage | `archive` | „Ablage“ ist das Alltagswort, die Oberfläche sagt „Archive“. |
@@ -47,7 +46,6 @@ noch nicht hat, gelten für diese.
 | Export | `export` | `exportSelectedDocuments` für die Auswahl und `exportZ3` für den Z3-Export. Dateinamen und Spalten im Export bleiben mit bestehenden Exporten kompatibel. |
 | Farbe | `color` | `COLORS`; die Namen der Farben (`"grau"`, `"rot"`) bleiben, sie stehen in der Datenbank. |
 | Firmenpostfach, Firmenzugang | `companyMailbox`, `companyAccess` | Alle Postfächer einer Firma mit einem Zugang, je Anbieter (`CompanyProvider`: `microsoft`, `google`); Oberfläche: „Company access“. |
-| Frist (Zeitlimit für einen Auftrag) | `deadline` | Zeitpunkt, bis zu dem ein Auftrag fertig sein muss; die Dauer heißt `timeoutMs`. |
 | Frist | `retention` | Die Zeitspanne: `RetentionPeriod`. Oberfläche: „Retention“. |
 | Fristende | `retentionEnd` | Oberfläche: „End of retention“. |
 | Frist-Vorlage | `retentionTemplate` | Datei `retention-template.ts`. |
@@ -55,9 +53,9 @@ noch nicht hat, gelten für diese.
 | Gruppe (Liste) | `ListGroup` | Die Gruppen der Archivliste, `LIST_GROUPS`. |
 | Hash-Kette | `hashChain` | Oberfläche: „Hash chain“. |
 | Kachel (Startseite) | `tile` | `listTiles`, `setTiles`; Oberfläche: „tile“. |
+| Inhalt (aus einer Datei) | `content` | Auslesen: `readContent`; offene Dateien verarbeitet `extractPendingContent`. |
 | Journalbericht (Exchange) | `journalReport` | `readJournalReport`; die Mail darin heißt `contained`. Oberfläche: „journal report“. |
 | KI, Sprachmodell | `ai` | `askAi`, `AiConfig`. Die Oberfläche sagt „language model“; der Code sagt kurz `ai`, wie schon `AiSuggestion` in `shared/api`. |
-| Inhalt (aus einer Datei) | `content` | Auslesen: `readContent`; offene Dateien verarbeitet `extractPendingContent`. |
 | Korrespondent | `correspondent` | Oberfläche: „Correspondent“. |
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
@@ -68,11 +66,11 @@ noch nicht hat, gelten für diese.
 | Recht | `permission` | Oberfläche: „Permission“. |
 | Regel (Vorschlag beim Einordnen) | `rule` | `Rule`; der Vorschlag heißt `Suggestion`, vorschlagen `suggest`. |
 | Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter) für Variablen und Funktionen; die Werte (`"inhaber"`, `"pruefer"` …) bleiben. |
+| Seitenbearbeitung | `page-editing` | `PageOperation`, `editPages`, Ordner `page-editing/`. Operationswerte wie `"drehen"`, JSON-Felder wie `drehungen` und der Auftrag und die Rückmeldung des Hilfsprozesses bleiben kompatibel. |
 | Seitengröße (je Seite) | `pageSize` | `DEFAULT_PAGE_SIZE`, `PAGE_SIZE_OPTIONS`. |
 | Schlüssel (Verschlüsselung) | `encryptionKey` | `parseEncryptionKey`. Der bestehende Name der Umgebungsvariable `BELEGT_SCHLUESSEL` bleibt erhalten. |
-| Seitenbearbeitung | `pageEditing` | `PageOperation`, `editPages`, Ordner `page-editing/`. Operationswerte wie `"drehen"`, JSON-Felder wie `drehungen` und der Auftrag und die Rückmeldung des Hilfsprozesses bleiben kompatibel. |
-| Sichtbereich | `scope` | Was ein Mitarbeiter sieht; die Oberfläche sagt im Text „scope“. |
 | Sicht auf Dokumente | `documentVisibility` | `documentVisibilityFor`; umfasst den Sichtbereich eines Mitarbeiters oder den Zeitraum eines Prüfers. |
+| Sichtbereich | `scope` | Was ein Mitarbeiter sieht; die Oberfläche sagt im Text „scope“. |
 | eigene Mails | `ownMail` | Mails mit einer Mailadresse aus dem Sichtbereich als Absender, „An“ oder „Cc“. |
 | Siegel | `seal` | Oberfläche: „Seal“. |
 | Sortierung | `SortOrder` | `SORT_ORDERS`. |
@@ -83,9 +81,11 @@ noch nicht hat, gelten für diese.
 | Umschlag (SMTP) | `envelope` | Absender und Empfänger aus `MAIL FROM` und `RCPT TO`: `Envelope`. |
 | Verfahrensdokumentation | `procedureDocumentation` | Oberfläche: „Procedure documentation“. |
 | Versionsprüfung (Hinweis auf neue Versionen) | `versionCheck` | `loadVersionCheck`, `checkForUpdate`. |
+| Vorschau (Office-Dokument als PDF) | `preview` | `generatePreviews`, `getPreview`; die Oberfläche sagt „Preview“. |
 | Vorschaubild | `thumbnail` | `generateThumbnails`; Oberfläche: „Thumbnail“. |
 | Workflow | `workflow` | Quellen eines Dokuments: `WORKFLOW_SOURCES`. |
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
+| Zeitlimit eines Auftrags | `deadline` | Zeitpunkt, bis zu dem ein Auftrag fertig sein muss; die Dauer heißt `timeoutMs`. |
 | Zeitraum (Datumsfilter) | `dateRange` | `DateRange`. Die Oberfläche sagt „Period“; der Code sagt „range“, damit es nicht mit der Frist (`RetentionPeriod`) verwechselt wird. |
 | Zugang | `access` | `loadAccess`, `listAccess`, `revokeAccess`. |
 | Zugriff, Zugriffsprotokoll | `access`, `accessLog` | `recordAccesses`, `listAccesses`, `AccessLogSettings`; die Art heißt `AccessKind`. Nicht mit dem Zugang (`access`) einer Person verwechseln. |

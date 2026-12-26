@@ -28,7 +28,7 @@ export function fristvorlagenRouten(app: App, umgebung: AppEnvironment) {
       return c.json({ fehler: FELD_MELDUNG[feld] ?? "Die Angaben für die Frist stimmen nicht" }, 400);
     }
     try {
-      // Mitarbeiter und Tokens sehen nie Sperren (docs/zugaenge.md, tokenDarf): Für sie wird keine geprüft
+      // Mitarbeiter und Tokens sehen nie Sperren (docs/zugaenge.md, tokenMayAccess): Für sie wird keine geprüft
       const nutzer = c.get("nutzer");
       const sperrenPruefen = nutzer.role !== "mitarbeiter" && !nutzer.token;
       return c.json(await fristVorschau(umgebung.db, eingabe.data, { sperrenPruefen }));

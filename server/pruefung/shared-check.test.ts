@@ -4,7 +4,7 @@ import type { Database } from "../db/client.ts";
 import { listIntegrityFindings } from "../documents/documents.ts";
 import { sharedCheck } from "./shared-check.ts";
 
-vi.mock("../documents/documents.ts", () => ({ pruefen: vi.fn() }));
+vi.mock("../documents/documents.ts", () => ({ listIntegrityFindings: vi.fn() }));
 
 /** Läufe, die der Test selbst beendet, in der Reihenfolge ihres Beginns */
 function controlledRuns() {

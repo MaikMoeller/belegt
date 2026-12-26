@@ -176,7 +176,7 @@ export function zugangRouten(app: App, umgebung: AppEnvironment) {
     return ok ? c.json({ ok: true }) : c.json({ fehler: "Kein Zugang mit dieser ID, der sich entziehen lässt" }, 404);
   });
 
-  // API-Tokens verwaltet nur der Inhaber mit seiner Sitzung; ein Token erreicht diese Aufrufe nicht (tokenDarf)
+  // API-Tokens verwaltet nur der Inhaber mit seiner Sitzung; ein Token erreicht diese Aufrufe nicht (tokenMayAccess)
   app.get("/api/tokens", async (c) => {
     if (c.get("nutzer").role !== "inhaber") return c.json({ fehler: "Nur für den Inhaber" }, 403);
     return c.json(await listTokens(umgebung.db));

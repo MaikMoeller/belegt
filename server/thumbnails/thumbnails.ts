@@ -9,7 +9,7 @@ import { IMAGE_TYPES, pageCount, renderThumbnail } from "./raster.ts";
 
 /*
  * Vorschaubilder für Liste und Kacheln, erzeugt im Worker: die erste Seite eines PDFs, ein verkleinertes JPEG oder PNG
- * und bei Office-Dateien die erste Seite ihrer Ansicht (server/ansicht/). Mails, Text und alles andere bekommen keins;
+ * und bei Office-Dateien die erste Seite ihrer Ansicht (server/preview/). Mails, Text und alles andere bekommen keins;
  * die Oberfläche zeigt dort ein Symbol. Abgeleitet wie die Ansicht, maßgeblich bleibt das Original.
  */
 
@@ -72,7 +72,7 @@ export async function generateThumbnails(
   return { erzeugt, fehler };
 }
 
-/** Das Vorschaubild eines Dokuments (PNG oder JPEG, siehe bildTyp), null ohne (noch nicht erzeugt, nicht möglich) */
+/** Das Vorschaubild eines Dokuments (PNG oder JPEG, siehe thumbnailMimeType), null ohne (noch nicht erzeugt, nicht möglich) */
 export async function getThumbnail(db: DocumentEnvironment["db"], dokumentId: string): Promise<Uint8Array | null> {
   const [v] = await db
     .select({ bild: thumbnailsTable.bild })

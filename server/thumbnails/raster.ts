@@ -46,7 +46,7 @@ export const pageCount = async (pdf: Uint8Array, leser: PdfReader = backgroundRe
 const WORKER_ENTRY = fileURLToPath(new URL("./raster-worker.ts", import.meta.url));
 
 /**
- * Vorschaubild der ersten Seite, PNG oder JPEG (bildTyp): ein PDF direkt über den Leser, ein Bild erst in einem
+ * Vorschaubild der ersten Seite, PNG oder JPEG (thumbnailMimeType): ein PDF direkt über den Leser, ein Bild erst in einem
  * eigenen Bun-Prozess mit Zeitlimit in ein PDF gebettet (pdf-lib entpackt ein PNG ganz, das hielte bei einem riesigen
  * Bild sonst den Worker auf).
  */

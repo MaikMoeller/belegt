@@ -38,7 +38,7 @@ export interface DocumentIntake {
   actor: string;
   tags?: string[];
   /** ID des Mitarbeiters, der es hochlädt (Tabelle einlieferungen, server/access/document-visibility.ts) */
-  einlieferer?: string;
+  submittedBy?: string;
 }
 
 /**
@@ -77,8 +77,8 @@ export async function insertDocument(
     .select({ nummer: archiveNumbersTable.nummer })
     .from(archiveNumbersTable)
     .where(eq(archiveNumbersTable.dokumentId, created!.id));
-  if (intake.einlieferer)
-    await tx.insert(documentUploadsTable).values({ dokumentId: created!.id, nutzerId: intake.einlieferer });
+  if (intake.submittedBy)
+    await tx.insert(documentUploadsTable).values({ dokumentId: created!.id, nutzerId: intake.submittedBy });
   for (const name of intake.tags ?? []) {
     const tag = await tagMitNamen(tx, name);
     await tx.insert(documentTagsTable).values({ dokumentId: created!.id, tagId: tag.id }).onConflictDoNothing();
@@ -116,7 +116,7 @@ const GROUPS_WITHOUT_CLASSIFICATION: Gruppe[] = ["alle", "geloescht", "erechnung
  * WITH und FROM der Liste, mit Suchtext nur aus den passenden, sichtbaren Treffern (matches). Die Suche geht über den
  * Volltext (Postgres, deutsch: „Rechnungen“ findet „Rechnung“) aus Dateiname, Einordnung, Mail, Tags, Dokumenttyp und
  * Textfeldern, dazu über Teile von Dateiname und Titel (findet auch „_100%“ oder Teilwörter), über die Archivnummer
- * („ASN 123“) und auf Wunsch über Notizen (server/dokumente/search.ts).
+ * („ASN 123“) und auf Wunsch über Notizen (server/documents/search.ts).
  */
 function documentListSource(
   {

@@ -14,7 +14,7 @@ import { nichtGeloescht } from "../loeschung/loeschung.ts";
  * Ähnliche Dokumente aus dem Volltext, ohne Erweiterung wie pg_trgm: Aus dem Suchtext des Dokuments (suchtexte, deutsch
  * normalisiert) nimmt Belegt die Lexeme, die darin oft und im übrigen Archiv selten vorkommen (Häufigkeit mal
  * log(Dokumente / Dokumente mit dem Lexem), wie tf-idf), fragt nach jedem davon mit ODER und ordnet die Treffer nach
- * ts_rank. Bei einem Anhang, dessen Mail die Sicht nicht sieht, zählt nur sein eigener Text (server/dokumente/search.ts).
+ * ts_rank. Bei einem Anhang, dessen Mail die Sicht nicht sieht, zählt nur sein eigener Text (server/documents/search.ts).
  * Lexeme, die nur dieses Dokument hat, helfen nicht und fallen weg, Zahlen und sehr kurze Wörter auch.
  */
 

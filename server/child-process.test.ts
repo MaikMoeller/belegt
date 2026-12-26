@@ -45,12 +45,12 @@ describe("Kindprozesse für fremde Dateien", { timeout: 30_000 }, () => {
   it("Angriff: Kind lädt die .env aus dem Ordner der App", async () => {
     const child = await script("dotenv.ts", "process.stdout.write(process.env.GEHEIM_AUS_DATEI ?? process.cwd())");
     await writeFile(join(folder, ".env"), "GEHEIM_AUS_DATEI=geheim\n");
-    // Vitest erlaubt kein chdir in seinen Threads: Ein Prozess im Ordner mit der .env ruft ausfuehren auf
+    // Vitest erlaubt kein chdir in seinen Threads: Ein Prozess im Ordner mit der .env ruft runProcess auf
     const parent = await script(
       "parent.ts",
-      `import { ausfuehren } from ${JSON.stringify(join(import.meta.dirname, "content/ocr.ts"))};
+      `import { runProcess } from ${JSON.stringify(join(import.meta.dirname, "content/ocr.ts"))};
        process.chdir(${JSON.stringify(folder)});
-       process.stdout.write(await ausfuehren("bun", [${JSON.stringify(child)}]));`,
+       process.stdout.write(await runProcess("bun", [${JSON.stringify(child)}]));`,
     );
     expect(await runProcess("bun", [parent])).toBe("/");
   });

@@ -20,7 +20,7 @@ let cachedAvailability: boolean | undefined;
 export const isOcrAvailable = () =>
   (cachedAvailability ??= spawnSync("tesseract", ["--version"], { stdio: "ignore", env: childEnv() }).status === 0);
 
-/** Warum ein Programm scheiterte: ein fester Text ohne Inhalt der Datei, den lesen-kind.ts deshalb weitergeben darf */
+/** Warum ein Programm scheiterte: ein fester Text ohne Inhalt der Datei, den read-worker.ts deshalb weitergeben darf */
 const programmFehler = (program: string, grund: string) =>
   Object.assign(new Error(`${program}: ${grund}`), { childProcess: true });
 export const istProgrammFehler = (err: unknown): err is Error => err instanceof Error && "childProcess" in err;

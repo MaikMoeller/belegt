@@ -169,7 +169,7 @@ function ownMail(column: string, addresses: string[], excluded: string[], rows: 
   )}]::text[]`;
   const own = sql`(sb_m.von = any(${list}) or sb_m.an && ${list} or sb_m.kopie && ${list})`;
   const shown = (id: string) => (excluded.length ? sql`not ${hiddenBy(id, excluded, rows)}` : sql`true`);
-  // Die Mail selbst braucht shown nicht, das prüft sichtBedingung schon für jede Zeile
+  // Die Mail selbst braucht shown nicht, das prüft visibleDocumentCondition schon für jede Zeile
   if (rows === "few")
     return sql`(exists (select 1 from mails sb_m where sb_m.dokument_id = ${d} and ${own})
       or exists (select 1 from ${once(sql`select sb_l.mail from ${LINKS} sb_l join mails sb_m on sb_m.dokument_id = sb_l.mail
@@ -191,7 +191,7 @@ export function hasHiddenParentMail(column: string, visibility?: DocumentVisibil
                       and not ${visibleDocumentCondition("sb_pm.mail_dokument_id", visibility, rows)})`;
 }
 
-/** Ob das Dokument ein Anhang einer Mail ist, die die Sicht nicht sieht (fremdeMail) */
+/** Ob das Dokument ein Anhang einer Mail ist, die die Sicht nicht sieht (hasHiddenParentMail) */
 export async function hasHiddenMail(
   db: Database | Transaction,
   id: string,

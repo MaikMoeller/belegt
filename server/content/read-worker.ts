@@ -5,8 +5,8 @@ import { istProgrammFehler } from "./ocr.ts";
 /*
  * Liest eine Datei in einem eigenen Prozess (siehe readContentInWorker): Datei auf stdin, Typ und Modus als Argumente,
  * Ergebnis als JSON auf stdout. So hält eine Datei, an der das Lesen hängen bleibt, nur diesen Prozess auf. Modus „ocr“
- * liest mit Texterkennung, „xml“ nur das XML einer E-Rechnung (eRechnungXmlImKind), „erechnung“ nur die in ein PDF
- * eingebettete E-Rechnung; den Text eines PDFs holt lesenImKind über den Leser für PDFs. Scheitert Tesseract, steht
+ * liest mit Texterkennung, „xml“ nur das XML einer E-Rechnung (invoiceXmlInWorker), „erechnung“ nur die in ein PDF
+ * eingebettete E-Rechnung; den Text eines PDFs holt readContentInWorker über den Leser für PDFs. Scheitert Tesseract, steht
  * statt des Ergebnisses {"fehler": "…"} auf stdout.
  */
 const [mimeType = "", mode = ""] = process.argv.slice(2);
