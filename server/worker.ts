@@ -23,6 +23,7 @@ import { ordnerEinlesen, type Zustand } from "./ordner/ordner.ts";
 import { naechsterImport } from "./paperless/ausfuehren.ts";
 import { generatePreviews } from "./preview/preview.ts";
 import { protectProcessMemory } from "./process-memory.ts";
+import { splitScanFile } from "./scan-splitting/split.ts";
 import { onShutdown } from "./shutdown.ts";
 import { storageFromEnv } from "./storage/configuration.ts";
 import { syncObjectLocks } from "./storage/object-locks.ts";
@@ -30,7 +31,6 @@ import type { LockableStorage } from "./storage/s3.ts";
 import { storageRetryLoop } from "./storage/storage-retry-loop.ts";
 import { generateThumbnails } from "./thumbnails/thumbnails.ts";
 import { recordTimestamp } from "./timestamps/timestamps.ts";
-import { dateiTeilen } from "./trennen/trennen.ts";
 import { checkForUpdate } from "./version-check/version-check.ts";
 import { zustellen } from "./webhooks/webhooks.ts";
 import { runWorkflows } from "./workflows/execute.ts";
@@ -257,7 +257,7 @@ async function inboxFolderLoop(folder: string) {
   // Was sich nicht lesen lässt, steht einmal im Log, nicht alle 5 Sekunden
   let lastSkipped = "";
   const splitScan = (bytes: Uint8Array, name: string) =>
-    dateiTeilen(bytes, name, { code: env.TRENNBLATT_CODE }).catch((err) => {
+    splitScanFile(bytes, name, { code: env.TRENNBLATT_CODE }).catch((err) => {
       console.error(`Eingangsordner: ${name} nicht geteilt, unverändert aufgenommen: ${errorMessage(err)}`);
       return null;
     });

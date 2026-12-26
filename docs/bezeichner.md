@@ -84,6 +84,9 @@ noch nicht hat, gelten für diese.
 | Seitengröße (je Seite) | `pageSize` | `DEFAULT_PAGE_SIZE`, `PAGE_SIZE_OPTIONS`. |
 | Schlüssel (Verschlüsselung) | `encryptionKey` | `parseEncryptionKey`. Der bestehende Name der Umgebungsvariable `BELEGT_SCHLUESSEL` bleibt erhalten. |
 | Sicht auf Dokumente | `documentVisibility` | `documentVisibilityFor`; umfasst den Sichtbereich eines Mitarbeiters oder den Zeitraum eines Prüfers. |
+| Scanstapel teilen | `splitStack` | `splitStackInWorker`, `splitScanFile` für den Eingang; Ordner `scan-splitting/`. |
+| Scanstapel, Trennblatt | `separatorSheet` | `separatorSheetPdf`, `DEFAULT_SEPARATOR_CODE`; Oberfläche: „Separator sheet“. |
+| Scantrennung (Schnittstelle) | `trennen`, `TRENNBLATT_CODE`, `teile` | URL-Parameter, Umgebungsvariable und JSON-Feld der Arbeitsprozesse. Der Standardwert `"BELEGT-TRENNER"` steht auf gedruckten Trennblättern. |
 | Sichtbereich | `scope` | Was ein Mitarbeiter sieht; die Oberfläche sagt im Text „scope“. |
 | eigene Mails | `ownMail` | Mails mit einer Mailadresse aus dem Sichtbereich als Absender, „An“ oder „Cc“. |
 | Siegel | `seal` | Oberfläche: „Seal“. |
