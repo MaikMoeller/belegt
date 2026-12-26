@@ -44,6 +44,7 @@ noch nicht hat, gelten für diese.
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |
+| Eingangsordner | `inboxFolder` | `readInboxFolder`, Ordner `inbox-folder/`. Umgebungsvariablen `EINGANG_ORDNER` und `EINGANG_ORDNER_TAGS`, der Fehlerordner `fehler/` sowie gespeicherte Werte wie `"ordner"` und `system:ordner` sind Schnittstellenwerte. |
 | Einladung | `invitation` | `createInvitation`, `redeemInvitation`, `withdrawInvitation`. Die Header `x-belegt-einladung` und `x-belegt-einrichtungscode` bleiben. |
 | Einordnung | `classification` | Einordnen: `classify`. Das Server-Modul enthält auch die Fristvorschau, die Verlängerung und Sperren. |
 | Einstellungen | `settings` | `loadSettings`, `saveSettings`. |

@@ -6,7 +6,7 @@ import type { PdfReader } from "@speicherstadt/pdf";
 import { PDFDocument } from "pdf-lib";
 import { runProcess } from "../content/ocr.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
-import type { Teil as ScanPart } from "../ordner/ordner.ts";
+import type { ScanPart } from "../inbox-folder/inbox-folder.ts";
 import {
   backgroundReader,
   checkDeadline,

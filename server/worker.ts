@@ -12,6 +12,7 @@ import { entfernenNachholen } from "./deletion/deletion.ts";
 import { validateInvoices } from "./e-invoice/validation.ts";
 import { readEnv } from "./env.ts";
 import { sendPendingForwardings } from "./forwarding/forwarding.ts";
+import { type FolderState, readInboxFolder } from "./inbox-folder/inbox-folder.ts";
 import { trainClassifier } from "./learning/learning.ts";
 import { mailboxLoops } from "./mail/mailbox-loops.ts";
 import { oauthConfigFromEnv } from "./mail/oauth.ts";
@@ -19,7 +20,6 @@ import { releaseHeldLocks } from "./mail/poll-lease.ts";
 import { createMatchingSuggestions } from "./matching/suggestions.ts";
 import { sendNotifications } from "./notifications/notify.ts";
 import { type MailSender, notificationMailFromEnv } from "./notifications/smtp.ts";
-import { ordnerEinlesen, type Zustand } from "./ordner/ordner.ts";
 import { naechsterImport } from "./paperless/ausfuehren.ts";
 import { generatePreviews } from "./preview/preview.ts";
 import { protectProcessMemory } from "./process-memory.ts";
@@ -252,7 +252,7 @@ async function archiveCopyLoop() {
  * PDFs mit Trennblättern werden vorher geteilt; scheitert das, kommt der Stapel unverändert ins Archiv.
  */
 async function inboxFolderLoop(folder: string) {
-  let state: Zustand = new Map();
+  let state: FolderState = new Map();
   let lastError = "";
   // Was sich nicht lesen lässt, steht einmal im Log, nicht alle 5 Sekunden
   let lastSkipped = "";
@@ -263,19 +263,19 @@ async function inboxFolderLoop(folder: string) {
     });
   for (;;) {
     try {
-      const r = await ordnerEinlesen(
+      const r = await readInboxFolder(
         { db, speicher: storage },
-        { ordner: folder, zustand: state, teilen: splitScan, ordnerTags: env.EINGANG_ORDNER_TAGS },
+        { directory: folder, state, split: splitScan, tagSubfolders: env.EINGANG_ORDNER_TAGS },
       );
-      state = r.zustand;
+      state = r.state;
       lastError = "";
-      const { neu: created, doppelt: duplicates, fehler: errors, spaeter: retryLater } = r.ergebnis;
-      if (created || duplicates) console.log(`Eingangsordner: ${created} aufgenommen, ${duplicates} schon im Archiv`);
-      for (const t of r.ergebnis.treffer)
-        console.log(`Eingangsordner: ${t.datei} liegt schon als ASN ${t.asn} im Archiv, nicht neu aufgenommen`);
-      for (const f of errors) console.error(`Eingangsordner: ${f.datei} nach fehler/ verschoben: ${f.meldung}`);
-      for (const f of retryLater) console.error(`Eingangsordner: ${f.datei} später noch einmal: ${f.meldung}`);
-      const skipped = r.ergebnis.uebersprungen.map((u) => `${u.pfad} (${u.meldung})`).join(", ");
+      const { imported, duplicates, failed, retry } = r.result;
+      if (imported || duplicates) console.log(`Eingangsordner: ${imported} aufgenommen, ${duplicates} schon im Archiv`);
+      for (const t of r.result.duplicateFiles)
+        console.log(`Eingangsordner: ${t.path} liegt schon als ASN ${t.asn} im Archiv, nicht neu aufgenommen`);
+      for (const f of failed) console.error(`Eingangsordner: ${f.path} nach fehler/ verschoben: ${f.message}`);
+      for (const f of retry) console.error(`Eingangsordner: ${f.path} später noch einmal: ${f.message}`);
+      const skipped = r.result.skippedFolders.map((u) => `${u.path} (${u.message})`).join(", ");
       if (skipped && skipped !== lastSkipped) console.error(`Eingangsordner: übersprungen, nicht lesbar: ${skipped}`);
       lastSkipped = skipped;
     } catch (err) {
