@@ -40,19 +40,19 @@ describe.skipIf(!testDatenbankUrl)("Import aus Paperless-ngx während jemand dor
   ])("%s", async (name, at, removed, expected) => {
     const p = await testPaperless({
       seitenGroesse: 2,
-      dokumente: Array.from({ length: 6 }, (_, i) => ({
+      documents: Array.from({ length: 6 }, (_, i) => ({
         id: i + 1,
         title: `Dokument ${i + 1}`,
         original: new TextEncoder().encode(`%PDF-1.4\n% ${name} ${i + 1}\n`),
       })),
     });
     p.beimDownload = (id) => {
-      if (id === at) p.dokumente = p.dokumente.filter((d) => !(removed as number[]).includes(d.id));
+      if (id === at) p.documents = p.documents.filter((d) => !(removed as number[]).includes(d.id));
     };
     try {
       expect(await importAll(p)).toEqual({ status: "fertig", ids: expected });
     } finally {
-      await p.beenden();
+      await p.stop();
     }
   });
 });

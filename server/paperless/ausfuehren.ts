@@ -5,7 +5,7 @@ import { withActor } from "../db/actor.ts";
 import { importRunsTable, paperlessSourcesTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { MAX_UPLOAD } from "../runtime.ts";
-import { type Abfragen, paperlessApi } from "./api.ts";
+import { type PaperlessFetch, paperlessApi } from "./api.ts";
 import {
   AKTEUR,
   dokumentUebernehmen,
@@ -16,8 +16,8 @@ import {
   vorbereiten,
 } from "./kern.ts";
 import { exportEntfernen, exportPfad } from "./laeufe.ts";
-import { istManifest, jsonLesen, manifestLesen } from "./manifest.ts";
-import { zipOeffnen } from "./zip.ts";
+import { isManifestName, parseManifest, parseManifestJson } from "./manifest.ts";
+import { openZip } from "./zip.ts";
 
 /*
  * Ein Lauf im Worker: der älteste, der wartet oder (nach einem Neustart) noch läuft. Er geht Dokument für Dokument vor,
@@ -30,7 +30,7 @@ export interface ImportOptionen {
   /** Ordner für hochgeladene Exporte, den Server und Worker teilen */
   importOrdner?: string;
   /** HTTP zu Paperless-ngx; Tests geben eigenes */
-  abfragen?: Abfragen;
+  abfragen?: PaperlessFetch;
 }
 
 /** Größte Manifest-Datei; darüber hilft ein Export mit --split-manifest */
@@ -64,9 +64,9 @@ async function apiLauf(
   const api = paperlessApi({
     url: q.url,
     token: decrypt(o.schluessel, q.ciphertext).toString(),
-    abfragen: o.abfragen,
+    fetchRequest: o.abfragen,
   });
-  const { felder, namen, anzahl } = await api.bestand();
+  const { fields: felder, names: namen, totalCount: anzahl } = await api.catalog();
   const v = await vorbereiten(umgebung.db, felder);
   await setzen(umgebung, lauf.id, { gesamt: anzahl, hinweise: v.hinweise });
   const fertig = await erledigt(umgebung.db, lauf.id);
@@ -74,7 +74,7 @@ async function apiLauf(
   const durchgang = async (): Promise<"abgebrochen" | "neues" | "nichts"> => {
     const vorher = fertig.size;
     for (let n = 1; ; n++) {
-      const { dokumente, weiter } = await api.seite(n, namen, fertig);
+      const { documents: dokumente, hasNextPage: weiter } = await api.page(n, namen, fertig);
       for (const d of dokumente) {
         if (await abbruchGewuenscht(umgebung, lauf.id)) return "abgebrochen";
         const original = await api.original(d).catch((err: Error) => {
@@ -83,7 +83,7 @@ async function apiLauf(
           return err;
         });
         if (original instanceof Error) await fehlerFesthalten(umgebung.db, lauf.id, d, original.message);
-        else await dokumentUebernehmen(umgebung, lauf.id, v, { ...d, pruefsumme: original.pruefsumme }, original.bytes);
+        else await dokumentUebernehmen(umgebung, lauf.id, v, { ...d, pruefsumme: original.checksum }, original.bytes);
         fertig.add(d.id);
       }
       if (!weiter) return fertig.size > vorher ? "neues" : "nichts";
@@ -103,42 +103,42 @@ async function exportLauf(
   o: ImportOptionen,
 ): Promise<Ende> {
   if (!o.importOrdner) throw new Error("Kein Importordner eingerichtet (IMPORT_ORDNER)");
-  const zip = await zipOeffnen(exportPfad(o.importOrdner, lauf.id));
+  const zip = await openZip(exportPfad(o.importOrdner, lauf.id));
   try {
-    const namen = [...zip.eintraege.keys()].filter(istManifest);
+    const namen = [...zip.entries.keys()].filter(isManifestName);
     if (!namen.length) throw new Error("manifest.json fehlt; ist das ein Export von Paperless-ngx?");
     const teile: unknown[] = [];
     for (const name of namen) {
       try {
-        teile.push(jsonLesen(new TextDecoder().decode(await zip.lesen(name, MAX_MANIFEST))));
+        teile.push(parseManifestJson(new TextDecoder().decode(await zip.read(name, MAX_MANIFEST))));
       } catch (err) {
         throw new Error(`${name}: ${err instanceof SyntaxError ? "kein gültiges JSON" : meldung(err)}`);
       }
     }
-    const exp = manifestLesen(teile);
-    const v: Vorbereitet = await vorbereiten(umgebung.db, exp.felder);
+    const exp = parseManifest(teile);
+    const v: Vorbereitet = await vorbereiten(umgebung.db, exp.fields);
     const hinweise = [
       ...v.hinweise,
-      ...(exp.papierkorb
-        ? [`${countLabel(exp.papierkorb, "Dokument", "Dokumente")} im Papierkorb von Paperless-ngx nicht übernommen`]
+      ...(exp.trashCount
+        ? [`${countLabel(exp.trashCount, "Dokument", "Dokumente")} im Papierkorb von Paperless-ngx nicht übernommen`]
         : []),
     ];
-    await setzen(umgebung, lauf.id, { gesamt: exp.dokumente.length, hinweise });
+    await setzen(umgebung, lauf.id, { gesamt: exp.documents.length, hinweise });
     const fertig = await erledigt(umgebung.db, lauf.id);
-    for (const d of exp.dokumente) {
+    for (const d of exp.documents) {
       if (fertig.has(d.id)) continue;
       if (await abbruchGewuenscht(umgebung, lauf.id)) return "abgebrochen";
-      if (!d.datei) {
+      if (!d.fileName) {
         await fehlerFesthalten(umgebung.db, lauf.id, d, "Original fehlt im Export (exportiert mit --data-only?)");
         continue;
       }
-      const bytes = await zip.lesen(d.datei, MAX_UPLOAD).catch((err: Error) => err);
+      const bytes = await zip.read(d.fileName, MAX_UPLOAD).catch((err: Error) => err);
       if (bytes instanceof Error) await fehlerFesthalten(umgebung.db, lauf.id, d, bytes.message);
       else await dokumentUebernehmen(umgebung, lauf.id, v, d, bytes);
     }
     return "fertig";
   } finally {
-    await zip.schliessen();
+    await zip.close();
   }
 }
 
