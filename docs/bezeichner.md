@@ -33,6 +33,8 @@ noch nicht hat, gelten für diese.
 | Auslöser (Workflow) | `trigger` | `WorkflowTrigger`. |
 | Bedingung | `condition` | `Condition` (Regel), `WorkflowConditions` (Workflow). |
 | Betrag | `amount` | Immer ganze Cent: `parseAmount`, `formatAmount`. |
+| Benachrichtigung, Meldung | `notification` | Per Mail, etwa `collectNotifications`; Oberfläche: „Notifications“. |
+| Benachrichtigungsanlass | `occasion` | `NotificationOccasion`; auch `Occasions` im gemeinsamen API-Typ. |
 | Betrieb | `operations`, `company` | `operations` für die Sicherung (`server/operations/backup.ts`), `company` für die Angaben zum Betrieb (`CompanySettings`). |
 | Dateityp | `mimeType` | Bezeichnet das Dateiformat, etwa `application/pdf`. `detectMimeType` erkennt es aus dem Inhalt. Die Oberfläche sagt „File type“; der Code sagt `mimeType` wie das Datenbankfeld `mime_type`. Die Workflow-Bedingung heißt in API und JSON weiter `mimeTyp`. |
 | Datenbankzugriff | `DatabaseAccess` | `readDatabaseAccess`, `databaseAccessWarning`, `grantAppPermissions`. Spaltennamen und SQL-Aliase sowie die Antwortschlüssel von `/api/betrieb` bleiben erhalten. |
@@ -125,6 +127,8 @@ Diese Namen bleiben, wie sie sind, weil sie Eigennamen oder Bestandteile einer b
   den Worker erhalten.
 - **Linkfreigaben**: Die gespeicherten Zwecke `"oeffnen"` und `"teilen"` sowie die API-, SQL- und
   Berichtsfelder wie `gueltigBis` und `letzterAbruf` sind Teil der jeweiligen Verträge.
+- **Benachrichtigungen**: Die deutschen Anlasswerte (etwa `"postfach"`), gespeicherte Zustandspräfixe und die Schlüssel der Einstellungen bleiben Teil der Datenbank und API.
+  Auch `/api/benachrichtigungen` und die SMTP-Umgebungsvariablen behalten ihre Namen.
 - **ASN**: die Abkürzung ist schon englisch (Archive Serial Number).
 - **Technische Schlüssel**: JSON- und URL-Schlüssel sowie Namen in SQL (einschließlich der Zuordnung von
   Drizzle-Feldern) behalten ihre Schreibweise. Statusfelder wie `erzeugt`, `geprueft` und `meldung` im Ergebnis der

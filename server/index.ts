@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { createSetupCode } from "@speicherstadt/auth-security/setup-code";
 import { createApp } from "./app.ts";
 import { createAuth } from "./auth.ts";
-import { mailAusEnv } from "./benachrichtigungen/versand.ts";
 import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
 import { prepareDatabase } from "./db/migrations.ts";
@@ -13,6 +12,7 @@ import { createClientIpResolver, parseTrustedProxies } from "./http/client-ip.ts
 import { openImapMailbox } from "./mail/imapflow.ts";
 import { oauthConfigFromEnv } from "./mail/oauth.ts";
 import { releaseHeldLocks } from "./mail/poll-lease.ts";
+import { notificationMailFromEnv } from "./notifications/smtp.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { onShutdown } from "./shutdown.ts";
 import { storageFromEnv } from "./storage/configuration.ts";
@@ -75,7 +75,7 @@ const app = createApp({
     env.OEFFNEN_MIT_NAME && env.OEFFNEN_MIT_URL ? { name: env.OEFFNEN_MIT_NAME, url: env.OEFFNEN_MIT_URL } : undefined,
   importDirectory: env.IMPORT_ORDNER,
   importMaxBytes: env.IMPORT_MAX_GB * 1024 ** 3,
-  mail: mailAusEnv(env),
+  mail: notificationMailFromEnv(env),
   frontendDirectory: frontendDirectory,
   longRequest: (req, idleSeconds) => server.timeout(req, idleSeconds),
 });

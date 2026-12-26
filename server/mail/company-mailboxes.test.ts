@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { meldungenSammeln } from "../benachrichtigungen/anlaesse.ts";
-import { Anlaesse } from "../benachrichtigungen/einstellungen.ts";
+import { collectNotifications } from "../notifications/occasions.ts";
+import { NotificationOccasionsSchema } from "../notifications/settings.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
 import { syncCompanyMailboxes } from "./company-mailboxes.ts";
@@ -264,19 +264,21 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
 
   it("meldet Änderungen per Benachrichtigung nur mit Zahlen, bis der Inhaber sie bestätigt", async () => {
     await einrichten();
-    const lage = (tage = 0) => ({ jetzt: new Date(Date.now() + tage * 86_400_000), heute: "2026-01-01" });
-    const melden = async (tage = 0) =>
-      (await meldungenSammeln(c.t.db, Anlaesse.parse({}), lage(tage))).filter((x) => x.anlass === "postfach");
-    expect(await melden()).toEqual([]);
+    const time = (days = 0) => ({ now: new Date(Date.now() + days * 86_400_000), today: "2026-01-01" });
+    const report = async (days = 0) =>
+      (await collectNotifications(c.t.db, NotificationOccasionsSchema.parse({}), time(days))).filter(
+        (x) => x.occasion === "postfach",
+      );
+    expect(await report()).toEqual([]);
     c.ms.stand.users = [c.ms.stand.users[0]!, testUser("clara", "Clara"), testUser("dora", "Dora")];
     await abgleichen();
-    const [meldung] = await melden();
-    expect(meldung!.zeilen.join(" ")).toMatch(/Neu in Microsoft 365: 2 Postfächer.*Nicht mehr.*: 2 Postfächer/);
-    expect(JSON.stringify(meldung)).not.toMatch(/Clara|clara|Bernd|bernd/);
+    const [notification] = await report();
+    expect(notification!.lines.join(" ")).toMatch(/Neu in Microsoft 365: 2 Postfächer.*Nicht mehr.*: 2 Postfächer/);
+    expect(JSON.stringify(notification)).not.toMatch(/Clara|clara|Bernd|bernd/);
     const ids = (await laden()).postfaecher.filter((p) => !p.gesehen).map((p) => p.id);
     await senden("POST", "/api/firmenpostfaecher/gesehen", { ids });
-    expect(await melden()).toEqual([]);
-    expect((await melden(5)).map((x) => x.betreff)).toEqual([
+    expect(await report()).toEqual([]);
+    expect((await report(5)).map((x) => x.subject)).toEqual([
       "Belegt: Liste der Postfächer aus Microsoft 365 nicht abgeglichen",
     ]);
   });
