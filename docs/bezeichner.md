@@ -82,7 +82,7 @@ noch nicht hat, gelten für diese.
 | Sperre | `hold` | Ein gesperrtes Dokument: `held`. Oberfläche: „Hold“. |
 | Startseite | `start` | Oberfläche: „Start“. `startCounts` und `startRoutes`. |
 | Steuerpflichtiger | `taxpayer` | `Taxpayer`. |
-| Teilen per Link | `sharing`, `sharedLink` | Ordner `sharing/`, Antworttyp `SharedLink`. Beide Linkarten beruhen auf einer Freigabe (`LinkGrant`, `createLinkGrant`). |
+| Teilen per Link | `sharing`, `sharedLink` | Ordner `sharing/`, Antworttyp `SharedLink`. Beide Linkarten beruhen auf einer Freigabe (`createLinkGrant`). |
 | Verlängerung (der Aufbewahrung) | `extension` | `RetentionExtension`, `extendRetention`; bis wann ein Dokument damit bleibt: `keptUntil`. Oberfläche: „Extended retention“. |
 | Umschlag (SMTP) | `envelope` | Absender und Empfänger aus `MAIL FROM` und `RCPT TO`: `Envelope`. |
 | Verfahrensdokumentation | `procedureDocumentation` | Oberfläche: „Procedure documentation“. |
