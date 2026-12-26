@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pruefen } from "../dokumente/dokumente.ts";
 import { bypassTriggers, tablesContaining } from "../mail/test-mail-text.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { MIGRATIONEN, migrieren } from "./migrieren.ts";
+import { MIGRATIONS_DIR, runMigrations } from "./migrations.ts";
 
 /*
  * Update eines gefüllten Archivs auf drizzle/0075_mail_texts.sql: Mails aus dem Bestand, auch gelöschte, behalten Zeile,
@@ -30,12 +30,12 @@ describe.skipIf(!testDatenbankUrl)("Migration: Text der Mails getrennt vom Siege
   }
   /** Stand vor einer Migration: dieselben Dateien, das Journal ohne sie und alles danach */
   async function migrateBefore(tag: string) {
-    const journal = JSON.parse(await readFile(join(MIGRATIONEN, "meta", "_journal.json"), "utf8"));
+    const journal = JSON.parse(await readFile(join(MIGRATIONS_DIR, "meta", "_journal.json"), "utf8"));
     const end = journal.entries.findIndex((e: { tag: string }) => e.tag === tag);
     expect(end).toBeGreaterThan(0);
     const entries = journal.entries.slice(0, end);
     await writeFile(join(folder, "meta", "_journal.json"), JSON.stringify({ ...journal, entries }));
-    await migrieren(target, folder);
+    await runMigrations(target, folder);
   }
   const addMail = (n: number, text: string) =>
     sql.begin(async (tx) => {
@@ -59,7 +59,7 @@ describe.skipIf(!testDatenbankUrl)("Migration: Text der Mails getrennt vom Siege
       await a`create database ${a(name)}`;
     });
     folder = await mkdtemp(join(tmpdir(), "belegt-migration-"));
-    await cp(MIGRATIONEN, folder, { recursive: true });
+    await cp(MIGRATIONS_DIR, folder, { recursive: true });
     sql = postgres(target, { max: 1, onnotice: () => {} });
   });
   afterAll(async () => {
@@ -103,7 +103,7 @@ describe.skipIf(!testDatenbankUrl)("Migration: Text der Mails getrennt vom Siege
     // Ein Backup von vor der Migration prüft auch die neue Version (Test-Restore)
     expect(await problems()).toEqual([]);
 
-    await migrieren(target);
+    await runMigrations(target);
 
     expect(await state({ seq: before.log.at(-1)!.seq, seal: before.seals.at(-1)!.id })).toEqual(before);
     expect(await sql`select 1 from mail_texts`).toHaveLength(0);

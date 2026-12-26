@@ -21,7 +21,7 @@ import { forwardingsTable } from "./schema-forwarding.ts";
  * wenn der Inhaber es einschaltet (server/access-log/).
  */
 
-/** Ob protokolliert wird und wie lange; genau eine Zeile, im Audit-Log. Die App löscht sie nie (server/db/rollen.ts) */
+/** Ob protokolliert wird und wie lange; genau eine Zeile, im Audit-Log. Die App löscht sie nie (server/db/permissions.ts) */
 export const accessLogSettings = pgTable(
   "zugriffsprotokoll_einstellungen",
   {

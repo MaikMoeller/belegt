@@ -5,9 +5,9 @@ import { createAuth } from "./auth.ts";
 import { mailAusEnv } from "./benachrichtigungen/versand.ts";
 import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
-import { datenbankVorbereiten } from "./db/migrieren.ts";
-import { zugriffWarnung } from "./db/rollen.ts";
-import { eingerichtet } from "./db/status.ts";
+import { prepareDatabase } from "./db/migrations.ts";
+import { databaseAccessWarning } from "./db/permissions.ts";
+import { isSetupComplete } from "./db/status.ts";
 import { readEnv } from "./env.ts";
 import { clientIpErmittler, proxysLesen } from "./http/client-ip.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
@@ -23,14 +23,14 @@ if (!env.DATABASE_URL) throw new Error("DATABASE_URL fehlt");
 if (!env.BETTER_AUTH_SECRET) throw new Error("BETTER_AUTH_SECRET fehlt (mindestens 32 Zeichen)");
 
 // Getrennte Rollen: migriert mit MIGRATION_DATABASE_URL, sonst wie bisher mit DATABASE_URL (dann mit Warnung)
-const access = await datenbankVorbereiten({ appUrl: env.DATABASE_URL, migrationUrl: env.MIGRATION_DATABASE_URL });
-const warning = zugriffWarnung(access);
+const access = await prepareDatabase({ appUrl: env.DATABASE_URL, migrationUrl: env.MIGRATION_DATABASE_URL });
+const warning = databaseAccessWarning(access);
 if (warning) console.warn(warning);
 const { db } = connectDatabase(env.DATABASE_URL);
 const { speicher: storage, sperrbar: lockableStorage } = speicherAusEnv(env);
 // Einrichtungscode für das erste Konto: bei jedem Start neu, nur im Log
 const setupCode = createSetupCode();
-if (!(await eingerichtet(db))) console.log(`Belegt ist noch nicht eingerichtet. Einrichtungscode: ${setupCode}`);
+if (!(await isSetupComplete(db))) console.log(`Belegt ist noch nicht eingerichtet. Einrichtungscode: ${setupCode}`);
 const oidc =
   env.OIDC_ISSUER && env.OIDC_CLIENT_ID && env.OIDC_CLIENT_SECRET
     ? {

@@ -6,8 +6,8 @@ import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
 import { mailAusEnv, type Versender } from "./benachrichtigungen/versand.ts";
 import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
-import { assertNotNewer } from "./db/migrieren.ts";
-import { zugriffLesen, zugriffWarnung } from "./db/rollen.ts";
+import { assertNotNewer } from "./db/migrations.ts";
+import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
 import { readEnv } from "./env.ts";
 import { erechnungenPruefen } from "./erechnung/pruefung.ts";
 import { inhalteErzeugen, removeBccFromTexts } from "./inhalt/inhalt.ts";
@@ -49,7 +49,7 @@ const encryptionKey = parseEncryptionKey(env.BELEGT_SCHLUESSEL);
 const { db, sql } = connectDatabase(env.DATABASE_URL);
 await assertNotNewer(sql);
 // Mehr Rechte als nötig: Warnung im Log, Betrieb wie bisher (docs/betrieb.md, „Getrennte Datenbankrollen“)
-const warning = zugriffWarnung(await zugriffLesen(sql));
+const warning = databaseAccessWarning(await readDatabaseAccess(sql));
 if (warning) console.warn(`Worker: ${warning}`);
 const { speicher: storage, sperrbar: lockableStorage } = speicherAusEnv(env);
 

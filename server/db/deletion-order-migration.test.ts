@@ -4,7 +4,7 @@ import { join } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testDatenbankUrl } from "../test-db.ts";
-import { MIGRATIONEN, migrieren } from "./migrieren.ts";
+import { MIGRATIONS_DIR, runMigrations } from "./migrations.ts";
 
 /*
  * Update eines gefüllten Archivs auf drizzle/0073_loeschung_reihenfolge.sql: Keine Zeile, kein Siegel und kein Eintrag
@@ -61,12 +61,12 @@ describe.skipIf(!testDatenbankUrl)("Migration der Reihenfolge beim Löschen", ()
     });
     // Stand vor dieser Migration: dieselben Dateien, das Journal ohne sie und alles danach
     folder = await mkdtemp(join(tmpdir(), "belegt-migration-"));
-    await cp(MIGRATIONEN, folder, { recursive: true });
+    await cp(MIGRATIONS_DIR, folder, { recursive: true });
     const file = join(folder, "meta", "_journal.json");
     const journal = JSON.parse(await readFile(file, "utf8"));
     const end = journal.entries.findIndex((e: { tag: string }) => e.tag === "0073_loeschung_reihenfolge");
     await writeFile(file, JSON.stringify({ ...journal, entries: journal.entries.slice(0, end) }));
-    await migrieren(target, folder);
+    await runMigrations(target, folder);
     sql = postgres(target, { max: 1, onnotice: () => {} });
   });
   afterAll(async () => {
@@ -96,7 +96,7 @@ describe.skipIf(!testDatenbankUrl)("Migration der Reihenfolge beim Löschen", ()
     });
     const before = await content();
 
-    await migrieren(target);
+    await runMigrations(target);
 
     expect(await content()).toEqual(before);
     expect(await sql`select * from belegt_integrity_problems()`).toEqual([]);

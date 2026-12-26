@@ -9,7 +9,7 @@ import { asLegacyMail, bypassTriggers } from "./test-mail-text.ts";
 
 /*
  * Angriffe auf den Text einer Mail, der nicht versiegelt ist: Die Trigger lehnen sie ab, auch für den Eigentümer der
- * Tabellen, und was an ihnen vorbei geschieht, ist ein Befund. Als App-Rolle: server/db/rollen.test.ts.
+ * Tabellen, und was an ihnen vorbei geschieht, ist ein Befund. Als App-Rolle: server/db/permissions.test.ts.
  */
 describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout: 60_000 }, () => {
   let t: Awaited<ReturnType<typeof testApp>>;

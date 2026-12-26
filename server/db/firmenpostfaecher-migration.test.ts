@@ -4,7 +4,7 @@ import { join } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testDatenbankUrl } from "../test-db.ts";
-import { MIGRATIONEN, migrieren } from "./migrieren.ts";
+import { MIGRATIONS_DIR, runMigrations } from "./migrations.ts";
 
 describe.skipIf(!testDatenbankUrl)("Migration der Firmenpostfächer", () => {
   const url = new URL(testDatenbankUrl!);
@@ -27,7 +27,7 @@ describe.skipIf(!testDatenbankUrl)("Migration der Firmenpostfächer", () => {
     });
     // Stand vor dieser Migration: dieselben Dateien, das Journal ohne sie und alles danach
     ordner = await mkdtemp(join(tmpdir(), "belegt-migration-"));
-    await cp(MIGRATIONEN, ordner, { recursive: true });
+    await cp(MIGRATIONS_DIR, ordner, { recursive: true });
     const datei = join(ordner, "meta", "_journal.json");
     const journal = JSON.parse(await readFile(datei, "utf8"));
     const bis = journal.entries.findIndex((e: { tag: string }) => e.tag.endsWith("_firmenpostfaecher"));
@@ -39,7 +39,7 @@ describe.skipIf(!testDatenbankUrl)("Migration der Firmenpostfächer", () => {
   });
 
   it("lässt vorhandene Quellen unverändert und verlangt weiter ein Geheimnis oder ein Firmenpostfach", async () => {
-    await migrieren(ziel, ordner);
+    await runMigrations(ziel, ordner);
     const sql = postgres(ziel, { max: 1, onnotice: () => {} });
     const alsTest = <T>(f: (tx: postgres.TransactionSql) => Promise<T>) =>
       sql.begin(async (tx) => {
@@ -59,7 +59,7 @@ describe.skipIf(!testDatenbankUrl)("Migration der Firmenpostfächer", () => {
         );
       const vorher = await sql`select * from quellen order by name`;
       const kette = await sql`select * from belegt_integrity_problems(100)`;
-      await migrieren(ziel);
+      await runMigrations(ziel);
       expect([...(await sql`select * from quellen order by name`)]).toEqual(
         vorher.map((q) => ({
           ...q,
@@ -98,12 +98,12 @@ describe.skipIf(!testDatenbankUrl)("Migration der Firmenpostfächer", () => {
     await admin((sql) => sql`create database ${sql(`${name}_google`)}`);
     const sql = postgres(bestand, { max: 1, onnotice: () => {} });
     try {
-      await cp(MIGRATIONEN, vorGoogle, { recursive: true });
+      await cp(MIGRATIONS_DIR, vorGoogle, { recursive: true });
       const datei = join(vorGoogle, "meta", "_journal.json");
       const journal = JSON.parse(await readFile(datei, "utf8"));
       const bis = journal.entries.findIndex((e: { tag: string }) => e.tag.endsWith("_firmenpostfaecher_google"));
       await writeFile(datei, JSON.stringify({ ...journal, entries: journal.entries.slice(0, bis) }));
-      await migrieren(bestand, vorGoogle);
+      await runMigrations(bestand, vorGoogle);
       await sql.begin(async (tx) => {
         await tx`select set_config('belegt.actor', 'test', true)`;
         const [z] = await tx`insert into firmenzugaenge (anbieter, mandant, client_id, ciphertext)
@@ -124,7 +124,7 @@ describe.skipIf(!testDatenbankUrl)("Migration der Firmenpostfächer", () => {
         [...(await sql`select * from audit_log order by seq`)],
       ];
       const [quellen, ordnerVorher, kette, log] = await lesen();
-      await migrieren(bestand);
+      await runMigrations(bestand);
       const [quellenDanach, ordnerDanach, ketteDanach, logDanach] = await lesen();
       // Spätere Migrationen melden höchstens neue Siegelformate an
       expect(logDanach!.slice(log!.length).filter((a) => a.table_name !== "seal_formats")).toEqual([]);

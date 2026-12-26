@@ -18,7 +18,7 @@ import {
 import { hasOnlyPasskey, signInMethodFromPath } from "./access/two-factor.ts";
 import type { Database } from "./db/client.ts";
 import * as schema from "./db/schema.ts";
-import { eingerichtet } from "./db/status.ts";
+import { isSetupComplete } from "./db/status.ts";
 import { CLIENT_IP_HEADER } from "./http/client-ip.ts";
 
 export { oidcSubject as oidcKennung } from "@speicherstadt/auth-baseline";
@@ -129,7 +129,7 @@ export function createAuth({
             if (token) {
               if (!(await loadOpenInvitation(db, token)))
                 throw verboten("Die Einladung ist ungültig, abgelaufen oder schon eingelöst.");
-            } else if (await eingerichtet(db)) {
+            } else if (await isSetupComplete(db)) {
               throw verboten("Belegt ist bereits eingerichtet. Weitere Zugänge gibt es nur per Einladung.");
             } else if (!checkSetupCode(ctx.headers?.get(SETUP_CODE_HEADER), einrichtungscode)) {
               throw verboten("Der Einrichtungscode stimmt nicht.");
@@ -180,7 +180,7 @@ export function createAuth({
                   };
                 }
                 // Der eindeutige Index user_inhaber_single verhindert zwei Inhaber auch bei gleichzeitiger Einrichtung
-                if (await eingerichtet(db))
+                if (await isSetupComplete(db))
                   throw verboten("Belegt ist bereits eingerichtet. Weitere Zugänge gibt es nur per Einladung.");
                 return { data: { ...user, role: "inhaber" satisfies Role } };
               },

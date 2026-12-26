@@ -1,6 +1,6 @@
 import { connectDatabase } from "./db/client.ts";
-import { assertNotNewer } from "./db/migrieren.ts";
-import { zugriffLesen, zugriffWarnung } from "./db/rollen.ts";
+import { assertNotNewer } from "./db/migrations.ts";
+import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
 import { readEnv } from "./env.ts";
 import { listenHost, smtpOptions, smtpServer } from "./mail/smtp.ts";
 import { protectProcessMemory } from "./process-memory.ts";
@@ -17,7 +17,7 @@ if (!env.DATABASE_URL) throw new Error("DATABASE_URL fehlt");
 const { db, sql } = connectDatabase(env.DATABASE_URL);
 await assertNotNewer(sql);
 // Mehr Rechte als nötig: Warnung im Log, Betrieb wie bisher (docs/betrieb.md, „Getrennte Datenbankrollen“)
-const warning = zugriffWarnung(await zugriffLesen(sql));
+const warning = databaseAccessWarning(await readDatabaseAccess(sql));
 if (warning) console.warn(`SMTP-Journal: ${warning}`);
 const { speicher: storage } = speicherAusEnv(env);
 const options = smtpOptions(env);
