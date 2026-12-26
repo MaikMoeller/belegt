@@ -1,4 +1,4 @@
-import type { App, AppUmgebung } from "./gemeinsam.ts";
+import type { App, AppEnvironment } from "./common.ts";
 
 /** So lange wartet Bun, wenn nichts anderes gesetzt ist */
 const BUN_IDLE_SECONDS = 10;
@@ -34,7 +34,7 @@ const STREAMED: ReadonlySet<string> = new Set(["/api/export", "/api/dokumente/zi
  * Meldet die langen Anfragen an longRequest; nach zugangPruefen, damit nur Angemeldete eine Verbindung offen halten.
  * Ist die Antwort fertig, gilt wieder die Grenze von Bun, sonst bliebe die ruhende Verbindung danach offen.
  */
-export function longRequestMiddleware(app: App, { longRequest }: AppUmgebung) {
+export function longRequestMiddleware(app: App, { longRequest }: AppEnvironment) {
   if (!longRequest) return;
   for (const [method, path] of LONG_REQUESTS)
     app.on(method, path, async (c, next) => {

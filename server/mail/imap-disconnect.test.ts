@@ -82,7 +82,7 @@ describe.skipIf(!testDatenbankUrl)("Verbindung bricht beim Abruf ab", () => {
   beforeAll(async () => {
     process.on("uncaughtExceptionMonitor", onUncaught);
     server = await imapServer();
-    t = await testApp({ oeffnen: testPostfaecher().oeffnen });
+    t = await testApp({ openMailbox: testPostfaecher().oeffnen });
     const { cookie } = await t.registrieren("anna@example.org");
     const res = await t.anfrage(
       "/api/quellen",

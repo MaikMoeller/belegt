@@ -1,6 +1,6 @@
 import { toolError } from "@speicherstadt/mcp";
 import { z } from "zod";
-import type { Angemeldet } from "../auth.ts";
+import type { AuthenticatedUser } from "../auth.ts";
 import { laden, listen, type Umgebung } from "../dokumente/dokumente.ts";
 import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
 import { aktuelle, EinordnungEingabe, einordnen, Gruppe } from "../einordnung/einordnung.ts";
@@ -30,7 +30,7 @@ export interface Werkzeug {
   /** Gibt etwas aus dem Dokument id heraus, das nicht gerade geschrieben wurde, und zählt im Zugriffsprotokoll (docs/zugaenge.md#zugriffsprotokoll) */
   accesses: boolean;
   eingabe: z.ZodObject<z.ZodRawShape>;
-  ausfuehren: (umgebung: Umgebung, nutzer: Angemeldet, eingabe: never) => Promise<unknown>;
+  ausfuehren: (umgebung: Umgebung, nutzer: AuthenticatedUser, eingabe: never) => Promise<unknown>;
 }
 
 const Id = z.uuid();

@@ -9,7 +9,7 @@ import {
 } from "../mail/company-mailboxes.ts";
 import { COMPANY_PROVIDERS, type CompanyProvider } from "../mail/company-providers.ts";
 import { ANBIETER } from "../mail/oauth.ts";
-import { type App, type AppUmgebung, akteur, Id, nurInhaber } from "./gemeinsam.ts";
+import { type App, type AppEnvironment, akteur, Id, isOwner } from "./common.ts";
 
 const KEIN_SCHLUESSEL = { fehler: "BELEGT_SCHLUESSEL fehlt auf dem Server" };
 
@@ -20,12 +20,18 @@ const providerOf = (wert = "microsoft"): CompanyProvider | null => ANBIETER.find
  * Alle Postfächer einer Firma (server/mail/company-access.ts). Alles nur für den Inhaber mit Sitzung, auch das Lesen: Die
  * Liste nennt jede Person der Firma. Das Geheimnis geht nur hinein.
  */
-export function companyMailboxRoutes(app: App, umgebung: AppUmgebung) {
-  const { db, schluessel, oeffnen, abfragen, pruefZeitMs: zeitMs } = umgebung;
+export function companyMailboxRoutes(app: App, umgebung: AppEnvironment) {
+  const {
+    db,
+    encryptionKey: schluessel,
+    openMailbox: oeffnen,
+    fetchRequest: abfragen,
+    mailboxCheckTimeoutMs: zeitMs,
+  } = umgebung;
 
   for (const pfad of ["/api/firmenzugang", "/api/firmenzugang/*", "/api/firmenpostfaecher/*"])
     app.use(pfad, async (c, next) => {
-      if (!nurInhaber(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
+      if (!isOwner(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
       return next();
     });
 

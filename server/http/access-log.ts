@@ -14,7 +14,7 @@ import {
 } from "../access-log/access-log.ts";
 import { ROUTE_RULES } from "../access-log/routes.ts";
 import { gibtEs } from "../ordnung/zuordnung.ts";
-import { type App, type AppContext, type AppUmgebung, akteur, Id, nurInhaber } from "./gemeinsam.ts";
+import { type App, type AppContext, type AppEnvironment, akteur, Id, isOwner } from "./common.ts";
 
 /** Ohne die fertige Antwort: Ihre Kopfzeilen (Dateiname) gehen nicht mit hinaus, ihr Strom endet */
 async function replaceResponse(c: Context, fehler: string, status: 404 | 503, code?: string): Promise<void> {
@@ -37,7 +37,7 @@ const shownInline = (c: Context) => c.res.headers.get("content-disposition")?.st
  * Die eine Stelle, die Zugriffe über die Schnittstelle einträgt: nach der Route, wenn sie etwas liefert, und bevor es
  * hinausgeht. Abgelehnte Anfragen und HEAD liefern nichts.
  */
-export function accessLogMiddleware(app: App, { db }: AppUmgebung) {
+export function accessLogMiddleware(app: App, { db }: AppEnvironment) {
   app.use("/api/*", async (c, next) => {
     await next();
     // Ein Export trägt ein, bevor sein Strom beginnt; gelingt das nicht, gibt es ihn nicht
@@ -58,7 +58,7 @@ export function accessLogMiddleware(app: App, { db }: AppUmgebung) {
 }
 
 /** Für Routen, die selbst wissen, was gleich hinausgeht (documents: "reported"); bei HEAD ist das nichts */
-export function accessReporter(c: AppContext, db: AppUmgebung["db"], kind: "zip" | "z3" | "zurueckgelegt") {
+export function accessReporter(c: AppContext, db: AppEnvironment["db"], kind: "zip" | "z3" | "zurueckgelegt") {
   c.set("accessReported", true);
   const who = accessorOf(c.get("nutzer"));
   return async (ids: string[]) => {
@@ -66,21 +66,21 @@ export function accessReporter(c: AppContext, db: AppUmgebung["db"], kind: "zip"
   };
 }
 
-export function accessLogRoutes(app: App, { db }: AppUmgebung) {
+export function accessLogRoutes(app: App, { db }: AppEnvironment) {
   app.get("/api/zugriffsprotokoll", async (c) => {
-    if (!nurInhaber(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
+    if (!isOwner(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     return c.json(await loadAccessLogSettings(db));
   });
 
   app.put("/api/zugriffsprotokoll", async (c) => {
-    if (!nurInhaber(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
+    if (!isOwner(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     const input = AccessLogInput.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ fehler: "an (ja oder nein) und tage (1 bis 3650) angeben" }, 400);
     return c.json(await saveAccessLogSettings(db, input.data, akteur(c.get("nutzer"))));
   });
 
   app.get("/api/zugriffe", async (c) => {
-    if (!nurInhaber(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
+    if (!isOwner(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     const filter = AccessFilter.safeParse(c.req.query());
     if (!filter.success) return c.json({ fehler: "Ungültiger Filter: dokument, wer, von, bis, seite" }, 400);
     return c.json(await listAccesses(db, filter.data));

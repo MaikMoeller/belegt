@@ -55,7 +55,7 @@ export function companyTest() {
   beforeEach(async () => {
     c.ms = testMicrosoft([testUser("anna", "Anna Ahorn"), testUser("bernd", "Bernd Birke"), testUser("info", "Info")]);
     for (const a of ["anna", "bernd", "info"]) c.ms.postfach(`${a}@firma.example`);
-    c.t = await testApp({ oeffnen: c.ms.oeffnen, abfragen: c.ms.abfragen, pruefZeitMs: 2_000 });
+    c.t = await testApp({ openMailbox: c.ms.oeffnen, fetchRequest: c.ms.abfragen, mailboxCheckTimeoutMs: 2_000 });
     offen.push(c.t);
     c.inhaber = (await c.t.registrieren("chefin@example.org")).cookie;
   });
@@ -91,7 +91,7 @@ export function googleCompanyTest() {
       testGoogleUser("info", "Info"),
     ]);
     for (const a of ["anna", "bernd", "info"]) c.google.postfach(`${a}@firma.example`);
-    c.t = await testApp({ oeffnen, abfragen: c.google.abfragen, pruefZeitMs: 2_000 });
+    c.t = await testApp({ openMailbox: oeffnen, fetchRequest: c.google.abfragen, mailboxCheckTimeoutMs: 2_000 });
     offen.push(c.t);
     c.inhaber = (await c.t.registrieren("chefin@example.org")).cookie;
   });

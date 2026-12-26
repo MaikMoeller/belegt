@@ -1,6 +1,6 @@
 import { makeZip } from "client-zip";
 import { sql } from "drizzle-orm";
-import type { Angemeldet } from "../auth.ts";
+import type { AuthenticatedUser } from "../auth.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
 import { sichtBedingung, sichtVon } from "../zugang/sicht.ts";
@@ -112,7 +112,7 @@ export async function exportSelectedDocuments(
   environment: Umgebung,
   ids: string[],
   /** Wer das ZIP bekommt; ohne: alles, für Aufrufe aus dem Code */
-  reader?: Angemeldet,
+  reader?: AuthenticatedUser,
   {
     maxBytes = ZIP_MAX_BYTES,
     onDocument,

@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DeadlineEntry, Start } from "../../shared/api/start.ts";
-import type { Angemeldet } from "../auth.ts";
+import type { AuthenticatedUser } from "../auth.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
@@ -25,7 +25,7 @@ const isDeleted = sql`exists (select 1 from loeschungen l where l.dokument_id = 
 /** Die Zahlen der Startseite für einen Zugang; heute ist der Tag in Deutschland (JJJJ-MM-TT) */
 export async function startCounts(
   db: Database,
-  user: Pick<Angemeldet, "id" | "role" | "zeitraum" | "sichtbereich">,
+  user: Pick<AuthenticatedUser, "id" | "role" | "zeitraum" | "sichtbereich">,
   {
     today,
     inboxFolder = false,
@@ -179,7 +179,7 @@ async function operationsCounts(db: Database): Promise<{
 export const TilesInput = z.object({ ansichten: z.array(z.uuid()).max(12) });
 
 /** Die Ansichten, die ein Zugang auf seiner Startseite zeigt, in Reihenfolge; nur solche, die er (noch) sieht */
-export async function listTiles(db: Database, user: Angemeldet): Promise<string[]> {
+export async function listTiles(db: Database, user: AuthenticatedUser): Promise<string[]> {
   const rows = await db.execute<{ ansicht_id: string }>(sql`
     select k.ansicht_id from start_kacheln k
       join gespeicherte_ansichten a on a.id = k.ansicht_id
@@ -193,7 +193,7 @@ export async function listTiles(db: Database, user: Angemeldet): Promise<string[
  * Ersetzt die Kacheln eines Zugangs. Jede Ansicht muss er sehen dürfen (eigene oder für alle, nicht für den Prüfer);
  * sonst false und nichts ändert sich. Nur Unterschiede kommen ins Audit-Log.
  */
-export async function setTiles(db: Database, user: Angemeldet, ids: string[], actor: string) {
+export async function setTiles(db: Database, user: AuthenticatedUser, ids: string[], actor: string) {
   const unique = [...new Set(ids)];
   return withActor(db, actor, async (tx) => {
     if (unique.length) {

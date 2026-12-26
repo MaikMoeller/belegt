@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type AccessKind, MAX_DAYS, SUGGESTED_DAYS } from "../../shared/access-log.ts";
 import type { AccessLogSettings, AccessPage } from "../../shared/api/access-log.ts";
-import type { Angemeldet } from "../auth.ts";
+import type { AuthenticatedUser } from "../auth.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { accessLogSettings } from "../db/schema.ts";
@@ -32,7 +32,7 @@ const LOCK_CLASS = 16_500;
 /** Wer zugreift: eine Person, ein Programm mit API-Token oder ein Workflow über seine Weitergabe */
 export type Accessor = { userId: string } | { tokenId: string } | { weitergabeId: string };
 
-export const accessorOf = (n: Pick<Angemeldet, "id" | "token">): Accessor =>
+export const accessorOf = (n: Pick<AuthenticatedUser, "id" | "token">): Accessor =>
   n.token ? { tokenId: n.id } : { userId: n.id };
 
 const columnsOf = (who: Accessor) => ({

@@ -53,7 +53,7 @@ describe.skipIf(!testDatenbankUrl)("Journalberichte gegen Postgres", () => {
     );
 
   beforeAll(async () => {
-    t = await testApp({ oeffnenMit: { name: "App", url: "https://app.example/?u={url}" } });
+    t = await testApp({ openWith: { name: "App", url: "https://app.example/?u={url}" } });
     owner = (await t.registrieren("anna@example.org")).cookie;
     employee = await zugangAnlegen(t, owner, "team@example.org", {
       rolle: "mitarbeiter",

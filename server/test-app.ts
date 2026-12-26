@@ -7,8 +7,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import type postgres from "postgres";
 import { expect, vi } from "vitest";
 import { createApp } from "./app.ts";
-import { createAuth, type OidcKonfig } from "./auth.ts";
-import type { AppUmgebung } from "./http/gemeinsam.ts";
+import { createAuth, type OidcConfig } from "./auth.ts";
+import type { AppEnvironment } from "./http/common.ts";
 import { testDatenbank } from "./test-db.ts";
 
 const BASIS = "http://localhost:3000";
@@ -17,37 +17,37 @@ export const EINRICHTUNGSCODE = "test-einrichtungscode";
 /** App mit echter Anmeldung, eigener Testdatenbank und eigenem Speicher; für Tests gegen Postgres */
 export async function testApp({
   begrenzen = false,
-  oeffnen,
-  pruefZeitMs,
+  openMailbox: oeffnen,
+  mailboxCheckTimeoutMs: pruefZeitMs,
   oauth,
-  abfragen,
+  fetchRequest: abfragen,
   oidc,
   embedOrigin,
-  oeffnenMit,
-  importOrdner,
-  objektsperre,
+  openWith: oeffnenMit,
+  importDirectory: importOrdner,
+  objectLock: objektsperre,
   clientIp,
   mail,
-  pdfLeser,
+  pdfReader: pdfLeser,
   longRequest,
   ohneSchluessel = false,
 }: Pick<
-  AppUmgebung,
-  | "oeffnen"
-  | "pruefZeitMs"
+  AppEnvironment,
+  | "openMailbox"
+  | "mailboxCheckTimeoutMs"
   | "oauth"
-  | "abfragen"
+  | "fetchRequest"
   | "embedOrigin"
-  | "oeffnenMit"
-  | "importOrdner"
-  | "objektsperre"
+  | "openWith"
+  | "importDirectory"
+  | "objectLock"
   | "clientIp"
   | "mail"
-  | "pdfLeser"
+  | "pdfReader"
   | "longRequest"
 > & {
   begrenzen?: boolean;
-  oidc?: OidcKonfig;
+  oidc?: OidcConfig;
   /** Wie ein Server ohne BELEGT_SCHLUESSEL */
   ohneSchluessel?: boolean;
 } = {}) {
@@ -59,8 +59,8 @@ export async function testApp({
     db,
     secret: "x".repeat(32),
     baseURL: BASIS,
-    einrichtungscode: EINRICHTUNGSCODE,
-    begrenzen,
+    setupCode: EINRICHTUNGSCODE,
+    rateLimit: begrenzen,
     oidc,
   });
   const schluessel = randomBytes(32);
@@ -68,21 +68,21 @@ export async function testApp({
     db,
     speicher,
     auth,
-    schluessel: ohneSchluessel ? undefined : schluessel,
-    oeffnen,
-    pruefZeitMs,
-    oeffnenMit,
+    encryptionKey: ohneSchluessel ? undefined : schluessel,
+    openMailbox: oeffnen,
+    mailboxCheckTimeoutMs: pruefZeitMs,
+    openWith: oeffnenMit,
     oauth,
-    abfragen,
+    fetchRequest: abfragen,
     oidcName: oidc?.name,
     embedOrigin,
-    importOrdner,
-    objektsperre,
+    importDirectory: importOrdner,
+    objectLock: objektsperre,
     clientIp,
     mail,
-    pdfLeser,
+    pdfReader: pdfLeser,
     longRequest,
-    speicherOrdner: verzeichnis,
+    storageDirectory: verzeichnis,
   });
 
   /** Anfrage wie aus dem Browser, mit Origin für die CSRF-Prüfung von Better Auth */

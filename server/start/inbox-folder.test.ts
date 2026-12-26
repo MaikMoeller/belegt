@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { App, AppUmgebung } from "../http/gemeinsam.ts";
+import type { App, AppEnvironment } from "../http/common.ts";
 import { startRoutes } from "../http/start.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -19,7 +19,7 @@ describe.skipIf(!testDatenbankUrl)("Startseite mit Eingangsordner gegen Postgres
       c.set("nutzer", { id: "x", role: "inhaber" } as never);
       await next();
     });
-    startRoutes(app, { db: t.db, eingangsordner: true } as AppUmgebung);
+    startRoutes(app, { db: t.db, inboxFolder: true } as AppEnvironment);
     const s = (await (await app.request("/api/start")).json()) as Start;
     expect(s.quellen?.ordner).toEqual({ letzterEingang: null });
   });

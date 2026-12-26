@@ -59,7 +59,7 @@ describe.skipIf(!testDatenbankUrl)("Zugriffsprotokoll gegen Postgres", { timeout
     });
 
   beforeAll(async () => {
-    t = await testApp({ oeffnenMit: { name: "Büro", url: "https://office.example/?u={url}" } });
+    t = await testApp({ openWith: { name: "Büro", url: "https://office.example/?u={url}" } });
     inhaber = (await t.registrieren("anna@example.org")).cookie;
     a = await hoch("a.pdf");
     b = await hoch("b.pdf");
