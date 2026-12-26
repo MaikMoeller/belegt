@@ -20,8 +20,8 @@ import { openImapMailbox } from "../server/mail/imapflow.ts";
 import type { OpenImapMailbox } from "../server/mail/polling.ts";
 import { smtpServer } from "../server/mail/smtp.ts";
 import { testGoogle, testGoogleUser } from "../server/mail/test-google.ts";
+import { createTestMailboxes } from "../server/mail/test-mailboxes.ts";
 import { testMicrosoft, testUser } from "../server/mail/test-microsoft.ts";
-import { testPostfaecher } from "../server/mail/test-postfach.ts";
 import { createMatchingSuggestions } from "../server/matching/suggestions.ts";
 import { naechsterImport } from "../server/paperless/ausfuehren.ts";
 import { testPaperless } from "../server/paperless/test-paperless.ts";
@@ -81,7 +81,7 @@ const mail = { absender, versender: smtpVersender({ url: `smtp://127.0.0.1:${SMT
  * Postfächer: Hosts unter .test sind nachgebaut (e2e/postfach-zugang.ts), damit „Postfach anlegen“ seine Prüfung
  * besteht; alle anderen gehen ins echte Netz. Fehler haben die Form der Fehler von imapflow.
  */
-const attrappe = testPostfaecher();
+const attrappe = createTestMailboxes();
 const schonGeoeffnet = new Set<string>();
 /**
  * Nachgebautes Microsoft 365 für Firmenpostfächer (e2e/firmenpostfaecher.spec.ts): „gesperrt“ ist in Exchange nicht
@@ -110,8 +110,8 @@ const google = testGoogle([testGoogleUser("gerda", "Gerda Google"), testGoogleUs
   jederSchluessel: true,
 });
 for (const { primaryEmail } of google.stand.users) google.postfach(primaryEmail);
-google.einliefern("gerda@firma.example", google.mailRoh(901), ["INBOX", "Label_1"]);
-google.einliefern("gerda@firma.example", google.mailRoh(902), ["SPAM"]);
+google.einliefern("gerda@firma.example", google.rawEmail(901), ["INBOX", "Label_1"]);
+google.einliefern("gerda@firma.example", google.rawEmail(902), ["SPAM"]);
 const istWorkspace = (url: string, init: RequestInit) =>
   /^https:\/\/(admin|gmail)\.googleapis\.com\//.test(url) || String(init.body).includes("jwt-bearer");
 const oeffnen: OpenImapMailbox = async (zugang) => {
@@ -123,7 +123,7 @@ const oeffnen: OpenImapMailbox = async (zugang) => {
       serverResponseCode: "AUTHENTICATIONFAILED",
       responseText: "Invalid credentials",
     });
-  if (!attrappe.konto(zugang.username).ordner.has(zugang.folder))
+  if (!attrappe.getAccount(zugang.username).folders.has(zugang.folder))
     throw Object.assign(new Error("Command failed"), {
       serverResponseCode: "NONEXISTENT",
       responseText: `Mailbox doesn't exist: ${zugang.folder}`,
@@ -133,7 +133,7 @@ const oeffnen: OpenImapMailbox = async (zugang) => {
       throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
     schonGeoeffnet.add(zugang.username);
   }
-  return attrappe.oeffnen(zugang);
+  return attrappe.openMailbox(zugang);
 };
 const auth = createAuth({
   db,

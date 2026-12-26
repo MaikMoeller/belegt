@@ -11,7 +11,7 @@ import { isSetupComplete } from "./db/status.ts";
 import { readEnv } from "./env.ts";
 import { createClientIpResolver, parseTrustedProxies } from "./http/client-ip.ts";
 import { openImapMailbox } from "./mail/imapflow.ts";
-import { oauthAusEnv } from "./mail/oauth.ts";
+import { oauthConfigFromEnv } from "./mail/oauth.ts";
 import { releaseHeldLocks } from "./mail/poll-lease.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { onShutdown } from "./shutdown.ts";
@@ -61,7 +61,7 @@ const app = createApp({
   encryptionKey: encryptionKey,
   openMailbox: openImapMailbox,
   pollIntervalMinutes: env.ABRUF_MINUTEN,
-  oauth: oauthAusEnv(env),
+  oauth: oauthConfigFromEnv(env),
   oidcName: oidc?.name,
   embedOrigin: env.BELEGT_EMBED_ORIGIN,
   objectLock: !!lockableStorage,

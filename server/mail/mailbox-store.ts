@@ -38,7 +38,7 @@ export interface MailboxStore {
   close(): Promise<void>;
 }
 
-/** Der Teil für IMAP an einer offenen Verbindung; Tests nehmen einen eigenen (test-postfach.ts) */
+/** Der Teil für IMAP an einer offenen Verbindung; Tests nehmen einen eigenen (test-mailboxes.ts) */
 export interface ImapStore {
   /** Gibt den Pfad zurück, auch wenn es den Ordner schon gibt */
   ensureFolder(name: string): Promise<string>;

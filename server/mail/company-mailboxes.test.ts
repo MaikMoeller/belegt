@@ -63,11 +63,11 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
 
   it("archiviert Posteingang und Gesendet unverändert, eine interne Mail mit gleichen Rohdaten einmal", async () => {
     await einrichten();
-    const intern = c.ms.mailRoh(1, "intern");
+    const intern = c.ms.rawEmail(1, "intern");
     c.ms.einliefern("anna@firma.example", intern, "Gesendete Elemente");
     c.ms.einliefern("bernd@firma.example", intern);
-    c.ms.einliefern("bernd@firma.example", c.ms.mailRoh(2, "extern"));
-    c.ms.einliefern("info@firma.example", c.ms.mailRoh(3, "nicht-gewaehlt"));
+    c.ms.einliefern("bernd@firma.example", c.ms.rawEmail(2, "extern"));
+    c.ms.einliefern("info@firma.example", c.ms.rawEmail(3, "nicht-gewaehlt"));
     for (const a of ["anna@firma.example", "bernd@firma.example"]) {
       const res = await verbinden(a);
       expect(res.status).toBe(201);
@@ -107,7 +107,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
     await verbinden("anna@firma.example");
     await verbinden("bernd@firma.example");
     c.ms.stand.freigegeben.delete("anna@firma.example");
-    c.ms.einliefern("bernd@firma.example", c.ms.mailRoh(1));
+    c.ms.einliefern("bernd@firma.example", c.ms.rawEmail(1));
     await abrufen();
     const fehler = await c.t.sql`select benutzer, letzter_fehler from quellen order by benutzer, ordner`;
     expect(fehler.map((q) => [q.benutzer, q.letzter_fehler])).toEqual([
@@ -124,7 +124,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
     await verbinden("anna@firma.example", ["posteingang"]);
     await verbinden("bernd@firma.example", ["posteingang"]);
     await verbinden("info@firma.example", ["posteingang"]);
-    c.ms.einliefern("info@firma.example", c.ms.mailRoh(1));
+    c.ms.einliefern("info@firma.example", c.ms.rawEmail(1));
     vi.spyOn(console, "error").mockImplementation(() => {});
     // Eine Quelle wird entfernt, nachdem der Lauf die Liste gelesen hat; ihr Abruf wirft
     await pollAllMailboxes(
@@ -143,7 +143,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
     await einrichten();
     c.ms.stand.users.push(testUser("clara", "Clara Conrad"));
     c.ms.postfach("clara@firma.example");
-    c.ms.einliefern("clara@firma.example", c.ms.mailRoh(1));
+    c.ms.einliefern("clara@firma.example", c.ms.rawEmail(1));
     const abgleich = (jetzt: Date) =>
       syncCompanyMailboxes(c.t.db, c.t.schluessel, "microsoft", "system:abgleich", {
         abfragen: c.ms.abfragen,
@@ -166,7 +166,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
 
   it("meldet ein verschwundenes Postfach; Archiviertes bleibt, abgerufen wird es nicht mehr", async () => {
     await einrichten();
-    c.ms.einliefern("bernd@firma.example", c.ms.mailRoh(1));
+    c.ms.einliefern("bernd@firma.example", c.ms.rawEmail(1));
     await verbinden("bernd@firma.example");
     await abrufen();
     const [bernd, info] = [c.ms.stand.users[1]!, c.ms.stand.users[2]!];
@@ -180,7 +180,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
     // Die Adresse bekommt jemand anderes: kein Abruf, bevor der Inhaber dieses Postfach wählt
     c.ms.stand.users.push({ ...bernd, id: "id-nachfolge", displayName: "Nachfolge" });
     await abgleichen();
-    c.ms.einliefern("bernd@firma.example", c.ms.mailRoh(2));
+    c.ms.einliefern("bernd@firma.example", c.ms.rawEmail(2));
     await abrufen();
     expect(await anzahl("mails")).toBe(1);
     const [q] = await c.t.sql`select letzter_fehler from quellen where ordner = 'INBOX'`;
@@ -194,7 +194,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenpostfächer aus Microsoft 365", () => 
 
   it("folgt einer neuen Adresse, ohne von vorn abzurufen", async () => {
     await einrichten();
-    c.ms.einliefern("anna@firma.example", c.ms.mailRoh(1));
+    c.ms.einliefern("anna@firma.example", c.ms.rawEmail(1));
     await verbinden("anna@firma.example", ["posteingang"]);
     await abrufen();
     c.ms.stand.users[0] = { ...c.ms.stand.users[0]!, mail: "anna.neu@firma.example" };

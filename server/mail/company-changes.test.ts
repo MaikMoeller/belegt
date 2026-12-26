@@ -12,8 +12,8 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
   it("bindet jeden Ordner für Gesendetes an, wenn das Postfach mehrere hat", async () => {
     c.ms.postfach("anna@firma.example", { gesendet: "Sent Messages" });
     await einrichten();
-    c.ms.einliefern("anna@firma.example", c.ms.mailRoh(1), "Gesendete Elemente");
-    c.ms.einliefern("anna@firma.example", c.ms.mailRoh(2), "Sent Messages");
+    c.ms.einliefern("anna@firma.example", c.ms.rawEmail(1), "Gesendete Elemente");
+    c.ms.einliefern("anna@firma.example", c.ms.rawEmail(2), "Sent Messages");
     expect(await (await verbinden("anna@firma.example", ["gesendet"])).json()).toEqual({
       ordner: ["Gesendete Elemente", "Sent Messages"],
     });
@@ -38,7 +38,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
   /** Bindet Annas Posteingang an, mit einer protokollierten Aktion: Entfernen geht dann nicht mehr, nur Deaktivieren */
   const mitProtokoll = async () => {
     await einrichten();
-    c.ms.einliefern("anna@firma.example", c.ms.mailRoh(1));
+    c.ms.einliefern("anna@firma.example", c.ms.rawEmail(1));
     await verbinden("anna@firma.example", ["posteingang"]);
     const id = (await c.t.sql`select id from quellen`)[0]!.id as string;
     await senden("POST", `/api/quellen/${id}/aktion`, { aktion: "gelesen" });
@@ -79,7 +79,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
     "beendet den laufenden Abruf bald, wenn das Postfach %s",
     async (art) => {
       await einrichten();
-      for (const n of [1, 2, 3]) c.ms.einliefern("bernd@firma.example", c.ms.mailRoh(n));
+      for (const n of [1, 2, 3]) c.ms.einliefern("bernd@firma.example", c.ms.rawEmail(n));
       await verbinden("bernd@firma.example", ["posteingang"]);
       const [q] = await c.t.sql`select id from quellen`;
       await pollAllMailboxes(
@@ -117,7 +117,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
   it("ruft ein Postfach nicht mehr ab, das in derselben Runde vorher deaktiviert wurde", async () => {
     await einrichten();
     for (const wer of ["anna", "bernd"]) {
-      c.ms.einliefern(`${wer}@firma.example`, c.ms.mailRoh(1, wer));
+      c.ms.einliefern(`${wer}@firma.example`, c.ms.rawEmail(1, wer));
       await verbinden(`${wer}@firma.example`, ["posteingang"]);
     }
     const geoeffnet: string[] = [];
@@ -159,7 +159,7 @@ describe.skipIf(!testDatenbankUrl)("Firmenzugang ändern und entfernen", () => {
     const neu = (await laden()).postfaecher.find((p) => p.name === "Nachfolge")!;
     const res = await senden("POST", `/api/firmenpostfaecher/${neu.id}/verbinden`, { ordner: ["posteingang"] });
     expect(res.status).toBe(201);
-    c.ms.einliefern("bernd@firma.example", c.ms.mailRoh(9));
+    c.ms.einliefern("bernd@firma.example", c.ms.rawEmail(9));
     await abrufen();
     expect(await anzahl("mails")).toBe(1);
   });

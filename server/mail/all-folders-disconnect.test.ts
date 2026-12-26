@@ -2,15 +2,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { type OpenImapMailbox, pollMailbox } from "./polling.ts";
-import { mailRoh, testPostfaecher } from "./test-postfach.ts";
+import { createTestMailboxes, rawEmail } from "./test-mailboxes.ts";
 
 /* Postfach mit allen Ordnern: Was nach einem Abriss der Verbindung aus den übrigen Ordnern wird */
 describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", () => {
-  const p = testPostfaecher();
+  const p = createTestMailboxes();
   let t: Awaited<ReturnType<typeof testApp>>;
   let cookie: string;
   beforeAll(async () => {
-    t = await testApp({ openMailbox: p.oeffnen });
+    t = await testApp({ openMailbox: p.openMailbox });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());
@@ -18,7 +18,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
   /** Posteingang, Projekte und Sent mit je einer Mail */
   async function source(name: string) {
     const user = `${name}@example.org`;
-    for (const folder of ["Projekte", "Sent"]) p.konto(user).ordner.set(folder, p.neuerOrdner());
+    for (const folder of ["Projekte", "Sent"]) p.getAccount(user).folders.set(folder, p.createFolder());
     const res = await t.anfrage(
       "/api/quellen",
       {
@@ -31,9 +31,9 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
     const { id } = (await res.json()) as { id: string };
     await t.abrufeAbwarten(id);
     await t.sql`update quellen set alle_ordner = true where id = ${id}`;
-    p.einliefern(user, mailRoh(1, name));
-    p.einliefern(user, mailRoh(2, name), "Projekte");
-    p.einliefern(user, mailRoh(3, name), "Sent");
+    p.deliver(user, rawEmail(1, name));
+    p.deliver(user, rawEmail(2, name), "Projekte");
+    p.deliver(user, rawEmail(3, name), "Sent");
     return id;
   }
   const lost = () => Object.assign(new Error("Connection not available"), { code: "NoConnection" });
@@ -44,7 +44,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
     const open: OpenImapMailbox = async (access) => {
       if (count.opened && !reachable) throw Object.assign(new Error("connect"), { code: "ECONNREFUSED" });
       count.opened++;
-      const mailbox = await p.oeffnen(access);
+      const mailbox = await p.openMailbox(access);
       const state = { lost: false };
       const alive = () => {
         if (state.lost) throw lost();
@@ -94,18 +94,18 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
     const text = expect.stringMatching(/^Nicht abgerufen/);
     expect(await errors(id)).toMatchObject({ INBOX: "Der Server ist nicht erreichbar", Projekte: text, Sent: text });
     // Beim nächsten Abruf ist er wieder da
-    expect((await pollMailbox(t, t.schluessel, id, p.oeffnen)).fehler).toBeNull();
+    expect((await pollMailbox(t, t.schluessel, id, p.openMailbox)).fehler).toBeNull();
     expect(await subjects("weg")).toHaveLength(3);
   });
 
   it("hört nach zwei Abbrüchen in Folge auf, und jeder Ordner kommt reihum dran", async () => {
     const id = await source("stumm");
     const user = "stumm@example.org";
-    for (const folder of ["A", "B", "C", "D"]) p.konto(user).ordner.set(folder, p.neuerOrdner());
+    for (const folder of ["A", "B", "C", "D"]) p.getAccount(user).folders.set(folder, p.createFolder());
     const tried: string[] = [];
     const broken = new Set(["INBOX", "Projekte", "Sent", "A", "B", "C", "D"]);
     const open: OpenImapMailbox = async (access) => {
-      const mailbox = await p.oeffnen(access);
+      const mailbox = await p.openMailbox(access);
       const oeffnen = async (folder: string) => {
         tried.push(folder);
         if (broken.has(folder)) throw lost();

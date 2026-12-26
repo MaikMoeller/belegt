@@ -1,7 +1,7 @@
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { syncCompanyMailboxes } from "./company-mailboxes.ts";
 import { openImapMailbox } from "./imapflow.ts";
-import { ANBIETER } from "./oauth.ts";
+import { OAUTH_PROVIDERS } from "./oauth.ts";
 import { type MailboxPollingOptions, pollAllMailboxes } from "./polling.ts";
 
 /* Schleifen des Workers (server/worker.ts) für Postfächer: abrufen und, davon unabhängig, die Liste der Firma abgleichen */
@@ -62,7 +62,7 @@ export function mailboxLoops(
   };
   const abgleichen = async (): Promise<never> => {
     for (;;) {
-      for (const anbieter of ANBIETER)
+      for (const anbieter of OAUTH_PROVIDERS)
         await syncCompanyMailboxes(umgebung.db, schluessel, anbieter, "system:firmenpostfaecher", {
           nurFaellig: true,
         }).then(

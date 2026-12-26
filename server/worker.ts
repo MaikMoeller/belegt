@@ -16,7 +16,7 @@ import { readEnv } from "./env.ts";
 import { sendPendingForwardings } from "./forwarding/forwarding.ts";
 import { trainClassifier } from "./learning/learning.ts";
 import { mailboxLoops } from "./mail/mailbox-loops.ts";
-import { oauthAusEnv } from "./mail/oauth.ts";
+import { oauthConfigFromEnv } from "./mail/oauth.ts";
 import { releaseHeldLocks } from "./mail/poll-lease.ts";
 import { createMatchingSuggestions } from "./matching/suggestions.ts";
 import { ordnerEinlesen, type Zustand } from "./ordner/ordner.ts";
@@ -370,7 +370,10 @@ const mail = mailAusEnv(env);
 if (!mail) console.log("Benachrichtigungen per Mail aus: MAIL_SMTP_URL fehlt");
 
 await Promise.all([
-  ...mailboxLoops({ db, speicher: storage }, encryptionKey, { minuten: env.ABRUF_MINUTEN, oauth: oauthAusEnv(env) }),
+  ...mailboxLoops({ db, speicher: storage }, encryptionKey, {
+    minuten: env.ABRUF_MINUTEN,
+    oauth: oauthConfigFromEnv(env),
+  }),
   paperlessImportLoop(),
   webhookDeliveryLoop(),
   forwardingLoop(),

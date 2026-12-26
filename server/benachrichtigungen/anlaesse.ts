@@ -4,7 +4,7 @@ import { latestChainCheck } from "../audit/chain.ts";
 import { keptUntil } from "../classification/retention-extension.ts";
 import type { Database } from "../db/client.ts";
 import { COMPANY_PROVIDERS, type CompanyProvider } from "../mail/company-providers.ts";
-import { ANBIETER } from "../mail/oauth.ts";
+import { OAUTH_PROVIDERS } from "../mail/oauth.ts";
 import { backupState } from "../operations/backup.ts";
 import type { Anlaesse, Anlass } from "./einstellungen.ts";
 
@@ -93,7 +93,7 @@ async function firmenpostfaecher(db: Database, tage: number, jetzt: Date): Promi
      where abgeglichen_am < ${new Date(jetzt.getTime() - (tage + 1) * 86_400_000).toISOString()}::timestamptz
      order by anbieter`);
   const zahl = (n: number) => `${n} Postf${n === 1 ? "ach" : "ächer"}`;
-  const geaendert = ANBIETER.flatMap((anbieter): Meldung[] => {
+  const geaendert = OAUTH_PROVIDERS.flatMap((anbieter): Meldung[] => {
     const hier = offen.filter((p) => p.anbieter === anbieter);
     if (!hier.length) return [];
     const weg = hier.filter((p) => p.weg).length;

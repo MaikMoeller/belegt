@@ -12,6 +12,7 @@ import { fuerDokument } from "../deletion/deletion.ts";
 import { type DocumentEnvironment, loadDocument } from "../documents/documents.ts";
 import { listFetchedFolders } from "./all-folders.ts";
 import { hidesBcc } from "./bcc.ts";
+import { classifyMailboxError, REASON_MESSAGES, sanitizeMailboxError } from "./check-connection.ts";
 import { CompanyAccessError } from "./company-access-error.ts";
 import { journalReportOf } from "./deliveries.ts";
 import { openJmapStore } from "./jmap-store.ts";
@@ -26,7 +27,6 @@ import {
   type MailboxPollingOptions,
   type OpenImapMailbox,
 } from "./polling.ts";
-import { bereinigen, fehlerGrund, GRUND_MELDUNG } from "./pruefen.ts";
 import { withReturnLock } from "./return-lock.ts";
 import { sameMailbox } from "./returned-mails.ts";
 
@@ -179,9 +179,9 @@ export function describeStoreError(err: unknown, secrets: string[]): string {
   if (code === "ALREADYEXISTS")
     return "Der Mailserver hat schon eine andere Mail mit derselben Kennung und nimmt diese deshalb nicht an. Die andere ist unverändert.";
   if (["APPENDLIMIT", "TOOBIG", "TOOLARGE"].includes(code)) return "Die Mail ist für den Mailserver zu groß.";
-  const reason = fehlerGrund(err);
-  if (reason !== "unbekannt") return `${GRUND_MELDUNG[reason]}.`;
-  return `Der Mailserver hat die Mail nicht angenommen: ${bereinigen(err, secrets)}.`;
+  const reason = classifyMailboxError(err);
+  if (reason !== "unbekannt") return `${REASON_MESSAGES[reason]}.`;
+  return `Der Mailserver hat die Mail nicht angenommen: ${sanitizeMailboxError(err, secrets)}.`;
 }
 
 /** Frühere Versuche mit demselben Ziel: wo die Mail danach lag, und ob einer ohne Ergebnis endete */
@@ -318,7 +318,7 @@ export async function returnMail(
     const access: MailboxConnection = await loadMailboxConnection(db, key, q, actor, options).catch((err: unknown) => {
       if (err instanceof CompanyAccessError) throw new MailReturnError(409, err.message);
       // Ohne Rohtext: Das gespeicherte Geheimnis, das darin stehen könnte, ist hier nicht bekannt
-      throw new MailReturnError(502, `${GRUND_MELDUNG.anmeldung}. Rufe es unter Quellen ab, dort steht der Grund.`);
+      throw new MailReturnError(502, `${REASON_MESSAGES.anmeldung}. Rufe es unter Quellen ab, dort steht der Grund.`);
     });
     secrets.push(access.password, access.accessToken ?? "", access.refreshToken ?? "");
     const store = await (q.art === "jmap"

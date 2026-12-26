@@ -71,6 +71,7 @@ noch nicht hat, gelten für diese.
 | Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. Oberfläche: „Open with“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Definitionen in `server/organization/`, die Zuweisung zu Dokumenten in `assignments`. Die Feldgrenzen `von` und `bis` entsprechen den Suffixen der URL-Filter. Oberfläche: „Tags und Felder“, „Tags and fields“. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
+| Postfachquelle | `mailboxSource` | `MailboxSourceUpdateInput`, `updateMailboxSource`. Die Namen im OAuth-Cookie, in Formularen und in HTTP-Antworten bleiben erhalten. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
 | Prüfung, Nachweis | `audit`, `evidence` | `checkChain` für die Prüfung der Kette, `DocumentEvidence` für den Nachweis zum Original. |
 | Postfachabruf | `mailboxPolling` | `pollMailbox`, `pollAllMailboxes`; die Abrufsperre heißt `pollLease`. Benutzernamen und Ordner im HTTP-Vertrag bleiben unter den bisherigen Schlüsseln. |

@@ -3,13 +3,13 @@ import type { FetchedFolder } from "../../shared/api/operations.ts";
 import type { Transaction } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { mailboxFolders, mailboxSourcesTable } from "../db/schema.ts";
+import { classifyMailboxError, describePollError } from "./check-connection.ts";
 import { CompanyAccessError } from "./company-access-error.ts";
 import { type FolderSteps, fetchFolder } from "./fetch-folder.ts";
 import type { MailFolder } from "./mail-folders.ts";
 import { MailboxInactiveError } from "./mailbox-active.ts";
 import { dropMissing } from "./missing-imap.ts";
 import type { OpenMailbox } from "./polling.ts";
-import { abrufFehler, fehlerGrund } from "./pruefen.ts";
 
 /*
  * Eine Quelle für ein ganzes Postfach (quellen.alle_ordner): ein Abruf über eine Verbindung, der Stand je Ordner in
@@ -63,7 +63,7 @@ async function saveFolderList(db: Database, quelleId: string, inhaber: string, l
 }
 
 /** Ob nach diesem Fehler die Verbindung weg ist; der nächste Ordner braucht dann eine neue */
-const isConnectionLost = (err: unknown) => ["server", "zeit"].includes(fehlerGrund(err));
+const isConnectionLost = (err: unknown) => ["server", "zeit"].includes(classifyMailboxError(err));
 
 /** So viele Ordner hintereinander dürfen die Verbindung kosten: Ein verstummter Server braucht je Ordner bis zu einer Minute */
 const MAX_LOST = 2;
@@ -176,7 +176,7 @@ export async function fetchAllFolders(
     if (stand.fehler) await setzen(pfad, { fehler: null });
   });
   // Ohne Verbindung lässt sich nicht nachsehen, ob ein Ordner verschwunden ist; dann bleibt sein Fehler stehen
-  const noch = [...fehler.values()].some((err) => fehlerGrund(err) === "ordner")
+  const noch = [...fehler.values()].some((err) => classifyMailboxError(err) === "ordner")
     ? await alive?.alleOrdner?.auflisten().then(
         (o) => new Set(o.map((x) => x.pfad)),
         () => null,
@@ -184,8 +184,8 @@ export async function fetchAllFolders(
     : null;
   await close();
   if (!fehler.size) return;
-  const echte = [...fehler].filter(([pfad, err]) => fehlerGrund(err) !== "ordner" || !noch || noch.has(pfad));
-  const meldungen = echte.map(([pfad, err]) => ({ pfad, text: abrufFehler(err, geheimnisse) }));
+  const echte = [...fehler].filter(([pfad, err]) => classifyMailboxError(err) !== "ordner" || !noch || noch.has(pfad));
+  const meldungen = echte.map(([pfad, err]) => ({ pfad, text: describePollError(err, geheimnisse) }));
   for (const { pfad, text } of meldungen) await setzen(pfad, { fehler: text });
   for (const pfad of nextInTurn(untried, fehlerAn)) await setzen(pfad, { fehler: NOT_TRIED });
   const [erste] = meldungen;

@@ -8,7 +8,7 @@ import type { PdfReader } from "@speicherstadt/pdf";
 import type { Auth, AuthenticatedUser } from "../auth.ts";
 import type { Versender } from "../benachrichtigungen/versand.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import type { OAuthKonfig } from "../mail/oauth.ts";
+import type { OAuthConfig } from "../mail/oauth.ts";
 import type { OpenImapMailbox } from "../mail/polling.ts";
 import type { OpenWith } from "../sharing/open-with.ts";
 
@@ -21,7 +21,7 @@ export type AppEnvironment = DocumentEnvironment & {
   /** Wie lange die Prüfung beim Anlegen eines Postfachs höchstens dauert (ms); Tests setzen es kurz */
   mailboxCheckTimeoutMs?: number;
   /** Bei Microsoft und Google registrierte Apps für IMAP mit OAuth */
-  oauth?: OAuthKonfig;
+  oauth?: OAuthConfig;
   /** HTTP nach außen (OAuth); Tests geben eigenes */
   fetchRequest?: (url: string, init: RequestInit) => Promise<Response>;
   /** Name des OIDC-Anbieters, wenn die Anmeldung darüber eingerichtet ist */

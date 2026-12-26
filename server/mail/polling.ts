@@ -10,6 +10,7 @@ import { mailboxSourcesTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { type MailboxMessageAddress, queueMailboxAction } from "./actions.ts";
 import { fetchAllFolders } from "./all-folders.ts";
+import { describePollError } from "./check-connection.ts";
 import { assertCompanyMailbox, loadCompanyApp } from "./company-access.ts";
 import { CompanyAccessError, NO_COMPANY_ACCESS } from "./company-access-error.ts";
 import { microsoftMailToken } from "./company-providers.ts";
@@ -22,9 +23,8 @@ import { ingestMail } from "./mail-import.ts";
 import { assertActive, MailboxInactiveError } from "./mailbox-active.ts";
 import type { ImapStore } from "./mailbox-store.ts";
 import { missingMails } from "./missing-mails.ts";
-import { accessToken, type OAuthKonfig } from "./oauth.ts";
+import { type OAuthConfig, refreshAccessToken } from "./oauth.ts";
 import { acquirePollLease, LEASE_HEARTBEAT_MS, releasePollLease, renewPollLease } from "./poll-lease.ts";
-import { abrufFehler } from "./pruefen.ts";
 import { returnedMail } from "./returned-mails.ts";
 import { type Bearbeiten, type MailboxActionResult, runMailboxActions } from "./run-actions.ts";
 
@@ -78,7 +78,7 @@ export interface MailboxConnection {
 /** Was ein Abruf neben dem Postfach braucht: HTTP für JMAP und OAuth (Tests geben eigenes), die OAuth-Apps */
 export interface MailboxPollingOptions {
   fetchRequest?: JmapFetch;
-  oauth?: OAuthKonfig;
+  oauth?: OAuthConfig;
   /** Pause, wenn Google die Anfragen begrenzt (gmail.ts); für Tests */
   warten?: (ms: number) => Promise<unknown>;
   /** Wie lange ein Abruf je Postfach bei Google und JMAP am Stück läuft (mail-queue.ts); für Tests */
@@ -236,7 +236,7 @@ export async function loadMailboxConnection(
   if (!q.oauth) return { ...connection, password: secret };
   const app = oauth?.[q.oauth];
   if (!app) throw new Error(`OAuth für ${q.oauth} ist auf dem Server nicht eingerichtet`);
-  const t = await accessToken(q.oauth, app, secret, abfragen);
+  const t = await refreshAccessToken(q.oauth, app, secret, abfragen);
   if (t.refreshToken)
     await withActor(db, actor, (tx) =>
       tx
@@ -381,7 +381,7 @@ async function runMailboxPoll(
   } catch (err) {
     if (err instanceof MailboxInactiveError) result.deaktiviert = true;
     // Nie das Objekt, nie die Rohantwort des Servers: bei erkanntem Grund ein fester Satz
-    else result.fehler = abrufFehler(err, secrets);
+    else result.fehler = describePollError(err, secrets);
   } finally {
     await mailbox?.close().catch(() => {});
     await withActor(db, actor, (tx) =>
@@ -419,7 +419,7 @@ export async function pollAllMailboxes(
       results[q.name] = { ...pollResult, aktionen: actionResults };
     } catch (err) {
       if (err instanceof MailboxInactiveError) continue;
-      console.error(`Abruf der Quelle ${q.id} abgebrochen: ${abrufFehler(err, [])}`);
+      console.error(`Abruf der Quelle ${q.id} abgebrochen: ${describePollError(err, [])}`);
     }
   }
   return results;

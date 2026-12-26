@@ -18,7 +18,7 @@ import type { Database } from "../db/client.ts";
 import { readDatabaseAccess } from "../db/permissions.ts";
 import { ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
 import { classifierStatus } from "../learning/learning.ts";
-import { listen as listMailRules } from "../mail/regeln.ts";
+import { listMailRules } from "../mail/rules.ts";
 import { describeMatchingRules } from "../matching/suggestions.ts";
 import { backupState } from "../operations/backup.ts";
 import { laeufeFuerVerfahrensdoku } from "../paperless/laeufe.ts";

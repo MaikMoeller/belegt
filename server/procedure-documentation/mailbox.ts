@@ -3,7 +3,7 @@ import { countLabel } from "../../shared/count.ts";
 import type { Database } from "../db/client.ts";
 import { loadCompanyMailboxes } from "../mail/company-access.ts";
 import { COMPANY_PROVIDERS, type CompanyProvider } from "../mail/company-providers.ts";
-import { ANBIETER } from "../mail/oauth.ts";
+import { OAUTH_PROVIDERS } from "../mail/oauth.ts";
 import { type PublicMailboxSource, listMailboxSources as quellenListen } from "../mail/polling.ts";
 
 /* Postfächer in der Verfahrensdokumentation: Abruf, Aktionen nach dem Abholen (server/mail/actions.ts), Firmenzugang */
@@ -87,7 +87,7 @@ export async function describeMailboxes(
 ): Promise<{ absaetze: string[]; liste: string[] }> {
   const [sources, firma] = await Promise.all([
     quellenListen(db),
-    Promise.all(ANBIETER.map((anbieter) => loadCompanyMailboxes(db, anbieter))),
+    Promise.all(OAUTH_PROVIDERS.map((anbieter) => loadCompanyMailboxes(db, anbieter))),
   ]);
   return {
     absaetze: [

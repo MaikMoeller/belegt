@@ -7,6 +7,7 @@ import {
   setMailboxAction,
 } from "../mail/actions.ts";
 import { listFetchedFolders } from "../mail/all-folders.ts";
+import { checkMailboxConnection, classifyMailboxError, REASON_MESSAGES } from "../mail/check-connection.ts";
 import { CompanyAccessError, NO_COMPANY_ACCESS } from "../mail/company-access-error.ts";
 import { GMAIL_READ_ONLY } from "../mail/gmail-source.ts";
 import { MailboxInactiveError } from "../mail/mailbox-active.ts";
@@ -19,8 +20,7 @@ import {
   listMailboxSources as quellenListen,
   setMailboxSourceActive as quelleSchalten,
 } from "../mail/polling.ts";
-import { fehlerGrund, GRUND_MELDUNG, verbindungPruefen } from "../mail/pruefen.ts";
-import { QuelleAenderung, aendern as quelleAendern } from "../mail/quelle-aendern.ts";
+import { MailboxSourceUpdateInput, updateMailboxSource } from "../mail/update-source.ts";
 import { type App, type AppEnvironment, akteur, Id, isOwner } from "./common.ts";
 
 /** Startet den ersten Abruf einer neuen Quelle, ohne auf ihn zu warten; ein Fehler steht danach in letzter_fehler */
@@ -29,12 +29,12 @@ export function ersterAbruf(umgebung: AppEnvironment, quelleId: string) {
   pollMailbox(umgebung, umgebung.encryptionKey, quelleId, umgebung.openMailbox, {
     oauth: umgebung.oauth,
     fetchRequest: umgebung.fetchRequest,
-  }).catch(() => console.error(`Erster Abruf der Quelle ${quelleId}: ${GRUND_MELDUNG.unbekannt}`));
+  }).catch(() => console.error(`Erster Abruf der Quelle ${quelleId}: ${REASON_MESSAGES.unbekannt}`));
 }
 
 /** Warum die Ordnerliste nicht kommt; der Text des Servers bleibt draußen, der eigene Satz zum Firmenzugang nicht */
 const foldersError = (err: unknown) =>
-  err instanceof CompanyAccessError ? err.message : GRUND_MELDUNG[fehlerGrund(err)];
+  err instanceof CompanyAccessError ? err.message : REASON_MESSAGES[classifyMailboxError(err)];
 
 export function quellenRouten(app: App, umgebung: AppEnvironment) {
   verwaltungRouten(app, umgebung);
@@ -61,12 +61,12 @@ function verwaltungRouten(app: App, umgebung: AppEnvironment) {
       );
     if (!umgebung.openMailbox) return c.json({ fehler: "BELEGT_SCHLUESSEL fehlt auf dem Server" }, 503);
     // Erst prüfen, dann speichern: bei einem Fehler gibt es weder eine Zeile noch einen Audit-Eintrag
-    const pruefung = await verbindungPruefen(eingabe.data, umgebung.openMailbox, {
-      abfragen: umgebung.fetchRequest,
-      zeitMs: umgebung.mailboxCheckTimeoutMs,
+    const pruefung = await checkMailboxConnection(eingabe.data, umgebung.openMailbox, {
+      fetchRequest: umgebung.fetchRequest,
+      timeoutMs: umgebung.mailboxCheckTimeoutMs,
     });
     if (!pruefung.ok)
-      return c.json({ fehler: GRUND_MELDUNG[pruefung.grund], grund: pruefung.grund, details: pruefung.details }, 422);
+      return c.json({ fehler: REASON_MESSAGES[pruefung.grund], grund: pruefung.grund, details: pruefung.details }, 422);
     const q = await quelleAnlegen(umgebung.db, umgebung.encryptionKey, eingabe.data, akteur(c.get("nutzer")));
     ersterAbruf(umgebung, q.id);
     return c.json(q, 201);
@@ -77,7 +77,7 @@ function verwaltungRouten(app: App, umgebung: AppEnvironment) {
     if (!isOwner(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     const id = Id.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ fehler: "Nicht gefunden" }, 404);
-    const eingabe = QuelleAenderung.safeParse(await c.req.json().catch(() => null));
+    const eingabe = MailboxSourceUpdateInput.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success)
       return c.json(
         {
@@ -88,7 +88,7 @@ function verwaltungRouten(app: App, umgebung: AppEnvironment) {
       );
     if (eingabe.data.passwort !== undefined && !umgebung.encryptionKey)
       return c.json({ fehler: "BELEGT_SCHLUESSEL fehlt auf dem Server" }, 503);
-    const q = await quelleAendern(
+    const q = await updateMailboxSource(
       umgebung.db,
       umgebung.encryptionKey ?? Buffer.alloc(0),
       id.data,

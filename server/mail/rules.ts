@@ -15,7 +15,7 @@ import {
 } from "../organization/suggestions.ts";
 import { loadDocumentMail } from "./mail-import.ts";
 
-const Bedingung = z
+const MailRuleConditionInput = z
   .object({
     absender: z.string().trim().min(1).max(320).optional(),
     domain: z.string().trim().min(1).max(253).optional(),
@@ -24,56 +24,56 @@ const Bedingung = z
   })
   .refine((b) => Object.values(b).some(Boolean), { message: "Mindestens eine Bedingung" });
 
-export const RegelEingabe = z
+export const MailRuleInput = z
   .object({
     name: z.string().trim().min(1).max(200),
-    wenn: Bedingung,
+    wenn: MailRuleConditionInput,
     /** null: die Regel schlägt nur Tags, Dokumenttyp oder Feldwerte vor, die Einordnung bleibt offen */
     dann: z.enum(RETENTION_KINDS).nullable().default(null),
     reihenfolge: z.number().int().min(0).max(10_000).default(0),
     /** Zusätzlich vorgeschlagen: Tags, Dokumenttyp und Feldwerte */
     ordnung: OrganizationSuggestionInput.optional(),
   })
-  .refine((r) => r.dann !== null || !ordnungLeer(r.ordnung), {
+  .refine((r) => r.dann !== null || !isEmptyOrganization(r.ordnung), {
     message:
       "Eine Regel ohne Art schlägt mindestens einen Tag, einen Dokumenttyp, einen Korrespondenten oder einen Feldwert vor",
   });
 
-const ordnungLeer = (o: OrganizationSuggestionInput | null | undefined) =>
+const isEmptyOrganization = (o: OrganizationSuggestionInput | null | undefined) =>
   !o || (!o.tags.length && !o.dokumenttyp && !o.korrespondent && !o.felder.length);
 
-export async function listen(db: Database): Promise<RuleRow[]> {
+export async function listMailRules(db: Database): Promise<RuleRow[]> {
   return db.select().from(mailRulesTable).orderBy(asc(mailRulesTable.reihenfolge), asc(mailRulesTable.erstelltAm));
 }
 
 /** Legt eine Regel an; Tags, Dokumenttyp und Felder im Vorschlag muss es geben, Werte passen zu ihrem Feld */
-export async function anlegen(db: Database, eingabe: z.infer<typeof RegelEingabe>, akteur: string) {
-  const ordnung = eingabe.ordnung ? await validateOrganizationSuggestion(db, eingabe.ordnung) : null;
-  const leer = ordnungLeer(ordnung);
-  const [neu] = await withActor(db, akteur, (tx) =>
+export async function createMailRule(db: Database, input: z.infer<typeof MailRuleInput>, actor: string) {
+  const organization = input.ordnung ? await validateOrganizationSuggestion(db, input.ordnung) : null;
+  const empty = isEmptyOrganization(organization);
+  const [created] = await withActor(db, actor, (tx) =>
     tx
       .insert(mailRulesTable)
       .values({
-        name: eingabe.name,
-        bedingung: eingabe.wenn,
-        art: eingabe.dann,
-        reihenfolge: eingabe.reihenfolge,
-        ordnung: leer ? null : ordnung,
+        name: input.name,
+        bedingung: input.wenn,
+        art: input.dann,
+        reihenfolge: input.reihenfolge,
+        ordnung: empty ? null : organization,
       })
       .returning(),
   );
-  return neu!;
+  return created!;
 }
 
 /** Regeln mit aufgelöstem Vorschlag für Tags, Dokumenttyp und Felder (Namen statt IDs) */
-export async function listenMitOrdnung(db: Database): Promise<ListedRule[]> {
-  const alle = await listen(db);
-  return Promise.all(alle.map(async (r) => ({ ...r, ordnung: await resolveOrganizationSuggestion(db, r.ordnung) })));
+export async function listMailRulesWithOrganization(db: Database): Promise<ListedRule[]> {
+  const rules = await listMailRules(db);
+  return Promise.all(rules.map(async (r) => ({ ...r, ordnung: await resolveOrganizationSuggestion(db, r.ordnung) })));
 }
 
-export async function aktivSetzen(db: Database, id: string, aktiv: boolean, akteur: string) {
-  const [r] = await withActor(db, akteur, (tx) =>
-    tx.update(mailRulesTable).set({ aktiv }).where(eq(mailRulesTable.id, id)).returning(),
+export async function setMailRuleActive(db: Database, id: string, active: boolean, actor: string) {
+  const [r] = await withActor(db, actor, (tx) =>
+    tx.update(mailRulesTable).set({ aktiv: active }).where(eq(mailRulesTable.id, id)).returning(),
   );
   return r ?? null;
 }
@@ -82,27 +82,27 @@ export async function aktivSetzen(db: Database, id: string, aktiv: boolean, akte
  * Vorschlag für ein Dokument: Merkmale aus seiner Mail (bei einem Anhang aus der Mail, aus der er stammt); dazu, was
  * die Regel an Tags, Dokumenttyp und Feldwerten vorschlägt
  */
-export async function vorschlag(
+export async function suggestMailRule(
   db: Database,
-  dokumentId: string,
+  documentId: string,
 ): Promise<(Suggestion & { ordnung: ResolvedSuggestion | null }) | null> {
-  const dokument = await loadDocument(db, dokumentId);
-  if (!dokument) return null;
-  const mail = await loadDocumentMail(db, dokumentId);
-  const zeilen = (await listen(db)).filter((r) => r.aktiv);
-  const aktive: Rule[] = zeilen.map((r) => ({
+  const document = await loadDocument(db, documentId);
+  if (!document) return null;
+  const mail = await loadDocumentMail(db, documentId);
+  const rows = (await listMailRules(db)).filter((r) => r.aktiv);
+  const activeRules: Rule[] = rows.map((r) => ({
     id: r.id,
     name: r.name,
     wenn: r.bedingung as Rule["wenn"],
     dann: r.art as Rule["dann"],
   }));
-  const v = suggest(aktive, {
+  const v = suggest(activeRules, {
     absender: mail?.von ?? null,
-    betreff: mail?.betreff ?? dokument.dateiname ?? "",
-    anhangTypen: mail ? mail.anhaenge.map((a) => a.mimeType) : [dokument.mimeType],
+    betreff: mail?.betreff ?? document.dateiname ?? "",
+    anhangTypen: mail ? mail.anhaenge.map((a) => a.mimeType) : [document.mimeType],
   });
   if (!v) return null;
-  const ordnung = await resolveOrganizationSuggestion(db, zeilen.find((r) => r.id === v.regel.id)?.ordnung);
+  const organization = await resolveOrganizationSuggestion(db, rows.find((r) => r.id === v.regel.id)?.ordnung);
   // Eine Regel ohne Art, deren Tags, Typ und Felder inzwischen gelöscht sind, hat nichts mehr vorzuschlagen
-  return v.art === null && !ordnung ? null : { ...v, ordnung };
+  return v.art === null && !organization ? null : { ...v, ordnung: organization };
 }

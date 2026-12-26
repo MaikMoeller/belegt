@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
+import { DATABASE_ERROR_MESSAGE } from "./check-connection.ts";
 import * as sperre from "./poll-lease.ts";
 import { createMailboxSource, type OpenImapMailbox, pollMailbox } from "./polling.ts";
-import { DATENBANK_MELDUNG } from "./pruefen.ts";
 
 const { LEASE_HEARTBEAT_MS } = sperre;
 // Lässt den Herzschlag mit dem Fehler scheitern, den Drizzle bei einem Datenbankfehler wirft (Anweisung samt Parametern)
@@ -242,7 +242,7 @@ describe.skipIf(!testDatenbankUrl)("Abruf: höchstens einer je Postfach", () => 
     const id = await frischeQuelle();
     dbFehler = true;
     const result = await abruf(id).finally(() => (dbFehler = false));
-    expect(result.fehler).toBe(DATENBANK_MELDUNG);
+    expect(result.fehler).toBe(DATABASE_ERROR_MESSAGE);
     const [q] = await t.sql`select letzter_fehler from quellen where id = ${id}`;
     expect(q!.letzter_fehler).toBe(result.fehler);
     const audit =
