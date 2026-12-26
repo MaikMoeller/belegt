@@ -3,10 +3,10 @@ import type { AddressInfo } from "node:net";
 import { unzipSync } from "fflate";
 import nodemailer from "nodemailer";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { sendPendingForwardings } from "../forwarding/forwarding.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
-import { weitergeben } from "../weitergabe/weitergabe.ts";
 import { runWorkflows } from "../workflows/execute.ts";
 import { smtpServer } from "./smtp.ts";
 import { containedMail, journalReport, reportLines } from "./test-journal-report.ts";
@@ -362,7 +362,11 @@ describe.skipIf(!testDatenbankUrl)("Journalberichte gegen Postgres", () => {
       fetched.push(await ((init!.body as FormData).get("datei") as File).text());
       return new Response("{}", { status: 201 });
     };
-    await weitergeben(t, { schluessel: t.schluessel, basisUrl: "https://belegt.example", abfragen: fake as never });
+    await sendPendingForwardings(t, {
+      schluessel: t.schluessel,
+      basisUrl: "https://belegt.example",
+      abfragen: fake as never,
+    });
     expect(fetched).toHaveLength(1);
     expect(await get(`/api/dokumente/${id}/weitergaben`)).toMatchObject([{ stand: "entfallen" }]);
     expect(await get(`/api/dokumente/${other}/weitergaben`)).toMatchObject([{ stand: "gesendet" }]);

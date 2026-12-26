@@ -1,7 +1,7 @@
 import { isNameTaken } from "../archive-views/archive-views.ts";
 import { loadDocument } from "../documents/documents.ts";
+import { listForwardings } from "../forwarding/forwarding.ts";
 import { isConflictError } from "../organization/catalog.ts";
-import { weitergabenZu } from "../weitergabe/weitergabe.ts";
 import {
   createWorkflow,
   deleteWorkflow,
@@ -43,12 +43,12 @@ export function workflowRoutes(app: App, environment: AppEnvironment) {
     }
   });
 
-  /** Was die Aktion „Original an Adresse senden“ mit einem Dokument getan hat (server/weitergabe/) */
+  /** Was die Aktion „Original an Adresse senden“ mit einem Dokument getan hat (server/forwarding/) */
   app.get("/api/dokumente/:id/weitergaben", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
     const document = id.success ? await loadDocument(environment.db, id.data) : null;
     if (!document) return c.json({ fehler: "Nicht gefunden" }, 404);
-    return c.json(await weitergabenZu(environment.db, document.id));
+    return c.json(await listForwardings(environment.db, document.id));
   });
 
   app.post("/api/workflows/reihenfolge", async (c) => {

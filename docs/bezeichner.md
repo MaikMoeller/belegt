@@ -89,6 +89,7 @@ noch nicht hat, gelten für diese.
 | Versionsprüfung (Hinweis auf neue Versionen) | `versionCheck` | `loadVersionCheck`, `checkForUpdate`. |
 | Vorschau (Office-Dokument als PDF) | `preview` | `generatePreviews`, `getPreview`; die Oberfläche sagt „Preview“. |
 | Vorschaubild | `thumbnail` | `generateThumbnails`; Oberfläche: „Thumbnail“. |
+| Weitergabe | `forwarding` | `Forwarding`, `sendPendingForwardings`. Gespeicherte Statuswerte und die in Workflow-Vorlagen eingesetzten Platzhalter wie `{titel}` und `{datum}` behalten ihre Schreibweise. |
 | Workflow | `workflow` | Quellen eines Dokuments: `WORKFLOW_SOURCES`. |
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
 | Zeitlimit eines Auftrags | `deadline` | Zeitpunkt, bis zu dem ein Auftrag fertig sein muss; die Dauer heißt `timeoutMs`. |

@@ -4,10 +4,10 @@ import { unzipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { sendPendingForwardings } from "../forwarding/forwarding.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
-import { weitergeben } from "../weitergabe/weitergabe.ts";
 import { runWorkflows } from "../workflows/execute.ts";
 import { deleteExpiredAccesses, NOT_LOGGED } from "./access-log.ts";
 
@@ -330,7 +330,7 @@ describe.skipIf(!testDatenbankUrl)("Zugriffsprotokoll gegen Postgres", { timeout
     expect(neu.status, await neu.text()).toBe(201);
     const id = await hoch("weiter.pdf");
     await runWorkflows(t.db, { ocr: false });
-    const lauf = () => weitergeben(t, { schluessel: t.schluessel, basisUrl: "https://belegt.example" });
+    const lauf = () => sendPendingForwardings(t, { schluessel: t.schluessel, basisUrl: "https://belegt.example" });
     expect(await lauf()).toEqual({ gesendet: 0, fehler: 1 });
     await t.sql`update weitergaben set naechster_versuch = now() where stand = 'offen'`;
     expect(await lauf()).toEqual({ gesendet: 1, fehler: 0 });
@@ -354,7 +354,7 @@ describe.skipIf(!testDatenbankUrl)("Zugriffsprotokoll gegen Postgres", { timeout
     const id = await hoch("unerreichbar.pdf");
     await runWorkflows(t.db, { ocr: false });
     const lauf = (abfragen: () => Promise<Response>) =>
-      weitergeben(t, { schluessel: t.schluessel, basisUrl: "https://belegt.example", abfragen });
+      sendPendingForwardings(t, { schluessel: t.schluessel, basisUrl: "https://belegt.example", abfragen });
     const liste = async () => (await (await t.anfrage(`/api/zugriffe?dokument=${id}`, {}, inhaber)).json()).eintraege;
     await lauf(() => Promise.reject(new Error("keine Verbindung")));
     expect(await liste()).toMatchObject([{ art: "workflow", ohneAntwort: true }]);

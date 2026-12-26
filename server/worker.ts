@@ -11,6 +11,7 @@ import { assertNotNewer } from "./db/migrations.ts";
 import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
 import { validateInvoices } from "./e-invoice/validation.ts";
 import { readEnv } from "./env.ts";
+import { sendPendingForwardings } from "./forwarding/forwarding.ts";
 import { trainClassifier } from "./learning/learning.ts";
 import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
@@ -31,7 +32,6 @@ import { generateThumbnails } from "./thumbnails/thumbnails.ts";
 import { dateiTeilen } from "./trennen/trennen.ts";
 import { checkForUpdate } from "./version-check/version-check.ts";
 import { zustellen } from "./webhooks/webhooks.ts";
-import { weitergeben } from "./weitergabe/weitergabe.ts";
 import { runWorkflows } from "./workflows/execute.ts";
 import { zeitstempelSetzen } from "./zeitstempel/zeitstempel.ts";
 
@@ -72,7 +72,7 @@ async function webhookDeliveryLoop() {
 /** Originale an Adressen senden (Workflow-Aktion), alle 15 Sekunden; bei vollem Stapel gleich weiter */
 async function forwardingLoop() {
   for (;;) {
-    const r = await weitergeben(
+    const r = await sendPendingForwardings(
       { db, speicher: storage },
       { schluessel: encryptionKey, basisUrl: env.BETTER_AUTH_URL },
     ).catch((err) => {
