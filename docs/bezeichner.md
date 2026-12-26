@@ -25,6 +25,7 @@ noch nicht hat, gelten für diese.
 | Ableitung, abgeleitetes Dokument | `derivation` | `Derivation`, `deriveDocuments`; Oberfläche: „Derivations“. |
 | Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
 | Aktion (Workflow) | `action` | `WorkflowAction`. |
+| Archivfassung | `archiveCopy` | Ordner `server/archive-copies/`, `ArchiveCopy`, `createPendingArchiveCopies`, `archiveCopyForDocument`. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
 | App-Umgebung | `AppEnvironment` | Abhängigkeiten und Optionen des HTTP-Servers. Namen in HTTP- und Better-Auth-Verträgen bleiben bestehen. |
@@ -62,16 +63,16 @@ noch nicht hat, gelten für diese.
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
 | Lauf (Workflow) | `run` | `WorkflowRun`; Oberfläche: „Run“. |
 | Maschinelles Lernen | `learning` | Aus eingeordneten Dokumenten lernt der `classifier`; das Ergebnis heißt `LearnedSuggestion`. |
-| Löschung | `deletion` | `requestDeletion` für den Antrag, `confirmDeletion` für die Bestätigung. Das Löschen der Datei im Speicher heißt `removeOriginal`. |
+| Löschung | `deletion` | Ordner `server/deletion/`, Typen `Deletion` und `ListedDeletion`. Die Funktionen des Moduls (etwa `beantragen`, `bestaetigen`) behalten vorerst ihre Namen. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
 | Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
+| Objektsperre (S3) | `objectLock` | `syncObjectLocks`; betrifft die Speicherfrist eines S3-Objekts, im Unterschied zur Sperre `hold`. |
 | Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. Oberfläche: „Open with“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Definitionen in `server/organization/`, die Zuweisung zu Dokumenten in `assignments`. Die Feldgrenzen `von` und `bis` entsprechen den Suffixen der URL-Filter. Oberfläche: „Tags und Felder“, „Tags and fields“. |
-| Objektsperre (S3) | `objectLock` | `syncObjectLocks`; betrifft die Speicherfrist eines S3-Objekts, im Unterschied zur Sperre `hold`. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
-| Recht | `permission` | Oberfläche: „Permission“. |
 | Prüfung, Nachweis | `audit`, `evidence` | `checkChain` für die Prüfung der Kette, `DocumentEvidence` für den Nachweis zum Original. |
+| Recht | `permission` | Oberfläche: „Permission“. |
 | Regel (Vorschlag beim Einordnen) | `rule` | `Rule`; der Vorschlag heißt `Suggestion`, vorschlagen `suggest`. |
 | Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter) für Variablen und Funktionen; die Werte (`"inhaber"`, `"pruefer"` …) bleiben. |
 | Seitenbearbeitung | `page-editing` | `PageOperation`, `editPages`, Ordner `page-editing/`. Operationswerte wie `"drehen"`, JSON-Felder wie `drehungen` und der Auftrag und die Rückmeldung des Hilfsprozesses bleiben kompatibel. |

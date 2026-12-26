@@ -9,7 +9,7 @@ import { documentHistory, loadDocument } from "../documents/documents.ts";
  * Hash und Siegel zeigen, dass es unverändert ist; der erste Zeitstempel nach seinem Eingang, dass es spätestens zu dieser
  * Zeit so vorlag (er geht über den Kopf der Hash-Kette, die den Eingang enthält); die letzte Prüfung der Kette, dass
  * sie seitdem stimmt. Ist das Dokument gelöscht, nennt er wer, wann und den Eintrag dazu: Eine Datei gibt es dann nicht
- * mehr. Als JSON für Programme und als PDF (nachweis-pdf.ts) für Menschen.
+ * mehr. Als JSON für Programme und als PDF (evidence-pdf.ts) für Menschen.
  */
 
 export interface DocumentEvidence {
