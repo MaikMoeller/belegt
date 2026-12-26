@@ -51,7 +51,7 @@ export async function ingestDocumentOnce(
 ): Promise<IntakeResult> {
   const sha256 = sha256Of(intake.bytes);
   const existing = await findExistingDocument(environment.db, sha256, scope);
-  if (existing) return { existing: existing };
+  if (existing) return { existing };
   await environment.speicher.speichern(intake.bytes);
   return withActor(environment.db, intake.actor, async (tx) => {
     await keepFiles(tx, environment.speicher, [{ sha256, bytes: intake.bytes }]);

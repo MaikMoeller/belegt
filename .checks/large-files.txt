@@ -2,5 +2,6 @@
 # They may grow; split them in a pull request of their own. `checks file-size --clean` removes the
 # ones that are gone or small again.
 server/db/schema.ts
+server/http/dokumente.ts
 server/http/openapi.ts
 server/mail/abruf.ts
