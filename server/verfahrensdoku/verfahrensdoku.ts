@@ -24,8 +24,8 @@ import { backupState } from "../operations/backup.ts";
 import { laeufeFuerVerfahrensdoku } from "../paperless/laeufe.ts";
 import { loadSettings as einstellungenLaden } from "../settings/settings.ts";
 import { countSharedLinks } from "../sharing/shared-links.ts";
+import { listTimestamps } from "../timestamps/timestamps.ts";
 import { describeWorkflows } from "../workflows/description.ts";
-import { listen as zeitstempelListen } from "../zeitstempel/zeitstempel.ts";
 import { rechteBeschreiben } from "./datenbank.ts";
 import { describeNotices } from "./meldungen.ts";
 import { describeMailboxes } from "./postfach.ts";
@@ -165,7 +165,7 @@ export async function verfahrensdoku(
     listHolds(db),
     zahlen(db),
     sharedCheck(db),
-    zeitstempelListen(db),
+    listTimestamps(db),
     countSharedLinks(db),
     laeufeFuerVerfahrensdoku(db),
     describeWorkflows(db),

@@ -29,11 +29,11 @@ import { sperrenAbgleichen } from "./speicher/objektsperren.ts";
 import type { SperrbarerSpeicher } from "./speicher/s3.ts";
 import { storageRetryLoop } from "./speicher/storage-retry-loop.ts";
 import { generateThumbnails } from "./thumbnails/thumbnails.ts";
+import { recordTimestamp } from "./timestamps/timestamps.ts";
 import { dateiTeilen } from "./trennen/trennen.ts";
 import { checkForUpdate } from "./version-check/version-check.ts";
 import { zustellen } from "./webhooks/webhooks.ts";
 import { runWorkflows } from "./workflows/execute.ts";
-import { zeitstempelSetzen } from "./zeitstempel/zeitstempel.ts";
 
 /*
  * Worker als eigener Prozess: ruft die Postfächer alle ABRUF_MINUTEN ab und führt danach fällige Aktionen dort aus, gleicht die Firmenpostfächer ab, stellt alle 15 Sekunden Webhooks zu, liest
@@ -167,7 +167,7 @@ async function fileRemovalLoop() {
 /** Mit TSA_URL: einmal am Tag ein Zeitstempel über den Kopf der Kette, wenn etwas dazukam */
 async function timestampLoop(serviceUrl: string) {
   for (;;) {
-    await zeitstempelSetzen(db, serviceUrl, { abstandStunden: 24 }).then(
+    await recordTimestamp(db, serviceUrl, { intervalHours: 24 }).then(
       (z) => z && console.log(`Zeitstempel über Eintrag ${z.seq}: ${z.zeit.toISOString()}`),
       (err) => console.error(`Zeitstempel fehlgeschlagen: ${errorMessage(err)}`),
     );

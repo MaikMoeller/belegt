@@ -10,8 +10,8 @@ import {
   saveSettings as einstellungenSpeichern,
   SettingsInput,
 } from "../settings/settings.ts";
+import { listTimestamps, loadTimestampToken } from "../timestamps/timestamps.ts";
 import { verfahrensdoku } from "../verfahrensdoku/verfahrensdoku.ts";
-import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeitstempel/zeitstempel.ts";
 import { accessReporter } from "./access-log.ts";
 
 import { type App, type AppEnvironment, akteur, DateRangeInput, Id, isOwner, VERSION } from "./common.ts";
@@ -63,11 +63,11 @@ export function auditRoutes(app: App, environment: AppEnvironment) {
     });
   });
 
-  app.get("/api/zeitstempel", async (c) => c.json(await zeitstempelListen(environment.db)));
+  app.get("/api/zeitstempel", async (c) => c.json(await listTimestamps(environment.db)));
 
   app.get("/api/zeitstempel/:id/token", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const z = id.success ? await zeitstempelToken(environment.db, id.data) : null;
+    const z = id.success ? await loadTimestampToken(environment.db, id.data) : null;
     if (!z) return c.json({ fehler: "Nicht gefunden" }, 404);
     // Prüfen etwa mit: openssl ts -verify -token_in -in <Datei> -digest <hash> -CAfile <Zertifikat des Dienstes>
     return c.body(new Uint8Array(z.token), 200, {
@@ -80,7 +80,7 @@ export function auditRoutes(app: App, environment: AppEnvironment) {
   // Der letzte gespeicherte Lauf der Prüfung von Kette, Kopf und Siegeln für die Startseite, mit dem neuesten
   // Zeitstempel (server/audit/chain.ts); prüfen lässt erneut nur der Inhaber mit seiner Sitzung
   app.get("/api/kette", async (c) => {
-    const [run, [timestamp]] = await Promise.all([latestChainCheck(environment.db), zeitstempelListen(environment.db)]);
+    const [run, [timestamp]] = await Promise.all([latestChainCheck(environment.db), listTimestamps(environment.db)]);
     return c.json({
       lauf: run,
       zeitstempel: timestamp

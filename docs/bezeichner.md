@@ -96,6 +96,7 @@ noch nicht hat, gelten für diese.
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
 | Zeitlimit eines Auftrags | `deadline` | Zeitpunkt, bis zu dem ein Auftrag fertig sein muss; die Dauer heißt `timeoutMs`. |
 | Zeitraum (Datumsfilter) | `dateRange` | `DateRange`. Die Oberfläche sagt „Period“; der Code sagt „range“, damit es nicht mit der Frist (`RetentionPeriod`) verwechselt wird. |
+| Zeitstempel | `timestamp` | `recordTimestamp`, `TimestampToken`; HTTP- und Exportnamen sowie SQL-Felder bleiben wie gespeichert. |
 | Zugang | `access` | `loadAccess`, `listAccess`, `revokeAccess`. |
 | Zugriff, Zugriffsprotokoll | `access`, `accessLog` | `recordAccesses`, `listAccesses`, `AccessLogSettings`; die Art heißt `AccessKind`. Nicht mit dem Zugang (`access`) einer Person verwechseln. |
 | Zuordnung, Zuordnungsregel | `matching` | `MatchingRule`, `MatchAlgorithm`; „unscharf“ heißt `fuzzy`. Oberfläche: „Matching“. |
