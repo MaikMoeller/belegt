@@ -1,10 +1,10 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import type { LearnedSuggestion } from "../../shared/api/documents.ts";
 import type { RetentionKind } from "../../shared/retention.ts";
+import { type DocumentVisibility, hasHiddenMail, visibleDocumentCondition } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { classifierTable, correspondentsTable, documentTypesTable, tags } from "../db/schema.ts";
 import { attributeJoins, attributeText, textFor } from "../matching/attributes.ts";
-import { hasHiddenMail, type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 import { type Beispiel, lernen, type Modell, type Treffer, vorhersagen, woerterAus } from "./klassifikator.ts";
 
 /*
@@ -164,7 +164,7 @@ export async function gelerntInSicht(
   db: Database,
   dokumentId: string,
   v: GelernterVorschlag | null,
-  sicht: Sicht | undefined,
+  sicht: DocumentVisibility | undefined,
 ): Promise<GelernterVorschlag | null> {
   if (!v || !sicht) return v;
   const zahl = async (von: ReturnType<typeof sql>) =>
@@ -172,7 +172,7 @@ export async function gelerntInSicht(
       (
         await db.execute<{ n: string }>(sql`select count(*) as n from (${von}) x(id)
       where not exists (select 1 from loeschungen l where l.dokument_id = x.id and l.bestaetigt_am is not null)
-        and ${sichtBedingung("x.id", sicht)}`)
+        and ${visibleDocumentCondition("x.id", sicht)}`)
       )[0]?.n ?? 0,
     );
   const fremd = await hasHiddenMail(db, dokumentId, sicht);

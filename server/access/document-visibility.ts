@@ -1,31 +1,33 @@
 import { type SQL, sql } from "drizzle-orm";
 import type { Scope } from "../../shared/roles.ts";
-import type { AccessDateRange } from "../access/invitations.ts";
 import type { AuthenticatedUser } from "../auth.ts";
 import { lockAuditLog, type Transaction } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { isArchiveReference, isArchiveRow } from "../documents/mail-archive.ts";
+import type { AccessDateRange } from "./invitations.ts";
 
 /*
  * Die eine Stelle, die entscheidet, welche Dokumente ein Zugang sieht (docs/zugaenge.md). Der Prüfer sieht die
  * Dokumente seines Zeitraums, der Mitarbeiter die seines Sichtbereichs, alle anderen alles. Liste, Suche, Zahlen,
  * ähnliche Dokumente, Ableitungen, Mail und die Middleware für /api/dokumente/:id/... (server/http/zugang.ts) fragen
- * alle hier: sichtBedingung als SQL, sichtbareIds als Menge.
+ * alle hier: visibleDocumentCondition als SQL, listVisibleDocumentIds als Menge.
  */
 
-export type Sicht =
-  | { zeitraum: AccessDateRange; bereich?: undefined }
-  | { zeitraum?: undefined; bereich: Scope; nutzerId: string };
+export type DocumentVisibility =
+  | { dateRange: AccessDateRange; scope?: undefined }
+  | { dateRange?: undefined; scope: Scope; userId: string };
 
 /** Die Sicht eines Zugangs; undefined heißt: sieht alles */
-export function sichtVon(n: Pick<AuthenticatedUser, "id" | "zeitraum" | "sichtbereich">): Sicht | undefined {
-  if (n.zeitraum) return { zeitraum: n.zeitraum };
-  if (n.sichtbereich) return { bereich: n.sichtbereich, nutzerId: n.id };
+export function documentVisibilityFor(
+  n: Pick<AuthenticatedUser, "id" | "zeitraum" | "sichtbereich">,
+): DocumentVisibility | undefined {
+  if (n.zeitraum) return { dateRange: n.zeitraum };
+  if (n.sichtbereich) return { scope: n.sichtbereich, userId: n.id };
   return undefined;
 }
 
 /** Ob die Sicht etwas ausschließt; ein leerer Sichtbereich zeigt alle Dokumente (docs/zugaenge.md#mitarbeiter) */
-export const isRestricted = ({ bereich }: Sicht): boolean =>
+export const isRestricted = ({ scope: bereich }: DocumentVisibility): boolean =>
   !bereich ||
   bereich.nurEigeneMails ||
   [bereich.tags, bereich.ohneTags, bereich.dokumenttypen, bereich.korrespondenten].some((ids) => ids.length > 0);
@@ -34,10 +36,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Ein Array von UUIDs als Parameter; ungültige fallen weg, die Eingabe prüft Zod schon */
 const uuids = (ids: string[]) => {
-  const gueltig = ids.filter((id) => UUID.test(id));
-  return gueltig.length
+  const validIds = ids.filter((id) => UUID.test(id));
+  return validIds.length
     ? sql`array[${sql.join(
-        gueltig.map((id) => sql`${id}`),
+        validIds.map((id) => sql`${id}`),
         sql`, `,
       )}]::uuid[]`
     : sql`'{}'::uuid[]`;
@@ -50,7 +52,7 @@ const uuids = (ids: string[]) => {
 type Rows = "many" | "few";
 
 /**
- * Bedingung, die für die Dokument-ID in spalte wahr ist, wenn der Zugang das Dokument sieht. spalte ist immer ein
+ * Bedingung, die für die Dokument-ID in column wahr ist, wenn der Zugang das Dokument sieht. column ist immer ein
  * fester Ausdruck aus dem Code (etwa "d.id"), nie eine Eingabe. Beim Mitarbeiter:
  * - kein Tag aus ohneTags, auch nicht an einem Anhang oder in einer angehängten Mail (hiddenBy), und
  * - passend: je Art mit Einträgen mindestens einer davon (Tags, Dokumenttyp, Korrespondent), mit nurEigeneMails nie, oder
@@ -61,17 +63,17 @@ type Rows = "many" | "few";
  * Ganze Mailarchive und Mails, in denen eines steckt, sieht keine eingeschränkte Sicht (hasMailArchive).
  * rows ändert nur den Rechenweg, nie das Ergebnis.
  */
-export function sichtBedingung(spalte: string, sicht?: Sicht, rows: Rows = "many"): SQL {
-  if (!sicht) return sql`true`;
-  const basis = sql`(${basisBedingung(spalte, sicht)} and ${contentsVisible(spalte, sicht, rows)})`;
-  const { mailadressen = [], ohneTags = [] } = sicht.bereich ?? {};
-  const visible = mailadressen.length ? sql`(${basis} or ${ownMail(spalte, mailadressen, ohneTags, rows)})` : basis;
-  const allowed = ohneTags.length ? sql`not ${hiddenBy(spalte, ohneTags, rows)} and ${visible}` : visible;
-  return isRestricted(sicht) ? sql`(not ${hasMailArchive(spalte, rows)} and ${allowed})` : allowed;
+export function visibleDocumentCondition(column: string, visibility?: DocumentVisibility, rows: Rows = "many"): SQL {
+  if (!visibility) return sql`true`;
+  const basis = sql`(${baseVisibilityCondition(column, visibility)} and ${contentsVisible(column, visibility, rows)})`;
+  const { mailadressen = [], ohneTags = [] } = visibility.scope ?? {};
+  const visible = mailadressen.length ? sql`(${basis} or ${ownMail(column, mailadressen, ohneTags, rows)})` : basis;
+  const allowed = ohneTags.length ? sql`not ${hiddenBy(column, ohneTags, rows)} and ${visible}` : visible;
+  return isRestricted(visibility) ? sql`(not ${hasMailArchive(column, rows)} and ${allowed})` : allowed;
 }
 
-const hasTag = (spalte: string, ids: string[]) =>
-  sql`exists (select 1 from dokument_tags sb_t where sb_t.dokument_id = ${sql.raw(spalte)} and sb_t.tag_id = any(${uuids(ids)}))`;
+const hasTag = (column: string, ids: string[]) =>
+  sql`exists (select 1 from dokument_tags sb_t where sb_t.dokument_id = ${sql.raw(column)} and sb_t.tag_id = any(${uuids(ids)}))`;
 
 /** Alle Paare aus Mail und Anhang, gleich ob der Anhang mit ihr kam oder schon im Archiv lag */
 const LINKS = sql`(select mail_dokument_id as mail, anhang_dokument_id as file from mail_anhaenge
@@ -80,7 +82,7 @@ const LINKS = sql`(select mail_dokument_id as mail, anhang_dokument_id as file f
 /**
  * Die IDs aus query, erst ausgerechnet und dann nachgeschlagen (hashed SubPlan). Ohne den Umweg über das Array
  * schätzt Postgres die Menge viel zu groß und geht sie für jede Zeile neu durch, bei 60.000 Dokumenten minutenlang
- * (Test in server/zugang/own-mails-speed.test.ts)
+ * (Test in server/access/own-mails-speed.test.ts)
  */
 const once = (query: SQL) => sql`(select unnest(array(${query})))`;
 
@@ -95,20 +97,20 @@ const once = (query: SQL) => sql`(select unnest(array(${query})))`;
  * offset 0 ändert das Ergebnis nicht: Damit fragt Postgres die Anhänge je Zeile über den Index, statt „not exists“ in
  * einen Join umzuschreiben, der bei einer falschen Schätzung alle Anhänge für jede Zeile durchgeht
  */
-function contentsVisible(spalte: string, sicht: Sicht, rows: Rows): SQL {
-  const d = sql.raw(spalte);
+function contentsVisible(column: string, visibility: DocumentVisibility, rows: Rows): SQL {
+  const d = sql.raw(column);
   if (rows === "few")
     return sql`not exists (select 1 from ${once(sql`with recursive sb_c (id) as (
           select sb_l.file from ${LINKS} sb_l where sb_l.mail = ${d}
           union select sb_l.file from sb_c join ${LINKS} sb_l on sb_l.mail = sb_c.id)
-        select id from sb_c`)} sb_x (id) where not ${basisBedingung("sb_x.id", sicht)})`;
+        select id from sb_c`)} sb_x (id) where not ${baseVisibilityCondition("sb_x.id", visibility)})`;
   return sql`(not exists (select 1 from mail_anhaenge sb_ma where sb_ma.mail_dokument_id = ${d}
-                     and not ${basisBedingung("sb_ma.anhang_dokument_id", sicht)} offset 0)
+                     and not ${baseVisibilityCondition("sb_ma.anhang_dokument_id", visibility)} offset 0)
     and not exists (select 1 from mail_verweise sb_mv where sb_mv.mail_dokument_id = ${d}
-                     and not ${basisBedingung("sb_mv.dokument_id", sicht)} offset 0)
+                     and not ${baseVisibilityCondition("sb_mv.dokument_id", visibility)} offset 0)
     and ${d} not in ${once(sql`with recursive sb_n (mail, file) as materialized (
           select sb_l.mail, sb_l.file from ${LINKS} sb_l where sb_l.mail in ${once(sql`select sb_f.file from ${LINKS} sb_f`)}),
-        sb_i (id) as (select sb_n.mail from sb_n where not ${basisBedingung("sb_n.file", sicht)}
+        sb_i (id) as (select sb_n.mail from sb_n where not ${baseVisibilityCondition("sb_n.file", visibility)}
           union select sb_l.mail from sb_i join ${LINKS} sb_l on sb_l.file = sb_i.id)
         select id from sb_i`)})`;
 }
@@ -124,15 +126,15 @@ interface Marked {
  * Das Dokument ist ein ganzes Mailarchiv (PST, OST, MBOX) oder eine Mail, in der eines steckt: Darin liegen Mails aller
  * Personen, darum sehen es nur Zugänge ohne Einschränkung. Die Mails daraus sind einzeln archiviert
  */
-export const hasMailArchive = (spalte: string, rows: Rows = "many") =>
+export const hasMailArchive = (column: string, rows: Rows = "many") =>
   // Zwei Abfragen statt einer mit union: So findet Postgres ein einzelnes Dokument über die Indizes
-  sql`(${contains(spalte, { table: sql`dokumente`, id: sql`sb_t.id`, where: isArchiveRow }, rows)}
-    or ${contains(spalte, { table: sql`mail_verweise`, id: sql`sb_t.mail_dokument_id`, where: isArchiveReference }, rows)})`;
+  sql`(${contains(column, { table: sql`dokumente`, id: sql`sb_t.id`, where: isArchiveRow }, rows)}
+    or ${contains(column, { table: sql`mail_verweise`, id: sql`sb_t.mail_dokument_id`, where: isArchiveReference }, rows)})`;
 
 /** Das Dokument hat einen der Tags oder ist eine Mail, in der ein solches steckt (contains) */
-const hiddenBy = (spalte: string, tags: string[], rows: Rows) =>
+const hiddenBy = (column: string, tags: string[], rows: Rows) =>
   contains(
-    spalte,
+    column,
     { table: sql`dokument_tags`, id: sql`sb_t.dokument_id`, where: sql`sb_t.tag_id = any(${uuids(tags)})` },
     rows,
   );
@@ -141,8 +143,8 @@ const hiddenBy = (spalte: string, tags: string[], rows: Rows) =>
  * Das Dokument ist eines der gemeinten oder eine Mail, in der eines steckt, auch in einer Mail als Anhang einer Mail;
  * union nimmt jede nur einmal, darum endet es auch bei einem Kreis
  */
-function contains(spalte: string, { table, id, where }: Marked, rows: Rows): SQL {
-  const d = sql.raw(spalte);
+function contains(column: string, { table, id, where }: Marked, rows: Rows): SQL {
+  const d = sql.raw(column);
   return rows === "few"
     ? sql`exists (select 1 from ${once(sql`with recursive sb_h (id) as (
             select ${d} union select sb_l.file from sb_h join ${LINKS} sb_l on sb_l.mail = sb_h.id)
@@ -159,8 +161,8 @@ function contains(spalte: string, { table, id, where }: Marked, rows: Rows): SQL
  * kopie nur Absender und „An“. Für viele Zeilen sucht es von den Mails aus: Ein Logo hängt an
  * Tausenden Mails, vom Dokument aus ginge es sie für jede Zeile durch
  */
-function ownMail(spalte: string, addresses: string[], excluded: string[], rows: Rows): SQL {
-  const d = sql.raw(spalte);
+function ownMail(column: string, addresses: string[], excluded: string[], rows: Rows): SQL {
+  const d = sql.raw(column);
   const list = sql`array[${sql.join(
     addresses.map((a) => sql`${a}`),
     sql`, `,
@@ -183,77 +185,86 @@ function ownMail(spalte: string, addresses: string[], excluded: string[], rows: 
  * Wahr für einen Anhang, dessen Mail die Sicht nicht sieht: Sein Suchtext enthält Absender und Betreff der Mail
  * (belegt_suchtext), die Suche darf ihn darüber nicht finden (server/dokumente/dokumente.ts)
  */
-export function fremdeMail(spalte: string, sicht?: Sicht, rows: Rows = "many"): SQL {
-  if (!sicht) return sql`false`;
-  return sql`exists (select 1 from mail_anhaenge sb_pm where sb_pm.anhang_dokument_id = ${sql.raw(spalte)}
-                      and not ${sichtBedingung("sb_pm.mail_dokument_id", sicht, rows)})`;
+export function hasHiddenParentMail(column: string, visibility?: DocumentVisibility, rows: Rows = "many"): SQL {
+  if (!visibility) return sql`false`;
+  return sql`exists (select 1 from mail_anhaenge sb_pm where sb_pm.anhang_dokument_id = ${sql.raw(column)}
+                      and not ${visibleDocumentCondition("sb_pm.mail_dokument_id", visibility, rows)})`;
 }
 
 /** Ob das Dokument ein Anhang einer Mail ist, die die Sicht nicht sieht (fremdeMail) */
-export async function hasHiddenMail(db: Database | Transaction, id: string, sicht?: Sicht): Promise<boolean> {
-  if (!sicht) return false;
+export async function hasHiddenMail(
+  db: Database | Transaction,
+  id: string,
+  visibility?: DocumentVisibility,
+): Promise<boolean> {
+  if (!visibility) return false;
   const [row] = await db.execute<{ hidden: boolean }>(
-    sql`select ${fremdeMail("d.id", sicht, "few")} as hidden from dokumente d where d.id = ${id}`,
+    sql`select ${hasHiddenParentMail("d.id", visibility, "few")} as hidden from dokumente d where d.id = ${id}`,
   );
   return row?.hidden ?? false;
 }
 
 /** Die Bedingung für ein einzelnes Dokument, ohne Mail, Anhänge, Mailadressen und ausgeschlossene Tags */
-function basisBedingung(spalte: string, sicht: Sicht): SQL {
-  const d = sql.raw(spalte);
-  if (sicht.zeitraum)
-    return sql`(belegt_dokument_tag(${d}) between ${sicht.zeitraum.von}::date and ${sicht.zeitraum.bis}::date)`;
-  const b = sicht.bereich;
-  const typ = sql`exists (select 1 from dokument_dokumenttypen sb_d where sb_d.dokument_id = ${d}
+function baseVisibilityCondition(column: string, visibility: DocumentVisibility): SQL {
+  const d = sql.raw(column);
+  if (visibility.dateRange)
+    return sql`(belegt_dokument_tag(${d}) between ${visibility.dateRange.von}::date and ${visibility.dateRange.bis}::date)`;
+  const b = visibility.scope;
+  const hasDocumentType = sql`exists (select 1 from dokument_dokumenttypen sb_d where sb_d.dokument_id = ${d}
                            and sb_d.dokumenttyp_id = any(${uuids(b.dokumenttypen)}))`;
-  const korrespondent = sql`exists (select 1 from dokument_korrespondenten sb_k where sb_k.dokument_id = ${d}
+  const hasCorrespondent = sql`exists (select 1 from dokument_korrespondenten sb_k where sb_k.dokument_id = ${d}
                                      and sb_k.korrespondent_id = any(${uuids(b.korrespondenten)}))`;
-  const passend = [
-    ...(b.tags.length ? [hasTag(spalte, b.tags)] : []),
-    ...(b.dokumenttypen.length ? [typ] : []),
-    ...(b.korrespondenten.length ? [korrespondent] : []),
+  const matchingConditions = [
+    ...(b.tags.length ? [hasTag(column, b.tags)] : []),
+    ...(b.dokumenttypen.length ? [hasDocumentType] : []),
+    ...(b.korrespondenten.length ? [hasCorrespondent] : []),
   ];
-  const ohneOrdnung = sql`(not exists (select 1 from dokument_tags sb_ot where sb_ot.dokument_id = ${d})
+  const hasNoOrganization = sql`(not exists (select 1 from dokument_tags sb_ot where sb_ot.dokument_id = ${d})
        and not exists (select 1 from dokument_dokumenttypen sb_od where sb_od.dokument_id = ${d})
        and not exists (select 1 from dokument_korrespondenten sb_ok where sb_ok.dokument_id = ${d}))`;
-  const selbst = sql`exists (select 1 from einlieferungen sb_e where sb_e.dokument_id = ${d}
-                              and sb_e.nutzer_id = ${sicht.nutzerId})`;
-  return sql`((${b.nurEigeneMails ? sql`false` : passend.length ? sql.join(passend, sql` and `) : sql`true`})
-    or (${b.ohneOrdnung && !b.nurEigeneMails} and ${ohneOrdnung})
-    or (${selbst} and ${ohneOrdnung}))`;
+  const uploadedByUser = sql`exists (select 1 from einlieferungen sb_e where sb_e.dokument_id = ${d}
+                              and sb_e.nutzer_id = ${visibility.userId})`;
+  return sql`((${b.nurEigeneMails ? sql`false` : matchingConditions.length ? sql.join(matchingConditions, sql` and `) : sql`true`})
+    or (${b.ohneOrdnung && !b.nurEigeneMails} and ${hasNoOrganization})
+    or (${uploadedByUser} and ${hasNoOrganization}))`;
 }
 
 /** Welche der Dokumente der Zugang sieht; ohne Sicht alle, die es gibt */
-export async function sichtbareIds(db: Database | Transaction, ids: string[], sicht?: Sicht): Promise<Set<string>> {
-  const gueltig = [...new Set(ids.filter((id) => UUID.test(id)))];
-  if (!gueltig.length) return new Set();
-  const zeilen = await db.execute<{ id: string }>(sql`
-    select d.id from dokumente d where d.id = any(${uuids(gueltig)}) and ${sichtBedingung("d.id", sicht, "few")}`);
-  return new Set([...zeilen].map((z) => z.id));
+export async function listVisibleDocumentIds(
+  db: Database | Transaction,
+  ids: string[],
+  visibility?: DocumentVisibility,
+): Promise<Set<string>> {
+  const validIds = [...new Set(ids.filter((id) => UUID.test(id)))];
+  if (!validIds.length) return new Set();
+  const rows = await db.execute<{ id: string }>(sql`
+    select d.id from dokumente d where d.id = any(${uuids(validIds)}) and ${visibleDocumentCondition("d.id", visibility, "few")}`);
+  return new Set([...rows].map((z) => z.id));
 }
 
 /** Meldung, wenn ein Mitarbeiter ein Dokument aus seinem eigenen Sichtbereich schieben würde */
-export const AUS_DEM_SICHTBEREICH =
+export const OUTSIDE_DOCUMENT_SCOPE =
   "Danach läge das Dokument außerhalb deines Sichtbereichs; diese Änderung kann nur der Inhaber vornehmen.";
 
 /** Meldung, wenn ein Mitarbeiter beim Einordnen einen Korrespondenten nennt, der nicht in seiner Liste steht */
-export const NEUER_KORRESPONDENT = "Dieser Korrespondent steht nicht in deiner Liste; neue legt nur der Inhaber an.";
+export const CORRESPONDENT_REQUIRES_OWNER =
+  "Dieser Korrespondent steht nicht in deiner Liste; neue legt nur der Inhaber an.";
 
 /** Fehler, den die Routen als 409 melden: Die Änderung darf nur der Inhaber vornehmen */
-export const nurFuerInhaber = (meldung: string) => Object.assign(new Error(meldung), { sichtbereich: true });
+export const ownerRequired = (message: string) => Object.assign(new Error(message), { documentScope: true });
 
 /** Meldung, wenn eine Änderung an einem Anhang eine Mail zeigen würde, die der Mitarbeiter bisher nicht sieht */
 export const OEFFNET_MAIL =
   "Danach würdest du eine Mail sehen, die nicht in deinem Sichtbereich liegt; diese Änderung kann nur der Inhaber vornehmen.";
 
 /** Die sichtbaren unter allen Mails, in denen das Dokument steckt; die Sicht auf andere ändert sein Ordnen nicht */
-async function visibleMailsWith(tx: Transaction, id: string, sicht: Sicht): Promise<Set<string>> {
+async function visibleMailsWith(tx: Transaction, id: string, visibility: DocumentVisibility): Promise<Set<string>> {
   const rows = await tx.execute<{ id: string }>(sql`
     select m.id from ${once(sql`with recursive sb_u (id) as (
         select sb_l.mail from ${LINKS} sb_l where sb_l.file = ${id}::uuid
         union select sb_l.mail from sb_u join ${LINKS} sb_l on sb_l.file = sb_u.id)
       select id from sb_u`)} m (id)
-     where ${sichtBedingung("m.id", sicht, "few")}`);
+     where ${visibleDocumentCondition("m.id", visibility, "few")}`);
   return new Set([...rows].map((r) => r.id));
 }
 
@@ -267,18 +278,18 @@ async function visibleMailsWith(tx: Transaction, id: string, sicht: Sicht): Prom
 export async function changeWithinScope<T>(
   tx: Transaction,
   id: string,
-  sicht: Sicht | undefined,
+  visibility: DocumentVisibility | undefined,
   change: () => Promise<T>,
 ) {
   await lockAuditLog(tx);
-  if (!sicht?.bereich) return change();
-  const before = await visibleMailsWith(tx, id, sicht);
+  if (!visibility?.scope) return change();
+  const before = await visibleMailsWith(tx, id, visibility);
   const result = await change();
-  if (!(await sichtbareIds(tx, [id], sicht)).has(id)) throw nurFuerInhaber(AUS_DEM_SICHTBEREICH);
-  const after = await visibleMailsWith(tx, id, sicht);
-  if ([...after].some((mail) => !before.has(mail))) throw nurFuerInhaber(OEFFNET_MAIL);
+  if (!(await listVisibleDocumentIds(tx, [id], visibility)).has(id)) throw ownerRequired(OUTSIDE_DOCUMENT_SCOPE);
+  const after = await visibleMailsWith(tx, id, visibility);
+  if ([...after].some((mail) => !before.has(mail))) throw ownerRequired(OEFFNET_MAIL);
   return result;
 }
 
-export const istSichtbereichsFehler = (err: unknown): err is Error =>
-  err instanceof Error && "sichtbereich" in err && err.sichtbereich === true;
+export const isDocumentScopeError = (err: unknown): err is Error =>
+  err instanceof Error && "documentScope" in err && err.documentScope === true;

@@ -8,7 +8,7 @@ import { sammeln } from "../ordnung/zuordnung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { zugangAnlegen } from "../test-zugaenge.ts";
-import { sichtBedingung, sichtbareIds } from "./sicht.ts";
+import { listVisibleDocumentIds, visibleDocumentCondition } from "./document-visibility.ts";
 
 /* Dieselbe Datei hängt an mehreren Mails: was ein Mitarbeiter davon sieht und ordnen darf (docs/zugaenge.md) */
 describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeout: 60_000 }, () => {
@@ -131,15 +131,17 @@ describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeo
     const change = { tagsHinzu: [project], tagsWeg: [], felder: [] };
     // Der Inhaber nimmt den Tag weg, seine Transaktion läuft noch, während die Änderung des Mitarbeiters beginnt
     await organize(own.files[0]!, { tagsHinzu: [project] });
-    expect(await sichtbareIds(db, [foreign.id], { bereich, nutzerId: "x" })).toEqual(new Set([foreign.id]));
+    expect(await listVisibleDocumentIds(db, [foreign.id], { scope: bereich, userId: "x" })).toEqual(
+      new Set([foreign.id]),
+    );
     const pending = await withActor(t.db, "inhaber", async (tx) => {
       await tx.execute(sql`delete from dokument_tags where dokument_id = ${own.files[0]!}`);
-      const change1 = sammeln(db, [own.files[0]!], change, "mia", { bereich, nutzerId: "x" });
+      const change1 = sammeln(db, [own.files[0]!], change, "mia", { scope: bereich, userId: "x" });
       await new Promise((ok) => setTimeout(ok, 500));
       return { change1 };
     });
     expect((await pending.change1).ok).toBe(false);
-    expect(await sichtbareIds(db, [foreign.id], { bereich, nutzerId: "x" })).toEqual(new Set());
+    expect(await listVisibleDocumentIds(db, [foreign.id], { scope: bereich, userId: "x" })).toEqual(new Set());
   });
 
   it("verbirgt die eigene Mail auch, wenn der ausgeschlossene Tag an einem gemeinsamen Anhang steht", async () => {
@@ -199,11 +201,11 @@ describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeo
           mailadressen,
           nurEigeneMails: false,
         };
-        const sicht = { bereich, nutzerId: "x" };
+        const sicht = { scope: bereich, userId: "x" };
         const many = await db.execute<{ id: string }>(
-          sql`select d.id from dokumente d where ${sichtBedingung("d.id", sicht)}`,
+          sql`select d.id from dokumente d where ${visibleDocumentCondition("d.id", sicht)}`,
         );
-        const few = await sichtbareIds(db, all, sicht);
+        const few = await listVisibleDocumentIds(db, all, sicht);
         expect([...many].map((r) => r.id).sort(), JSON.stringify(bereich)).toEqual([...few].sort());
       }
   });
@@ -300,14 +302,14 @@ describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeo
     expect(expected.length).toBeGreaterThan(5);
     expect(expected.length).toBeLessThan(tagged.size);
     const sicht = {
-      nutzerId: "x",
-      bereich: { tags: [project], dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false },
+      userId: "x",
+      scope: { tags: [project], dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false },
     };
     const db = drizzle(t.sql) as unknown as Database;
     const many = await db.execute<{ id: string }>(
-      sql`select d.id from dokumente d where ${sichtBedingung("d.id", sicht)}`,
+      sql`select d.id from dokumente d where ${visibleDocumentCondition("d.id", sicht)}`,
     );
     expect([...many].map((r) => r.id).sort()).toEqual(expected);
-    expect([...(await sichtbareIds(db, all, sicht))].sort()).toEqual(expected);
+    expect([...(await listVisibleDocumentIds(db, all, sicht))].sort()).toEqual(expected);
   });
 });

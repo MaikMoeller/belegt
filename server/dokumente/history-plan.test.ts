@@ -1,10 +1,10 @@
 import { type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { DocumentVisibility } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import type { Sicht } from "../zugang/sicht.ts";
 import { verlauf } from "./dokumente.ts";
 
 /*
@@ -34,9 +34,9 @@ describe.skipIf(!testDatenbankUrl)("Verlauf in einem großen Audit-Log", () => {
   }, 120_000);
   afterAll(() => t?.aufraeumen());
 
-  it.each<[string, Sicht | undefined]>([
+  it.each<[string, DocumentVisibility | undefined]>([
     ["den Inhaber", undefined],
-    ["den Prüfer", { zeitraum: { von: "2020-01-01", bis: "2030-12-31" } }],
+    ["den Prüfer", { dateRange: { von: "2020-01-01", bis: "2030-12-31" } }],
   ])("liest für %s nur die Einträge des Dokuments", async (_name, sicht) => {
     const queries: SQL[] = [];
     const recording = {

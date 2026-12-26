@@ -1,10 +1,10 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
+import { type DocumentVisibility, listVisibleDocumentIds } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { type Sicht, sichtbareIds } from "../zugang/sicht.ts";
 import { korrespondentenListen } from "./korrespondenten.ts";
 import { dokumenttypenListen, tagsListen } from "./ordnung.ts";
 
@@ -39,9 +39,9 @@ describe.skipIf(!testDatenbankUrl)("Zahlen der Listen in jeder Sicht", () => {
   }, 120_000);
   afterAll(() => t?.aufraeumen());
 
-  const scope = (s: Partial<Scope>): Sicht => ({
-    nutzerId: "x",
-    bereich: {
+  const scope = (s: Partial<Scope>): DocumentVisibility => ({
+    userId: "x",
+    scope: {
       tags: [],
       dokumenttypen: [],
       korrespondenten: [],
@@ -52,16 +52,16 @@ describe.skipIf(!testDatenbankUrl)("Zahlen der Listen in jeder Sicht", () => {
       ...s,
     },
   });
-  it.each<[string, Sicht | undefined]>([
+  it.each<[string, DocumentVisibility | undefined]>([
     ["ohne Einschränkung", undefined],
     ["leerer Sichtbereich", scope({})],
     ["zwei Tags", scope({ tags: [uuid(1), uuid(2)] })],
     ["ein ausgeschlossener Tag", scope({ ohneTags: [uuid(3)] })],
     ["ein Korrespondent und eine Mailadresse", scope({ korrespondenten: [uuid(1)], mailadressen: ["p1@example.org"] })],
     ["nur eigene Mails", scope({ mailadressen: ["p1@example.org"], nurEigeneMails: true })],
-    ["Zeitraum", { zeitraum: { von: "2024-06-01", bis: "2025-03-31" } }],
+    ["Zeitraum", { dateRange: { von: "2024-06-01", bis: "2025-03-31" } }],
   ])("%s", async (_name, sicht) => {
-    const visible = await sichtbareIds(
+    const visible = await listVisibleDocumentIds(
       db,
       Array.from({ length: 60 }, (_, i) => uuid(i + 1)),
       sicht,

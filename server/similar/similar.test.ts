@@ -105,7 +105,7 @@ describe.skipIf(!testDatenbankUrl)("Ähnliche Dokumente gegen Postgres", { timeo
     const own = async (id: string, sicht?: Parameters<typeof similarDocuments>[2]) =>
       (await similarDocuments(db, id, sicht)).map((d) => d.id);
     const leer = { dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false };
-    const sicht = { nutzerId: "x", bereich: { ...leer, tags: [tag] } };
+    const sicht = { userId: "x", scope: { ...leer, tags: [tag] } };
     expect(await own(letter)).toContain(file);
     expect(await own(file)).toContain(letter);
     expect(await own(letter, { sicht })).toEqual([]);

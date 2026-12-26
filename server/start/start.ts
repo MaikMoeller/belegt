@@ -1,6 +1,10 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DeadlineEntry, Start } from "../../shared/api/start.ts";
+import {
+  visibleDocumentCondition as scopeCondition,
+  documentVisibilityFor as scopeOf,
+} from "../access/document-visibility.ts";
 import type { AuthenticatedUser } from "../auth.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
@@ -10,7 +14,6 @@ import { underHold } from "../einordnung/einordnung.ts";
 import { keptUntil } from "../einordnung/retention-extension.ts";
 import { missingMails } from "../mail/missing-mails.ts";
 import { laeufeListen as listImportRuns } from "../paperless/laeufe.ts";
-import { sichtBedingung as scopeCondition, sichtVon as scopeOf } from "../zugang/sicht.ts";
 
 /*
  * Zahlen für die Startseite (docs/eingang.md#startseite). Gelöschte Dokumente zählen nirgends als aktiv. Der Prüfer

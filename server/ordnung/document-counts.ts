@@ -1,7 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
+import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
-import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
 /** Zuordnungen von Dokumenten und die Spalte, die den Eintrag der Liste nennt */
 const ASSIGNMENTS = {
@@ -17,13 +17,13 @@ const ASSIGNMENTS = {
 export async function documentCounts(
   db: Database,
   list: keyof typeof ASSIGNMENTS,
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
   condition: SQL = sql`true`,
 ): Promise<(id: string) => number> {
   const rows = await runWithoutJit<{ entry: string; count: string }>(
     db,
     sql`select x.entry, count(*) as count from (${ASSIGNMENTS[list]}) x
-         where ${condition} and ${sichtBedingung("x.dokument_id", sicht)} group by x.entry`,
+         where ${condition} and ${visibleDocumentCondition("x.dokument_id", sicht)} group by x.entry`,
   );
   const counts = new Map([...rows].map((r) => [r.entry, Number(r.count)]));
   return (id) => counts.get(id) ?? 0;

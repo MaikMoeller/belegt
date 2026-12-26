@@ -3,10 +3,10 @@ import { type BeschriebeneTabelle, beschreibungXml } from "@speicherstadt/gobd-k
 import { formatPruefwert } from "@speicherstadt/gobd-kern/pruefwert";
 import { makeZip } from "client-zip";
 import { sql } from "drizzle-orm";
+import { hasMailArchive } from "../access/document-visibility.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { loadSettings } from "../settings/settings.ts";
 import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeitstempel/zeitstempel.ts";
-import { hasMailArchive } from "../zugang/sicht.ts";
 import { sanitizeNamePart } from "./selection.ts";
 import { AUDIT_LOG, auditLogCsv, selectAuditLog } from "./z3-audit.ts";
 import { columnNames, csv } from "./z3-csv.ts";

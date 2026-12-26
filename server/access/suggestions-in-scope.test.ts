@@ -4,7 +4,7 @@ import type { Scope } from "../../shared/roles.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { zugangAnlegen } from "../test-zugaenge.ts";
-import { NEUER_KORRESPONDENT } from "./sicht.ts";
+import { CORRESPONDENT_REQUIRES_OWNER } from "./document-visibility.ts";
 
 /* Vorschläge und Korrespondenten für Mitarbeiter: nur, was ihr Sichtbereich zeigt (docs/zugaenge.md) */
 describe.skipIf(!testDatenbankUrl)("Vorschläge im Sichtbereich", { timeout: 60_000 }, () => {
@@ -135,7 +135,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Sichtbereich", { timeout: 60_
   });
 
   it("ordnet nur mit Korrespondenten aus der Liste des Zugangs ein, mit derselben Meldung für alle anderen", async () => {
-    const rejected = { status: 409, message: NEUER_KORRESPONDENT };
+    const rejected = { status: 409, message: CORRESPONDENT_REQUIRES_OWNER };
     const one = await employee("einordnen-einer", { korrespondenten: [listed] });
     expect(await classify("Druckerei", one)).toEqual(rejected);
     expect(await classify("Gibt es nicht GmbH", one)).toEqual(rejected);
@@ -155,7 +155,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Sichtbereich", { timeout: 60_
     expect((await classify("Gibt es nicht GmbH", other)).status).toBe(409);
     expect((await classify("Stadtwerke", other)).status).toBe(201);
     // Jetzt hat es einen anderen; der frühere steht nicht in der Liste
-    expect(await classify("Druckerei", other)).toEqual({ status: 409, message: NEUER_KORRESPONDENT });
+    expect(await classify("Druckerei", other)).toEqual({ status: 409, message: CORRESPONDENT_REQUIRES_OWNER });
   });
 
   it("lässt den Namen aus der letzten Einordnung stehen, auch wenn das Dokument keinen Korrespondenten mehr hat", async () => {
@@ -167,7 +167,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Sichtbereich", { timeout: 60_
     expect(read.einordnung.korrespondent).toBe("Druckerei");
     expect(read.korrespondent).toBeNull();
     expect((await classify("Stadtwerke", other)).status).toBe(201);
-    expect(await classify("Druckerei", other)).toEqual({ status: 409, message: NEUER_KORRESPONDENT });
+    expect(await classify("Druckerei", other)).toEqual({ status: 409, message: CORRESPONDENT_REQUIRES_OWNER });
   });
 
   it("wendet beim Ordnen dieselbe Regel an wie beim Einordnen", async () => {
@@ -178,7 +178,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Sichtbereich", { timeout: 60_
       post(`/api/dokumente/${file}/ordnung`, { korrespondent }, cookie);
     expect((await assign(listed, owner)).status).toBe(200);
     const refused = await assign(printer, other);
-    expect([refused.status, (await refused.json()).fehler]).toEqual([409, NEUER_KORRESPONDENT]);
+    expect([refused.status, (await refused.json()).fehler]).toEqual([409, CORRESPONDENT_REQUIRES_OWNER]);
     expect((await assign(listed, other)).status).toBe(200);
     expect((await assign(printer, owner)).status).toBe(200);
     // Den das Dokument schon hat, darf er noch einmal schicken

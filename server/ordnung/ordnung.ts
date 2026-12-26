@@ -16,6 +16,7 @@ import {
   VALUE_LIMIT,
 } from "../../shared/organization.ts";
 import { RETENTION_KINDS } from "../../shared/retention.ts";
+import type { DocumentVisibility } from "../access/document-visibility.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import {
@@ -26,7 +27,6 @@ import {
   fieldValuesTable,
   tags,
 } from "../db/schema.ts";
-import type { Sicht } from "../zugang/sicht.ts";
 import { documentCounts } from "./document-counts.ts";
 
 /*
@@ -127,11 +127,11 @@ export async function eindeutig<T>(db: Database, akteur: string, arbeit: (tx: Tr
  */
 export function imSichtbereich<T extends { id: string; anzahl?: number }>(
   liste: T[],
-  sicht: Sicht | undefined,
+  sicht: DocumentVisibility | undefined,
   art: "tags" | "dokumenttypen" | "korrespondenten",
 ): T[] {
-  if (sicht?.zeitraum) return liste.filter((e) => !!e.anzahl);
-  const b = sicht?.bereich;
+  if (sicht?.dateRange) return liste.filter((e) => !!e.anzahl);
+  const b = sicht?.scope;
   if (!b) return liste;
   if (b.nurEigeneMails) return liste.filter((e) => !!e.anzahl && !b.ohneTags.includes(e.id));
   const erlaubt = b[art];
@@ -146,8 +146,8 @@ type Benannt = { id: string };
  */
 export function vorschlagImSichtbereich<
   V extends { tags: Benannt[]; dokumenttyp: Benannt | null; korrespondent: Benannt | null },
->(v: V, sicht: Sicht | undefined): V {
-  if (!sicht?.bereich) return v;
+>(v: V, sicht: DocumentVisibility | undefined): V {
+  if (!sicht?.scope) return v;
   const eins = <T extends Benannt>(x: T | null, art: "dokumenttypen" | "korrespondenten") =>
     x ? (imSichtbereich([x], sicht, art)[0] ?? null) : null;
   return {
@@ -159,7 +159,7 @@ export function vorschlagImSichtbereich<
 }
 
 /** Tags mit der Zahl ihrer Dokumente; mit Sicht (Prüfer, Mitarbeiter) nur die daraus (imSichtbereich) */
-export async function tagsListen(db: Database, sicht?: Sicht): Promise<(Tag & { anzahl: number })[]> {
+export async function tagsListen(db: Database, sicht?: DocumentVisibility): Promise<(Tag & { anzahl: number })[]> {
   const rows = await db
     .select()
     .from(tags)
@@ -216,7 +216,10 @@ export async function dokumenttypMitNamen(tx: Transaction, name: string): Promis
 }
 
 /** Dokumenttypen mit der Zahl ihrer Dokumente; mit Sicht wie bei den Tags (tagsListen) */
-export async function dokumenttypenListen(db: Database, sicht?: Sicht): Promise<(Dokumenttyp & { anzahl: number })[]> {
+export async function dokumenttypenListen(
+  db: Database,
+  sicht?: DocumentVisibility,
+): Promise<(Dokumenttyp & { anzahl: number })[]> {
   const rows = await db
     .select()
     .from(documentTypesTable)

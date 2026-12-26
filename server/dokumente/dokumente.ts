@@ -4,6 +4,7 @@ import type { Document, Entry, Event } from "../../shared/api/documents.ts";
 import type { Finding } from "../../shared/api/operations.ts";
 import type { SortOrder } from "../../shared/archive-view.ts";
 import { parseMailSearch } from "../../shared/mail-search.ts";
+import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
@@ -14,7 +15,6 @@ import { filterBedingung, type OrdnungFilter } from "../ordnung/filter.ts";
 import { combineMailFilters } from "../ordnung/mail-filter.ts";
 import { tagMitNamen } from "../ordnung/ordnung.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
-import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 import { ausschnittAus } from "./ausschnitt.ts";
 import { bestHits, idList, ids, latestClassification, rowsOf, searchHits } from "./search.ts";
 
@@ -40,7 +40,7 @@ export interface Eingang {
   quelle: Quelle;
   akteur: string;
   tags?: string[];
-  /** ID des Mitarbeiters, der es hochlädt (Tabelle einlieferungen, server/zugang/sicht.ts) */
+  /** ID des Mitarbeiters, der es hochlädt (Tabelle einlieferungen, server/access/document-visibility.ts) */
   einlieferer?: string;
 }
 
@@ -97,8 +97,8 @@ export interface ListenAbfrage {
   suche?: string;
   gruppe?: Gruppe;
   heute: string;
-  /** Was der Zugang sieht (server/zugang/sicht.ts) */
-  sicht?: Sicht;
+  /** Was der Zugang sieht (server/access/document-visibility.ts) */
+  sicht?: DocumentVisibility;
   /** Tags, Dokumenttyp, eigene Felder, Mail (server/ordnung/filter.ts) */
   ordnung?: OrdnungFilter;
   /** Auch in Notizen suchen; nicht für Prüfer, die Notizen nicht sehen */
@@ -132,7 +132,7 @@ function listenQuelle(
   const sorted = sort === "titel" || sort === "frist" ? latestClassification : sql``;
   const conditions = sql`${gruppenBedingung(gruppe, heute)}
        and ${filterBedingung(ordnung, umschlag)}
-       and ${sichtBedingung("d.id", sicht)}`;
+       and ${visibleDocumentCondition("d.id", sicht)}`;
   const text = suche.trim();
   if (!text) {
     const classified = grouped === latestClassification ? grouped : sorted;
@@ -303,7 +303,7 @@ export async function verlauf(
     mailboxes = false,
   }: {
     notizen?: boolean;
-    sicht?: Sicht;
+    sicht?: DocumentVisibility;
     /** In wessen Postfach eine Mail zurückging: nur für den Inhaber mit Sitzung, es kann das einer Blindkopie sein */
     mailboxes?: boolean;
   } = {},
@@ -359,8 +359,8 @@ export async function verlauf(
      -- Eine Ableitung nur, wenn die Sicht auch das andere Dokument sieht; erst hier (offset 0), sonst hält Postgres
      -- schon die Suche für so teuer, dass es dafür alle Einträge ganzer Tabellen liest
      where a.table_name <> 'ableitungen'
-        or (a.new_value ->> 'dokument_id' = ${id} and ${sichtBedingung("(a.new_value ->> 'quelle_id')::uuid", sicht, "few")})
-        or (a.new_value ->> 'quelle_id' = ${id} and ${sichtBedingung("(a.new_value ->> 'dokument_id')::uuid", sicht, "few")})
+        or (a.new_value ->> 'dokument_id' = ${id} and ${visibleDocumentCondition("(a.new_value ->> 'quelle_id')::uuid", sicht, "few")})
+        or (a.new_value ->> 'quelle_id' = ${id} and ${visibleDocumentCondition("(a.new_value ->> 'dokument_id')::uuid", sicht, "few")})
      order by a.seq`,
   );
   const [siegel] = await db.execute<{ digest: string }>(

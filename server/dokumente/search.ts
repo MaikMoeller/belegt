@@ -1,8 +1,8 @@
 import { type SQL, sql } from "drizzle-orm";
+import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
 import { containsPattern } from "../db/like.ts";
 import { mailBody } from "../db/mail-body.ts";
 import { noteMatchIds } from "../notes/notes.ts";
-import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
 /*
  * Die Suche der Liste (server/dokumente/dokumente.ts): welche Dokumente ein Suchtext trifft und welche davon zuerst
@@ -25,7 +25,7 @@ export function archivnummerAus(suche: string | undefined): number | null {
 
 /**
  * Text eines Dokuments wie belegt_suchtext, aber ohne Absender und Betreff der Mail, zu der es als Anhang gehört; für
- * Anhänge, deren Mail die Sicht nicht sieht (Mail und Anhänge nur gemeinsam, server/zugang/sicht.ts)
+ * Anhänge, deren Mail die Sicht nicht sieht (Mail und Anhänge nur gemeinsam, server/access/document-visibility.ts)
  */
 export const ownText = sql`(select concat_ws(' ', d.dateiname, e.titel, e.korrespondent, m.von, m.betreff,
          ${mailBody(sql`d.id`)},
@@ -53,10 +53,10 @@ export const rowsOf = (table: SQL, column: string, query: SQL) =>
   sql`(select r.* from (${query}) q (id) join ${table} r on r.${sql.raw(column)} = q.id offset 0)`;
 
 /** Welche der Dateien aus query Anhänge einer Mail sind, die die Sicht nicht sieht: Bei ihnen zählt nur ownText */
-export const foreignFiles = (query: SQL, sicht?: Sicht) =>
+export const foreignFiles = (query: SQL, sicht?: DocumentVisibility) =>
   sicht
     ? sql`select x.anhang_dokument_id from ${rowsOf(sql`mail_anhaenge`, "anhang_dokument_id", query)} x
-           where not ${sichtBedingung("x.mail_dokument_id", sicht)}`
+           where not ${visibleDocumentCondition("x.mail_dokument_id", sicht)}`
     : NO_IDS;
 
 /** IDs der Dokumente, deren Dateiname oder heutiger Titel den Text enthält, auch als Teil eines Worts */
@@ -77,7 +77,7 @@ function nameIds(text: string): SQL {
  * dem vollen Text, es genügen also die Treffer (der Rang braucht auch die aus Name und Notiz). Mit Ausschluss oder
  * Wortfolge (exact) gilt das nicht, dann kommen alle Anhänge in Frage.
  */
-export function searchHits(text: string, { sicht, notes }: { sicht?: Sicht; notes: boolean }): SQL {
+export function searchHits(text: string, { sicht, notes }: { sicht?: DocumentVisibility; notes: boolean }): SQL {
   const candidates = sql`${ids("full_text")} union ${ids("named")} union ${ids("noted")}
     union select anhang_dokument_id from mail_anhaenge where (select exact from question)`;
   const ways = [
@@ -88,7 +88,7 @@ export function searchHits(text: string, { sicht, notes }: { sicht?: Sicht; note
     ...(sicht
       ? [
           sql`select d.id from (${ids("foreign_files")}) f (id) join dokumente d on d.id = f.id ${latestClassification}
-               where case when ${sichtBedingung("d.id", sicht)}
+               where case when ${visibleDocumentCondition("d.id", sicht)}
                           then to_tsvector('german', ${ownText}) @@ (select query from question) end`,
         ]
       : []),

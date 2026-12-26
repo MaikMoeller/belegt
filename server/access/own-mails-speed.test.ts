@@ -7,7 +7,7 @@ import { tagsListen } from "../ordnung/ordnung.ts";
 import { startCounts } from "../start/start.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { sichtbareIds } from "./sicht.ts";
+import { listVisibleDocumentIds } from "./document-visibility.ts";
 
 /*
  * Eigene Mails in einem großen Archiv: 60.000 Dokumente, 40.000 davon Mails mit einem von drei gemeinsamen Logos
@@ -61,7 +61,7 @@ describe.skipIf(!testDatenbankUrl)("Eigene Mails in einem großen Archiv", { tim
       mailadressen,
       nurEigeneMails: true,
     };
-    const sicht = { bereich, nutzerId: "x" };
+    const sicht = { scope: bereich, userId: "x" };
     const user = { id: "x", role: "mitarbeiter" as const, sichtbereich: bereich };
     const steps: [string, () => Promise<unknown>][] = [
       ["Tags", () => tagsListen(db, sicht)],
@@ -71,7 +71,7 @@ describe.skipIf(!testDatenbankUrl)("Eigene Mails in einem großen Archiv", { tim
       [
         "100 einzelne Dokumente",
         async () => {
-          for (let i = 0; i < 100; i++) await sichtbareIds(db, [uuid(i * 600 + 1)], sicht);
+          for (let i = 0; i < 100; i++) await listVisibleDocumentIds(db, [uuid(i * 600 + 1)], sicht);
         },
       ],
     ];
@@ -87,7 +87,7 @@ describe.skipIf(!testDatenbankUrl)("Eigene Mails in einem großen Archiv", { tim
     ["Betreff einer Mail", { suche: "betreff:B1" }],
     ["letzte Seite", { versatz: 59_950 }],
   ])("zeigt einem Prüfer die Liste zügig: %s", async (_name, filter) => {
-    const sicht = { zeitraum: { von: "2020-01-01", bis: "2099-12-31" } };
+    const sicht = { dateRange: { von: "2020-01-01", bis: "2099-12-31" } };
     expect(await listen(db, { heute: "2026-12-24", sicht, ...filter })).toHaveLength(50);
   });
 });

@@ -30,8 +30,8 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
   const hits = async (suche: string, rest?: Parameters<typeof search>[1]) => (await search(suche, rest)).sort();
 
   const scope = (part: Partial<Scope>) => ({
-    nutzerId: "x",
-    bereich: { tags: [], dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false, ...part } as Scope,
+    userId: "x",
+    scope: { tags: [], dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false, ...part } as Scope,
   });
 
   beforeAll(async () => {

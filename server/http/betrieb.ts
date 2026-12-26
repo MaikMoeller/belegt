@@ -7,7 +7,7 @@ import { type App, type AppEnvironment, akteur, isOwner } from "./common.ts";
 /*
  * Betrieb: wirksame Rechte der Datenbankanmeldung (docs/betrieb.md#getrennte-datenbankrollen) und Stand der Sicherung
  * (docs/betrieb.md#sichern). Lesen dürfen Inhaber und Steuerberatung; Mitarbeiter, Prüfer und Tokens nicht (Listen
- * in server/zugang/). Den Hinweis auf neue Versionen (docs/betrieb.md#neue-version) sieht und schaltet nur der Inhaber.
+ * in server/access/). Den Hinweis auf neue Versionen (docs/betrieb.md#neue-version) sieht und schaltet nur der Inhaber.
  */
 export function betriebRouten(app: App, umgebung: AppEnvironment) {
   app.get("/api/betrieb", async (c) => {

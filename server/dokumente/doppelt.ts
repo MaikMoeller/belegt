@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { ExistingDocument } from "../../shared/api/documents.ts";
+import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
-import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 import { type Dokument, type Eingang, type Umgebung, zeileAnlegen } from "./dokumente.ts";
 
 /*
@@ -26,10 +26,10 @@ export const sha256Von = (bytes: Uint8Array) => createHash("sha256").update(byte
 export async function vorhandenes(
   db: Database | Transaction,
   sha256: string,
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
 ): Promise<Vorhanden | null> {
   const [z] = await db.execute<{ id: string; asn: string; sichtbar: boolean }>(sql`
-    select d.id, a.nummer as asn, ${sichtBedingung("d.id", sicht, "few")} as sichtbar
+    select d.id, a.nummer as asn, ${visibleDocumentCondition("d.id", sicht, "few")} as sichtbar
       from dokumente d join archivnummern a on a.dokument_id = d.id
      where d.sha256 = ${sha256}
        and not exists (select 1 from loeschungen l where l.dokument_id = d.id and l.bestaetigt_am is not null)
@@ -45,7 +45,11 @@ export type Aufnahme = { dokument: Dokument; vorhanden?: undefined } | { dokumen
  * Datei kommt erst in den Speicher, wenn sie neu ist; Prüfung und Zeile laufen unter der Sperre des Hashs, und von zwei
  * gleichzeitigen Aufnahmen derselben Datei findet die zweite die erste.
  */
-export async function aufnehmenEinmal(umgebung: Umgebung, eingang: Eingang, sicht?: Sicht): Promise<Aufnahme> {
+export async function aufnehmenEinmal(
+  umgebung: Umgebung,
+  eingang: Eingang,
+  sicht?: DocumentVisibility,
+): Promise<Aufnahme> {
   const sha256 = sha256Von(eingang.bytes);
   const schon = await vorhandenes(umgebung.db, sha256, sicht);
   if (schon) return { vorhanden: schon };

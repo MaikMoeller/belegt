@@ -49,8 +49,8 @@ describe.skipIf(!testDatenbankUrl)("Suche in einem großen Archiv", { timeout: 9
   afterAll(() => t?.aufraeumen());
 
   const scope = (part: (tags: string[]) => Partial<Scope>) => ({
-    nutzerId: "x",
-    bereich: { tags: [], dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false, ...part(tags) },
+    userId: "x",
+    scope: { tags: [], dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false, ...part(tags) },
   });
 
   const views: [string, (g: string[]) => Partial<Scope>][] = [

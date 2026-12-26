@@ -1,10 +1,14 @@
 import { sql } from "drizzle-orm";
 import type { Similar } from "../../shared/api/documents.ts";
+import {
+  type DocumentVisibility,
+  hasHiddenParentMail,
+  visibleDocumentCondition,
+} from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
 import { foreignFiles, idList, ids, latestClassification, ownText, rowsOf } from "../dokumente/search.ts";
 import { nichtGeloescht } from "../loeschung/loeschung.ts";
-import { fremdeMail, type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
 /*
  * Ähnliche Dokumente aus dem Volltext, ohne Erweiterung wie pg_trgm: Aus dem Suchtext des Dokuments (suchtexte, deutsch
@@ -18,10 +22,10 @@ import { fremdeMail, type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 export async function similarDocuments(
   db: Database,
   id: string,
-  { limit = 5, sicht: scope }: { limit?: number; sicht?: Sicht } = {},
+  { limit = 5, sicht: scope }: { limit?: number; sicht?: DocumentVisibility } = {},
 ): Promise<Similar[]> {
   const matches = sql`select d.id from ${rowsOf(sql`dokumente`, "id", ids("hits"))} d
-     where d.id <> ${id} and ${nichtGeloescht} and ${sichtBedingung("d.id", scope)}`;
+     where d.id <> ${id} and ${nichtGeloescht} and ${visibleDocumentCondition("d.id", scope)}`;
   const rows = await runWithoutJit<{
     id: string;
     asn: string;
@@ -34,7 +38,7 @@ export async function similarDocuments(
     sql`
     with eigen as (
       select u.lexeme, coalesce(array_length(u.positions, 1), 1) as tf
-        from (select case when ${fremdeMail("d.id", scope, "few")} then to_tsvector('german', ${ownText})
+        from (select case when ${hasHiddenParentMail("d.id", scope, "few")} then to_tsvector('german', ${ownText})
                           else st.vektor end as vektor
                 from dokumente d join suchtexte st on st.dokument_id = d.id ${latestClassification}
                where d.id = ${id}) s, unnest(s.vektor) u

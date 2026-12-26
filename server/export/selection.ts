@@ -1,13 +1,13 @@
 import { makeZip } from "client-zip";
 import { sql } from "drizzle-orm";
+import { documentVisibilityFor, visibleDocumentCondition } from "../access/document-visibility.ts";
 import type { AuthenticatedUser } from "../auth.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
-import { sichtBedingung, sichtVon } from "../zugang/sicht.ts";
 
 /*
  * Mehrere Dokumente als ZIP (docs/dokument.md): die Originale unverändert, unter lesbaren Namen. Nur was der Zugang
- * sieht (server/zugang/sicht.ts); Unsichtbares fehlt ohne Hinweis, als gäbe es es nicht. Das ZIP entsteht als Stream:
+ * sieht (server/access/document-visibility.ts); Unsichtbares fehlt ohne Hinweis, als gäbe es es nicht. Das ZIP entsteht als Stream:
  * Jedes Original wird erst gelesen, wenn das ZIP bei ihm ankommt, sodass höchstens eine Datei im Speicher liegt.
  */
 
@@ -122,7 +122,7 @@ export async function exportSelectedDocuments(
     onDocument?: (ids: string[]) => Promise<void>;
   } = {},
 ): Promise<ZipResult> {
-  const visibility = reader && sichtVon(reader);
+  const visibility = reader && documentVisibilityFor(reader);
   // Postgres liefert UUIDs klein geschrieben; so findet die Reihenfolge jede Zeile wieder
   const uniqueIds = [...new Set(ids.map((id) => id.toLowerCase()))];
   if (!uniqueIds.length) return { ok: false, reason: "none" };
@@ -139,7 +139,7 @@ export async function exportSelectedDocuments(
          uniqueIds.map((id) => sql`${id}`),
          sql`, `,
        )}]::uuid[]`})
-         and ${sichtBedingung("d.id", visibility)}`)),
+         and ${visibleDocumentCondition("d.id", visibility)}`)),
   ];
   if (!rows.length) return { ok: false, reason: "none" };
   const positions = new Map(uniqueIds.map((id, i) => [id, i]));

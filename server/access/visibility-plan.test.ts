@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../db/client.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { type Sicht, sichtBedingung, sichtbareIds } from "./sicht.ts";
+import { type DocumentVisibility, listVisibleDocumentIds, visibleDocumentCondition } from "./document-visibility.ts";
 
 /*
  * Ob ein Zugang ein einzelnes Dokument sieht, fragt jedes Vorschaubild. Der Weg „few“ sucht darum vom Dokument aus über
@@ -48,28 +48,28 @@ describe.skipIf(!testDatenbankUrl)("Rechenweg der Sicht", () => {
         return db.execute(query);
       },
     };
-    const visible = await sichtbareIds(recording as unknown as Database, ids, { nutzerId: "x", bereich: scope });
+    const visible = await listVisibleDocumentIds(recording as unknown as Database, ids, { userId: "x", scope: scope });
     expect(visible.size).toBe(500);
     const plan = await db.execute<{ "QUERY PLAN": string }>(sql`explain (costs off) ${queries[0]!}`);
     const scans = [...plan].map((r) => r["QUERY PLAN"].trim()).filter((line) => line.includes("Seq Scan"));
     expect(scans.filter((line) => /dokumente|mail_verweise/.test(line))).toEqual([]);
   });
 
-  it.each<[string, Sicht]>([
-    ["Mitarbeiter", { nutzerId: "x", bereich: scope }],
-    ["Prüfer", { zeitraum: { von: "2020-01-01", bis: "2030-12-31" } }],
+  it.each<[string, DocumentVisibility]>([
+    ["Mitarbeiter", { userId: "x", scope: scope }],
+    ["Prüfer", { dateRange: { von: "2020-01-01", bis: "2030-12-31" } }],
   ])("liest für %s keine große Tabelle ganz", async (_name, sicht) => {
     const plan = await db.execute<{ "QUERY PLAN": string }>(
-      sql`explain (costs off) select d.id from dokumente d where d.id = ${uuid(7)} and ${sichtBedingung("d.id", sicht, "few")}`,
+      sql`explain (costs off) select d.id from dokumente d where d.id = ${uuid(7)} and ${visibleDocumentCondition("d.id", sicht, "few")}`,
     );
     const scans = [...plan].map((r) => r["QUERY PLAN"].trim()).filter((line) => line.includes("Seq Scan"));
     expect(scans.filter((line) => /dokumente|mail_verweise/.test(line))).toEqual([]);
   });
 
   it("fragt für die Liste eines Prüfers die Anhänge je Mail, statt alle mit allen zu verbinden", async () => {
-    const sicht = { zeitraum: { von: "2020-01-01", bis: "2030-12-31" } };
+    const sicht = { dateRange: { von: "2020-01-01", bis: "2030-12-31" } };
     const plan = await db.execute<{ "QUERY PLAN": string }>(
-      sql`explain (costs off) select d.id from dokumente d where ${sichtBedingung("d.id", sicht)}`,
+      sql`explain (costs off) select d.id from dokumente d where ${visibleDocumentCondition("d.id", sicht)}`,
     );
     expect([...plan].map((r) => r["QUERY PLAN"].trim()).filter((line) => line.includes("Anti Join"))).toEqual([]);
   });

@@ -4,6 +4,7 @@ import type { Content, DocumentDetail } from "../../shared/api/documents.ts";
 import { SORT_ORDERS } from "../../shared/archive-view.ts";
 import { TOO_MANY_MAIL_FILTERS } from "../../shared/mail-search.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
+import { documentVisibilityFor, isDocumentScopeError } from "../access/document-visibility.ts";
 import { ansichtZu, hatAnsicht } from "../ansicht/ansicht.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
 import type { AuthenticatedUser } from "../auth.ts";
@@ -42,7 +43,6 @@ import { TRENNBLATT_CODE, trennblattPdf } from "../trennen/trennblatt.ts";
 import { begrenzt, dateiTeilen } from "../trennen/trennen.ts";
 import { bildTyp } from "../vorschaubild/raster.ts";
 import { vorschaubildZu } from "../vorschaubild/vorschaubild.ts";
-import { istSichtbereichsFehler, sichtVon } from "../zugang/sicht.ts";
 import { accessReporter } from "./access-log.ts";
 import { isHiddenArchive } from "./archive-upload.ts";
 
@@ -62,7 +62,7 @@ import { originalRoute } from "./original.ts";
 /** Wie beim Verlauf: Prüfer sehen keine Notizen, Mitarbeiter nur Ableitungen in ihrer Sicht */
 const nachweisSicht = (n: AuthenticatedUser) => ({
   notizen: !n.zeitraum,
-  sicht: sichtVon(n),
+  sicht: documentVisibilityFor(n),
   mailboxes: isOwner(n),
 });
 
@@ -131,9 +131,9 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
       if (!(datei instanceof File)) return c.json({ fehler: "Feld „datei“ fehlt" }, 400);
       const bytes = new Uint8Array(await datei.arrayBuffer());
       const nutzer = c.get("nutzer");
-      const sicht = sichtVon(nutzer);
+      const sicht = documentVisibilityFor(nutzer);
       if (isHiddenArchive(sicht, bytes, datei.name)) return c.json({ fehler: MAIL_ARCHIVE_UPLOAD }, 403);
-      // Was ein Mitarbeiter hochlädt, sieht er, bis es eine Ordnung hat (server/zugang/sicht.ts)
+      // Was ein Mitarbeiter hochlädt, sieht er, bis es eine Ordnung hat (server/access/document-visibility.ts)
       const eingang = {
         quelle: "upload" as const,
         akteur: akteur(nutzer),
@@ -203,7 +203,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
       suche: c.req.query("suche"),
       gruppe,
       heute: heute(),
-      sicht: sichtVon(c.get("nutzer")),
+      sicht: documentVisibilityFor(c.get("nutzer")),
       ordnung,
       notizen: !c.get("nutzer").zeitraum,
       umschlag: canSeeEnvelopes(c.get("nutzer")),
@@ -242,9 +242,10 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     if (!eingabe.success) return c.json({ fehler: "Ungültige Einordnung", details: eingabe.error.issues }, 400);
     try {
       const nutzer = c.get("nutzer");
-      return c.json(await einordnen(umgebung.db, dokument.id, eingabe.data, akteur(nutzer), sichtVon(nutzer)), 201);
+      const sicht = documentVisibilityFor(nutzer);
+      return c.json(await einordnen(umgebung.db, dokument.id, eingabe.data, akteur(nutzer), sicht), 201);
     } catch (err) {
-      if (istSichtbereichsFehler(err)) return c.json({ fehler: err.message }, 409);
+      if (isDocumentScopeError(err)) return c.json({ fehler: err.message }, 409);
       // Ein Trigger lehnt ab (etwa: schon gelöscht); seine Meldung ist für Menschen geschrieben
       const meldung = regelVerletzt(err);
       if (meldung) return c.json({ fehler: meldung }, 409);

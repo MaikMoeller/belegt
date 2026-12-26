@@ -6,7 +6,7 @@ import { zugangAnlegen } from "../test-zugaenge.ts";
 /*
  * Rechte dürfen die Liste nicht bremsen (bei Paperless-ngx lud für Nutzer ohne Superadmin alles langsam, weil die
  * Rechte je Dokument nachgerechnet wurden). Bei uns ist die Sicht eine SQL-Bedingung in derselben Abfrage
- * (server/zugang/sicht.ts). Der Test misst: Ein Mitarbeiter mit Sichtbereich bekommt seine Liste kaum langsamer als der
+ * (server/access/document-visibility.ts). Der Test misst: Ein Mitarbeiter mit Sichtbereich bekommt seine Liste kaum langsamer als der
  * Inhaber, bei einigen hundert Dokumenten.
  */
 
@@ -17,33 +17,33 @@ const median = (werte: number[]) => [...werte].sort((a, b) => a - b)[Math.floor(
 
 describe.skipIf(!testDatenbankUrl)("Sicht bremst die Liste nicht", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
-  let inhaber: string;
-  let mitarbeiter: string;
+  let owner: string;
+  let employee: string;
   let mitAdresse: string;
 
   beforeAll(async () => {
     t = await testApp();
-    inhaber = (await t.registrieren("anna@example.org")).cookie;
-    const als = (pfad: string, init: RequestInit = {}) => t.anfrage(pfad, init, inhaber);
+    owner = (await t.registrieren("anna@example.org")).cookie;
+    const asUser = (pfad: string, init: RequestInit = {}) => t.anfrage(pfad, init, owner);
     const json = (body: unknown): RequestInit => ({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-    const rot = ((await (await als("/api/tags", json({ name: "Rot" }))).json()) as { id: string }).id;
-    const blau = ((await (await als("/api/tags", json({ name: "Blau" }))).json()) as { id: string }).id;
+    const rot = ((await (await asUser("/api/tags", json({ name: "Rot" }))).json()) as { id: string }).id;
+    const blau = ((await (await asUser("/api/tags", json({ name: "Blau" }))).json()) as { id: string }).id;
     const ids: string[] = [];
     for (let i = 0; i < ANZAHL; i++) {
       const f = new FormData();
       f.append("datei", new File([`Dokument ${i}`], `dok-${i}.txt`));
-      ids.push(((await (await als("/api/dokumente", { method: "POST", body: f })).json()) as { id: string }).id);
+      ids.push(((await (await asUser("/api/dokumente", { method: "POST", body: f })).json()) as { id: string }).id);
     }
-    const sammeln = await als(
+    const sammeln = await asUser(
       "/api/dokumente/sammeln",
       json({ ids: ids.filter((_, i) => i % 2 === 0), tagsHinzu: [rot], tagsWeg: [], felder: [] }),
     );
     expect(sammeln.status).toBe(200);
-    mitarbeiter = await zugangAnlegen(t, inhaber, "mia@example.org", {
+    employee = await zugangAnlegen(t, owner, "mia@example.org", {
       rolle: "mitarbeiter",
       recht: "lesen",
       sichtbereich: { tags: [rot] },
@@ -59,7 +59,7 @@ describe.skipIf(!testDatenbankUrl)("Sicht bremst die Liste nicht", () => {
                  values (${ids[i]!}, ${ids[i + 1]!}, false)`;
       }
     });
-    mitAdresse = await zugangAnlegen(t, inhaber, "mia-mails@example.org", {
+    mitAdresse = await zugangAnlegen(t, owner, "mia-mails@example.org", {
       rolle: "mitarbeiter",
       recht: "lesen",
       sichtbereich: { mailadressen: ["mia@example.org"], nurEigeneMails: true, ohneTags: [blau] },
@@ -81,9 +81,9 @@ describe.skipIf(!testDatenbankUrl)("Sicht bremst die Liste nicht", () => {
   }
 
   it("ein Mitarbeiter sieht nur seinen Bereich und wartet darauf nicht viel länger als der Inhaber", async () => {
-    await messen(inhaber); // aufwärmen
-    const chef = await messen(inhaber);
-    const mia = await messen(mitarbeiter);
+    await messen(owner); // aufwärmen
+    const chef = await messen(owner);
+    const mia = await messen(employee);
     const mails = await messen(mitAdresse);
     expect(chef.gesamt).toBe(ANZAHL);
     // Rot sind die geraden; die Mail mit gerader Nummer fehlt, weil ihr Anhang nicht rot ist
