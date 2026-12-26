@@ -10,8 +10,8 @@ import type { DocumentEnvironment } from "../documents/documents.ts";
 import { ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
 import { mailAufnehmen } from "../mail/import.ts";
+import { deriveDocuments } from "../page-editing/derivations.ts";
 import { dokumentUebernehmen } from "../paperless/kern.ts";
-import { ableiten } from "../seiten/ableiten.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { beantragen, entfernenNachholen } from "./loeschung.ts";
@@ -117,10 +117,10 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
         const pdf = await PDFDocument.create();
         for (const width of [100, 200, 300]) pdf.addPage([width, 200]);
         const { document: dokument } = await upload(new Uint8Array(await pdf.save()));
-        const parts = await ableiten(e, {
-          quellen: [dokument!.id],
-          auftrag: { operation: "teilen", nach: 1 } as never,
-          akteur: "a",
+        const parts = await deriveDocuments(e, {
+          sourceIds: [dokument!.id],
+          job: { operation: "teilen", nach: 1 } as never,
+          actor: "a",
         });
         expect(parts.length).toBeGreaterThan(1);
       },

@@ -25,7 +25,7 @@ export interface DocumentEnvironment {
 }
 
 /**
- * abgeleitet: neues Dokument aus Seiten eines anderen (server/seiten/), das Original bleibt; import: aus einem anderen
+ * abgeleitet: neues Dokument aus Seiten eines anderen (server/page-editing/), das Original bleibt; import: aus einem anderen
  * Archiv übernommen (server/paperless/)
  */
 export const DOCUMENT_SOURCES = ["upload", "mail", "ordner", "api", "abgeleitet", "import"] as const;
@@ -56,7 +56,7 @@ export async function ingestDocument(environment: DocumentEnvironment, intake: D
 
 /**
  * Die Zeile eines Dokuments, dessen Datei schon unter sha256 im Speicher liegt, in einer laufenden Transaktion mit
- * Akteur, die sie vorher mit keepFiles gesperrt hat (server/speicher/file-locks.ts); für mehrere Dokumente in einer Transaktion (server/seiten/ableiten.ts)
+ * Akteur, die sie vorher mit keepFiles gesperrt hat (server/speicher/file-locks.ts); für mehrere Dokumente in einer Transaktion (server/page-editing/derivations.ts)
  */
 export async function insertDocument(
   tx: Transaction,
