@@ -4,7 +4,7 @@ import type { OpenImapMailbox } from "./polling.ts";
 import { isTrashFolderName } from "./trash-folders.ts";
 
 /*
- * Nachgebauter IMAP-Server für Tests der Aktionen nach dem Abholen: je Benutzer ein MockMailboxAccount mit Ordnern, je MockFolder
+ * Nachgebauter IMAP-Server für Tests der Aktionen nach dem Abholen: je Benutzer ein MockMailboxAccount mit Ordnern, je Ordner
  * UIDVALIDITY, Mails mit UID und Flaggen. Verhält sich wie RFC 3501 dort, wo Belegt sich darauf verlässt: UIDs steigen,
  * ein Verschieben gibt der Mail im Ziel eine neue UID, nach dem Löschen gibt es die UID nicht mehr.
  */
@@ -28,13 +28,13 @@ export interface MockMailboxAccount {
   disconnectAfterAction: boolean;
   /** Schreibt eine abgelegte Mail um, wie Exchange es darf */
   umschreiben?: (roh: Uint8Array) => Uint8Array;
-  /** Präfix, unter dem der Server persönliche MockFolder führt */
+  /** Präfix, unter dem der Server persönliche Ordner führt */
   praefix?: string;
   /** Lehnt das Ablegen einer Mail ab */
   ablegenFehler?: Error;
   /** Gibt der Server gerade nicht heraus */
   gesperrt: Set<Uint8Array>;
-  /** Dieser MockFolder lässt sich nicht öffnen, mit diesem Fehler */
+  /** Dieser Ordner lässt sich nicht öffnen, mit diesem Fehler */
   ordnerFehler: Map<string, Error>;
 }
 
@@ -52,7 +52,7 @@ export const rawEmail = (n: number, label = "imap") =>
 
 const createFolder = (uidValidity = 1): MockFolder => ({ uidValidity, nextUid: 1, messages: new Map() });
 
-/** Die MockFolder eines Kontos, einmal wie imapflow.ts sie für die Wahl des Zielordners nennt, einmal für „alle MockFolder“ */
+/** Die Ordner eines Kontos, einmal wie imapflow.ts sie für die Wahl des Zielordners nennt, einmal für „alle Ordner“ */
 const zielordner = (k: MockMailboxAccount) =>
   [...k.folders.keys()].map((name) => ({
     id: name,
@@ -122,14 +122,14 @@ export function createTestMailboxes() {
     }
     return k;
   };
-  /** Legt eine Mail in einen MockFolder und gibt ihre UID zurück */
+  /** Legt eine Mail in einen Ordner und gibt ihre UID zurück */
   const deliver = (username: string, raw: Uint8Array, folder = "INBOX") => {
     const o = getAccount(username).folders.get(folder)!;
     const uid = o.nextUid++;
     o.messages.set(uid, { raw: raw, flags: new Set() });
     return uid;
   };
-  /** Nummeriert einen MockFolder neu (neue UIDVALIDITY), die Mails bleiben in ihrer Reihenfolge */
+  /** Nummeriert einen Ordner neu (neue UIDVALIDITY), die Mails bleiben in ihrer Reihenfolge */
   const renumber = (username: string, folder = "INBOX") => {
     const previous = getAccount(username).folders.get(folder)!;
     const updated = createFolder(previous.uidValidity + 1);
@@ -192,7 +192,7 @@ export function createTestMailboxes() {
               verschieben: (uid, ziel) =>
                 recordWrite(`verschieben ${uid} ${ziel}`, () => {
                   const z = k.folders.get(ziel);
-                  if (!z) throw new Error(`MockFolder ${ziel} gibt es nicht`);
+                  if (!z) throw new Error(`Ordner ${ziel} gibt es nicht`);
                   z.messages.set(z.nextUid++, mail(uid));
                   o.messages.delete(uid);
                 }),
