@@ -40,7 +40,7 @@ noch nicht hat, gelten für diese.
 | Datenbankzugriff | `DatabaseAccess` | `readDatabaseAccess`, `databaseAccessWarning`, `grantAppPermissions`. Spaltennamen und SQL-Aliase sowie die Antwortschlüssel von `/api/betrieb` bleiben erhalten. |
 | Dokument aufnehmen | `ingestDocument` | `ingestDocumentOnce` prüft auch auf ein vorhandenes Original. |
 | Dokumenttyp | `documentType` | Oberfläche: „Document type“. |
-| Drizzle-Tabellenbindung | `Table` | `documentTypesTable`, `mailboxActionsTable`, `documentsTable`, `classificationsTable`. SQL-Tabellen und -Spalten behalten ihre Namen. Schlüssel von Drizzle-Zeilen, die direkt in HTTP-Antworten oder JSON-Daten stehen, behalten ihre bisherige Schreibweise. |
+| Drizzle-Tabellenbindung | `Table` | `documentTypesTable`, `mailboxActionsTable`, `documentsTable`, `classificationsTable`. Die Endung tragen die umbenannten Bindungen; schon englische (etwa `tags`, `webhooks`, `returnedMails`) und die Namen, die Better Auth verlangt (`user`, `session` …), behalten ihre Schreibweise. SQL-Tabellen und -Spalten behalten ihre Namen. Schlüssel von Drizzle-Zeilen, die direkt in HTTP-Antworten oder JSON-Daten stehen, behalten ihre bisherige Schreibweise. |
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |
@@ -98,7 +98,7 @@ noch nicht hat, gelten für diese.
 | Sperre | `hold` | Ein gesperrtes Dokument: `held`. Oberfläche: „Hold“. |
 | Startseite | `start` | Oberfläche: „Start“. `startCounts` und `startRoutes`. |
 | Steuerpflichtiger | `taxpayer` | `Taxpayer`. |
-| Teilen per Link | `sharing`, `sharedLink` | Ordner `sharing/`, Antworttyp `SharedLink`. Beide Linkarten beruhen auf einer Freigabe (`LinkGrant`, `createLinkGrant`). |
+| Teilen per Link | `sharing`, `sharedLink` | Ordner `sharing/`, Antworttyp `SharedLink`. Beide Linkarten beruhen auf einer Freigabe (`createLinkGrant`). |
 | Verbindungsprüfung (Postfach) | `checkMailboxConnection` | Prüft eine Postfachquelle vor dem Speichern (`check-connection.ts`); `OAuthConfig`, `OAuthProviderConfig` und `OAuthFetch` für die OAuth-Anbindung. Fehlergründe und -texte bleiben erhalten. |
 | Verlängerung (der Aufbewahrung) | `extension` | `RetentionExtension`, `extendRetention`; bis wann ein Dokument damit bleibt: `keptUntil`. Oberfläche: „Extended retention“. |
 | Umschlag (SMTP) | `envelope` | Absender und Empfänger aus `MAIL FROM` und `RCPT TO`: `Envelope`. |

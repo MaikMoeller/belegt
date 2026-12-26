@@ -133,7 +133,7 @@ describe("Trennblätter", { timeout: 60_000 }, () => {
     expect(parts).toHaveLength(2);
   });
 
-  it("teilt einen Stapel mit mehr als MAX_SEITEN Seiten nicht", async () => {
+  it("teilt einen Stapel mit mehr als MAX_STACK_PAGES Seiten nicht", async () => {
     const doc = await PDFDocument.load(withSeparator);
     const [sheet] = await doc.copyPages(await PDFDocument.load(await scanStack()), [0]);
     for (let i = 0; i < MAX_STACK_PAGES; i++) doc.addPage(i === 0 ? sheet : [100, 100]);

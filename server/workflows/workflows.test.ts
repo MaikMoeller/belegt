@@ -346,3 +346,37 @@ describe.skipIf(!testDatenbankUrl)("Workflows gegen Postgres", { timeout: 60_000
     expect(await runsFor(earlier.id)).toEqual([]);
   });
 });
+
+describe.skipIf(!testDatenbankUrl)("Workflows ohne BELEGT_SCHLUESSEL", { timeout: 60_000 }, () => {
+  it("lehnt eine Kopfzeile mit Wert mit 503 ab, weil sich der Wert nicht verschlüsseln lässt", async () => {
+    const t = await testApp({ ohneSchluessel: true });
+    try {
+      const cookie = (await t.registrieren("anna@example.org")).cookie;
+      const res = await t.anfrage(
+        "/api/workflows",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Geheim",
+            ausloeser: "eingang",
+            aktionen: [
+              {
+                art: "senden",
+                url: "https://nie.example/x",
+                dateifeld: "datei",
+                felder: [],
+                kopfzeile: { name: "X-Api-Key", wert: "geheim" },
+              },
+            ],
+          }),
+        },
+        cookie,
+      );
+      expect(res.status).toBe(503);
+      expect(JSON.stringify(await res.json())).toContain("BELEGT_SCHLUESSEL");
+    } finally {
+      await t.aufraeumen();
+    }
+  });
+});

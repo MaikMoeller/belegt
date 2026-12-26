@@ -5,7 +5,7 @@ import { testDatenbankUrl } from "../test-db.ts";
 import { zugangAnlegen } from "../test-zugaenge.ts";
 import { CHAIN_CHECK_LOCK, checkChain, isChainCheckDue, latestChainCheck } from "./chain.ts";
 
-describe("pruefungFaellig", () => {
+describe("isChainCheckDue", () => {
   const run = (geprueftAm: string) => ({ geprueftAm }) as ChainCheck;
   it("ist vor dem ersten Lauf und nach einem Tag fällig, sonst nicht", () => {
     const now = new Date("2026-11-16T12:00:00Z");
