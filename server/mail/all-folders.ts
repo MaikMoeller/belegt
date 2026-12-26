@@ -1,8 +1,8 @@
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { FetchedFolder } from "../../shared/api/operations.ts";
-import type { Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { mailboxFolders, quellen } from "../db/schema.ts";
+import type { Transaction } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { mailboxFolders, mailboxSourcesTable } from "../db/schema.ts";
 import type { Postfach } from "./abruf.ts";
 import { CompanyAccessError } from "./company-access-error.ts";
 import { type FolderSteps, fetchFolder } from "./fetch-folder.ts";
@@ -17,16 +17,20 @@ import { abrufFehler, fehlerGrund } from "./pruefen.ts";
  * anlegt, ohne Zutun dazukommt (welche: mail-folders.ts).
  */
 
-type SourceRow = typeof quellen.$inferSelect;
+type SourceRow = typeof mailboxSourcesTable.$inferSelect;
 
 /** Ordner, die eine andere aktive Quelle desselben Postfachs abruft (einzeln angebunden); eine deaktivierte lässt sonst eine Lücke */
-async function foldersOfOtherSources(db: Datenbank, q: Pick<SourceRow, "id" | "firmenpostfachId">) {
+async function foldersOfOtherSources(db: Database, q: Pick<SourceRow, "id" | "firmenpostfachId">) {
   if (!q.firmenpostfachId) return new Set<string>();
   const andere = await db
-    .select({ ordner: quellen.ordner })
-    .from(quellen)
+    .select({ ordner: mailboxSourcesTable.ordner })
+    .from(mailboxSourcesTable)
     .where(
-      and(eq(quellen.firmenpostfachId, q.firmenpostfachId), eq(quellen.alleOrdner, false), eq(quellen.aktiv, true)),
+      and(
+        eq(mailboxSourcesTable.firmenpostfachId, q.firmenpostfachId),
+        eq(mailboxSourcesTable.alleOrdner, false),
+        eq(mailboxSourcesTable.aktiv, true),
+      ),
     );
   return new Set(andere.map((x) => x.ordner));
 }
@@ -36,7 +40,7 @@ const heldBy = (quelleId: string, inhaber: string) =>
   sql`exists (select 1 from abruf_sperren where quelle_id = ${quelleId} and inhaber = ${inhaber})`;
 
 /** Übernimmt die Ordnerliste. Ein umbenannter Ordner ist ein neuer: Seine Mails kommen noch einmal, als doppelt erkannt */
-async function saveFolderList(db: Datenbank, quelleId: string, inhaber: string, liste: MailFolder[]) {
+async function saveFolderList(db: Database, quelleId: string, inhaber: string, liste: MailFolder[]) {
   return db.transaction(async (tx) => {
     const pfade = liste.map((o) => o.pfad);
     const hier = and(eq(mailboxFolders.quelleId, quelleId), heldBy(quelleId, inhaber));
@@ -133,7 +137,7 @@ export async function fetchAllFolders(
     inhaber,
     geheimnisse,
     reopen,
-  }: { db: Datenbank; q: SourceRow; inhaber: string; geheimnisse: string[]; reopen: () => Promise<Postfach> },
+  }: { db: Database; q: SourceRow; inhaber: string; geheimnisse: string[]; reopen: () => Promise<Postfach> },
   postfach: Postfach,
   aufnehmen: FolderSteps["aufnehmen"],
 ) {
@@ -149,7 +153,7 @@ export async function fetchAllFolders(
   const setzen = (
     ordner: string,
     felder: Partial<typeof mailboxFolders.$inferInsert>,
-    mit?: (tx: Tx) => Promise<unknown>,
+    mit?: (tx: Transaction) => Promise<unknown>,
   ) =>
     db.transaction(async (tx) => {
       const [da] = await tx
@@ -190,11 +194,11 @@ export async function fetchAllFolders(
 }
 
 /** Ordner einer Quelle mit allen Ordnern, für den Inhaber; null, wenn es keine solche Quelle ist */
-export async function listFetchedFolders(db: Datenbank, quelleId: string): Promise<FetchedFolder[] | null> {
+export async function listFetchedFolders(db: Database, quelleId: string): Promise<FetchedFolder[] | null> {
   const [q] = await db
     .select()
-    .from(quellen)
-    .where(and(eq(quellen.id, quelleId), eq(quellen.alleOrdner, true)));
+    .from(mailboxSourcesTable)
+    .where(and(eq(mailboxSourcesTable.id, quelleId), eq(mailboxSourcesTable.alleOrdner, true)));
   if (!q) return null;
   const andere = await foldersOfOtherSources(db, q);
   const zeilen = await db

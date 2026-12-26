@@ -16,7 +16,7 @@ import {
   SETUP_CODE_HEADER,
 } from "./access/invitations.ts";
 import { hasOnlyPasskey, signInMethodFromPath } from "./access/two-factor.ts";
-import type { Datenbank } from "./db/client.ts";
+import type { Database } from "./db/client.ts";
 import * as schema from "./db/schema.ts";
 import { eingerichtet } from "./db/status.ts";
 import { CLIENT_IP_HEADER } from "./http/client-ip.ts";
@@ -48,7 +48,7 @@ export function createAuth({
   begrenzen = true,
   oidc,
 }: {
-  db: Datenbank;
+  db: Database;
   secret: string;
   baseURL: string;
   einrichtungscode: string;

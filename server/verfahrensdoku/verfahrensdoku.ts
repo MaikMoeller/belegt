@@ -10,7 +10,7 @@ import {
 import { sql } from "drizzle-orm";
 import { countLabel } from "../../shared/count.ts";
 import { type RetentionKind, statutoryYears } from "../../shared/retention.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { zugriffLesen } from "../db/rollen.ts";
 import { sperrenListen } from "../einordnung/einordnung.ts";
 import { ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
@@ -63,7 +63,7 @@ const STATUS: Record<string, string> = {
   wartet: "wartet",
 };
 
-async function zahlen(db: Datenbank) {
+async function zahlen(db: Database) {
   const [z] = await db.execute<{
     dokumente: string;
     geloescht: string;
@@ -122,7 +122,7 @@ const ABSCHNITT_LOESCHUNG = {
 };
 
 export async function verfahrensdoku(
-  db: Datenbank,
+  db: Database,
   {
     abrufMinuten,
     version,

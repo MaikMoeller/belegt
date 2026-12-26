@@ -3,10 +3,10 @@ import { z } from "zod";
 import type { Classification, Hold } from "../../shared/api/documents.ts";
 import type { RetentionOverview, RetentionPreview } from "../../shared/api/operations.ts";
 import { RETENTION_KINDS, type RetentionKind, retentionEnd, statutoryYears } from "../../shared/retention.ts";
-import { mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
-import { einordnungen, sperren } from "../db/schema.ts";
+import { classificationsTable, holdsTable } from "../db/schema.ts";
 import { changeWithinScope, NEUER_KORRESPONDENT, nurFuerInhaber, type Sicht } from "../zugang/sicht.ts";
 import { korrespondentMitNamen, korrespondentSetzen, listedCorrespondent } from "./korrespondent-setzen.ts";
 import { extensionOver } from "./retention-extension.ts";
@@ -41,14 +41,14 @@ export type Einordnung = Classification;
  * die Zuordnung, wie sie ist.
  */
 export function einordnen(
-  db: Datenbank,
+  db: Database,
   dokumentId: string,
   eingabe: EinordnungEingabe,
   akteur: string,
   /** Die Sicht eines Mitarbeiters: Läge das Dokument danach außerhalb, wird nichts eingeordnet */
   sicht?: Sicht,
 ): Promise<Einordnung> {
-  return mitAkteur(db, akteur, (tx) =>
+  return withActor(db, akteur, (tx) =>
     changeWithinScope(tx, dokumentId, sicht, () => einordnenIn(tx, dokumentId, eingabe, sicht)),
   );
 }
@@ -58,7 +58,7 @@ export function einordnen(
  * nur Korrespondenten aus seiner Liste: Listen ändert nur der Inhaber (docs/zugaenge.md).
  */
 export async function einordnenIn(
-  tx: Tx,
+  tx: Transaction,
   dokumentId: string,
   eingabe: EinordnungEingabe,
   sicht?: Sicht,
@@ -79,7 +79,7 @@ export async function einordnenIn(
   const kept = name && !korrespondent ? ((await aktuelle(tx, dokumentId))?.korrespondent ?? null) : null;
   if (name && !korrespondent && kept?.toLowerCase() !== name.toLowerCase()) throw nurFuerInhaber(NEUER_KORRESPONDENT);
   const [neu] = await tx
-    .insert(einordnungen)
+    .insert(classificationsTable)
     .values({
       dokumentId,
       art: eingabe.art,
@@ -101,7 +101,7 @@ export type FristVorschau = RetentionPreview;
  * beim Einordnen aus den Einstellungen.
  */
 export async function fristVorschau(
-  db: Datenbank,
+  db: Database,
   eingabe: FristVorschauEingabe,
   { sperrenPruefen }: { sperrenPruefen: boolean },
 ): Promise<FristVorschau> {
@@ -116,12 +116,12 @@ export async function fristVorschau(
   return { ...frist, jahre, gesperrt: zeile?.gesperrt ?? false };
 }
 
-export async function aktuelle(db: Datenbank | Tx, dokumentId: string): Promise<Einordnung | null> {
+export async function aktuelle(db: Database | Transaction, dokumentId: string): Promise<Einordnung | null> {
   const [e] = await db
     .select()
-    .from(einordnungen)
-    .where(eq(einordnungen.dokumentId, dokumentId))
-    .orderBy(desc(einordnungen.erstelltAm), desc(einordnungen.id))
+    .from(classificationsTable)
+    .where(eq(classificationsTable.dokumentId, dokumentId))
+    .orderBy(desc(classificationsTable.erstelltAm), desc(classificationsTable.id))
     .limit(1);
   return e ?? null;
 }
@@ -186,27 +186,27 @@ export const SperreEingabe = z
   });
 
 export async function sperreAnlegen(
-  db: Datenbank,
+  db: Database,
   eingabe: z.infer<typeof SperreEingabe>,
   akteur: string,
 ): Promise<Sperre> {
-  const [neu] = await mitAkteur(db, akteur, (tx) => tx.insert(sperren).values(eingabe).returning());
+  const [neu] = await withActor(db, akteur, (tx) => tx.insert(holdsTable).values(eingabe).returning());
   return neu!;
 }
 
-export async function sperreAufheben(db: Datenbank, id: string, akteur: string): Promise<Sperre | null> {
-  const [s] = await mitAkteur(db, akteur, (tx) =>
+export async function sperreAufheben(db: Database, id: string, akteur: string): Promise<Sperre | null> {
+  const [s] = await withActor(db, akteur, (tx) =>
     tx
-      .update(sperren)
+      .update(holdsTable)
       .set({ aufgehobenAm: new Date() })
-      .where(and(eq(sperren.id, id), isNull(sperren.aufgehobenAm)))
+      .where(and(eq(holdsTable.id, id), isNull(holdsTable.aufgehobenAm)))
       .returning(),
   );
   return s ?? null;
 }
 
-export function sperrenListen(db: Datenbank): Promise<Sperre[]> {
-  return db.select().from(sperren).orderBy(desc(sperren.angelegtAm));
+export function sperrenListen(db: Database): Promise<Sperre[]> {
+  return db.select().from(holdsTable).orderBy(desc(holdsTable.angelegtAm));
 }
 
 export type Uebersicht = RetentionOverview;
@@ -215,7 +215,7 @@ export type Uebersicht = RetentionOverview;
  * Zahlen für die Seite Fristen. Gesperrt: laut einer Einordnung im Zeitraum einer offenen Sperre entstanden. Löschbar: Frist abgelaufen
  * (oder frei), nicht gesperrt und nicht mehr verlängert; gelöscht wird trotzdem nur nach Bestätigung (§ 147 Abs. 3 Satz 5 AO).
  */
-export async function uebersicht(db: Datenbank, heute: string): Promise<Uebersicht> {
+export async function uebersicht(db: Database, heute: string): Promise<Uebersicht> {
   const zeilen = await runWithoutJit<{ art: string | null; anzahl: string; gesperrt: string; loeschbar: string }>(
     db,
     sql`

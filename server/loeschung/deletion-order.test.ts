@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { lockAuditLog, mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { lockAuditLog, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { pruefen } from "../dokumente/dokumente.ts";
 import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
 import { aktuelle, einordnen, sperreAnlegen, sperreAufheben } from "../einordnung/einordnung.ts";
@@ -22,7 +22,7 @@ import { beantragen, bestaetigen, zurueckziehen } from "./loeschung.ts";
 describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verlängern und Löschen", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
   let sql: postgres.Sql;
-  let db: Datenbank;
+  let db: Database;
   let n = 0;
 
   beforeAll(async () => {
@@ -58,7 +58,7 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
   /** Startet die Arbeiten nacheinander, während eine andere Transaktion die Hash-Kette hält, und gibt sie dann frei */
   async function behindChain(work: (() => Promise<unknown>)[]) {
     const running: Promise<PromiseSettledResult<unknown>[]>[] = [];
-    await mitAkteur(db, "sammel", async (tx) => {
+    await withActor(db, "sammel", async (tx) => {
       await lockAuditLog(tx);
       for (const [i, w] of work.entries()) {
         running.push(Promise.allSettled([w()]));
@@ -91,7 +91,7 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
 
   it("lässt die zuletzt gespeicherte Einordnung gelten, auch aus einer Transaktion, die früher begann", async () => {
     const d = await document("frei");
-    await mitAkteur(db, "sammel", async (tx) => {
+    await withActor(db, "sammel", async (tx) => {
       await einordnen(db, d.id, { art: "frei", entstanden: "2020-01-01" }, "einzeln");
       await tx.execute(`insert into einordnungen (dokument_id, art, entstanden, frist_bis)
                         values ('${d.id}', 'beleg', '2026-05-05', '2034-12-31')`);
@@ -108,7 +108,7 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
   ])("wartet nicht im Kreis, wenn %s auf die Kette wartet und die Löschung sie hält", async (_, work) => {
     const d = await requested();
     const running: Promise<PromiseSettledResult<unknown>[]>[] = [];
-    await mitAkteur(db, "b", async (tx) => {
+    await withActor(db, "b", async (tx) => {
       await lockAuditLog(tx);
       running.push(Promise.allSettled([work(d.id)]));
       await expect.poll(waiting).toBe(1);
@@ -125,7 +125,7 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
     const [first, second] = [await requested(), await requested()];
     const settle = async (work: (() => Promise<unknown>)[]) => {
       const running: Promise<PromiseSettledResult<unknown>[]>[] = [];
-      await mitAkteur(db, "sammel", async (tx) => {
+      await withActor(db, "sammel", async (tx) => {
         await lockAuditLog(tx);
         for (const [i, w] of work.entries()) {
           running.push(Promise.allSettled([w()]));
@@ -155,7 +155,7 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
   it("lässt die neue Einordnung und Verlängerung gelten, auch wenn die vorige laut Uhr in der Zukunft liegt", async () => {
     const d = await document("beleg");
     // Wie nach einer zurückgestellten Uhr: Zeilen, die der Trigger noch nicht gestellt hat
-    await mitAkteur(db, "a", async (tx) => {
+    await withActor(db, "a", async (tx) => {
       await tx.execute("alter table einordnungen disable trigger einordnungen_pruefen");
       await tx.execute("alter table verlaengerungen disable trigger verlaengerungen_pruefen");
       await tx.execute(`insert into einordnungen (dokument_id, art, entstanden, frist_bis, erstellt_am)

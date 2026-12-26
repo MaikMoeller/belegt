@@ -1,4 +1,11 @@
-import type { companyAccess, einstellungen, quellen, regeln, webhooks, zeitstempel } from "../../server/db/schema.ts";
+import type {
+  companyAccess,
+  mailboxSourcesTable,
+  mailRulesTable,
+  settingsTable,
+  timestampsTable,
+  webhooks,
+} from "../../server/db/schema.ts";
 import type { RetentionPeriod } from "../retention.ts";
 import type { ResolvedSuggestion } from "./organization.ts";
 
@@ -8,13 +15,13 @@ import type { ResolvedSuggestion } from "./organization.ts";
  */
 
 /** Eine Regel, wie Anlegen und Schalten sie liefern: der Vorschlag noch mit IDs */
-export type Rule = typeof regeln.$inferSelect;
+export type Rule = typeof mailRulesTable.$inferSelect;
 
 /** GET /api/regeln: der Vorschlag mit Namen statt IDs */
 export type ListedRule = Omit<Rule, "ordnung"> & { ordnung: ResolvedSuggestion | null };
 
 /** Ein Postfach ohne Passwort und Token */
-export type MailSource = Omit<typeof quellen.$inferSelect, "ciphertext" | "mailAngekommen"> & {
+export type MailSource = Omit<typeof mailboxSourcesTable.$inferSelect, "ciphertext" | "mailAngekommen"> & {
   /** Belegt darf dort Mails ablegen (POST /api/dokumente/:id/zuruecklegen) */
   ablage: boolean;
   /** So viele Mails kamen beim Abruf nicht an, bei IMAP und Google Workspace (server/mail/missing-mails.ts); nur in der Liste der Quellen */
@@ -130,7 +137,7 @@ export type Webhook = Omit<typeof webhooks.$inferSelect, "ciphertext">;
 export type NewWebhook = Webhook & { geheimnis: string };
 
 /** Angaben zum Betrieb (GoBD-Kern) und die Aufsicht, die die Frist für Buchungsbelege verlängert */
-export type CompanySettings = typeof einstellungen.$inferSelect;
+export type CompanySettings = typeof settingsTable.$inferSelect;
 
 /** Eigene Fristvorlage: Name und Dauer in Monaten (server/retention-templates/) */
 export interface RetentionTemplate {
@@ -208,7 +215,7 @@ export interface ChainState {
 
 /** Ein Zeitstempel über die Kette, ohne das Token selbst */
 export type Timestamp = Pick<
-  typeof zeitstempel.$inferSelect,
+  typeof timestampsTable.$inferSelect,
   "id" | "seq" | "hash" | "dienst" | "zeit" | "seriennummer"
 >;
 

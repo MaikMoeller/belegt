@@ -1,8 +1,8 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { lockAuditLog, mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
 import { testApp } from "../test-app.ts";
@@ -26,7 +26,7 @@ import {
 describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Import", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
   let sql: postgres.Sql;
-  let db: Datenbank;
+  let db: Database;
 
   beforeAll(async () => {
     t = await testApp();
@@ -42,7 +42,7 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
     korrespondent: korrespondentMitNamen,
     tag: tagMitNamen,
     dokumenttyp: dokumenttypMitNamen,
-    feld: (tx: Tx, name: string) => tx.execute(`insert into felder (name, typ) values ('${name}', 'text')`),
+    feld: (tx: Transaction, name: string) => tx.execute(`insert into felder (name, typ) values ('${name}', 'text')`),
   };
   const document = async () => {
     const bytes = new TextEncoder().encode("Neuer Name");
@@ -101,7 +101,7 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
   it.each(cases)("%s: kein Deadlock", async (title, kind, prepare) => {
     const work = await prepare(title);
     const running: Promise<unknown>[] = [];
-    await mitAkteur(db, "import", async (tx) => {
+    await withActor(db, "import", async (tx) => {
       await lockAuditLog(tx);
       running.push(work().catch((err) => err.message));
       const waiting = () =>

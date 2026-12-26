@@ -1,8 +1,8 @@
 import { sha256Of } from "@speicherstadt/gobd-kern/dateispeicher";
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { Datenbank } from "../db/client.ts";
-import { mails } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import { emailsTable } from "../db/schema.ts";
 import { returnedMails } from "../db/schema-mail.ts";
 import type { MailboxMessageAddress } from "./actions.ts";
 import { emlLesen } from "./eml.ts";
@@ -10,7 +10,7 @@ import { emlLesen } from "./eml.ts";
 /* Zurückgelegte Mails wiedererkennen (return-mail.ts), für Abruf und Aktionen nach dem Abholen */
 
 /** Ging dieses Dokument schon einmal in ein Postfach zurück, auch nur versucht? Dann rührt es keine Aktion mehr an */
-export async function wasReturned(db: Datenbank, dokumentId: string): Promise<boolean> {
+export async function wasReturned(db: Database, dokumentId: string): Promise<boolean> {
   const found = await db
     .select({ id: returnedMails.id })
     .from(returnedMails)
@@ -54,11 +54,16 @@ function mayBeSame(a: MailTraits, b: MailTraits): boolean {
 }
 
 /** Könnte es eine Mail sein, die Belegt in dieses Postfach zurückgelegt hat, auch nur versucht? */
-async function mayBeReturned(db: Datenbank, mailbox: { host: string; benutzer: string }, raw: Uint8Array) {
+async function mayBeReturned(db: Database, mailbox: { host: string; benutzer: string }, raw: Uint8Array) {
   const attempts = await db
-    .select({ messageId: mails.messageId, subject: mails.betreff, sender: mails.von, sentAt: mails.gesendetAm })
+    .select({
+      messageId: emailsTable.messageId,
+      subject: emailsTable.betreff,
+      sender: emailsTable.von,
+      sentAt: emailsTable.gesendetAm,
+    })
     .from(returnedMails)
-    .innerJoin(mails, eq(mails.dokumentId, returnedMails.dokumentId))
+    .innerJoin(emailsTable, eq(emailsTable.dokumentId, returnedMails.dokumentId))
     .where(sameMailbox(returnedMails, mailbox));
   if (!attempts.length) return false;
   const { messageId, betreff, von, datum } = await emlLesen(raw);
@@ -78,7 +83,7 @@ async function mayBeReturned(db: Datenbank, mailbox: { host: string; benutzer: s
  * und eine Aktion bekommt sie nicht
  */
 export async function returnedMail(
-  db: Datenbank,
+  db: Database,
   mailbox: { host: string; benutzer: string },
   raw: Uint8Array,
   address: MailboxMessageAddress,

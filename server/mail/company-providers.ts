@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CompanyAccess, CompanyAccessCheckReason } from "../../shared/api/operations.ts";
-import type { quellen } from "../db/schema.ts";
+import type { mailboxSourcesTable } from "../db/schema.ts";
 import type { Oeffnen, Ordner, Zugang } from "./abruf.ts";
 import { checkGmail, GMAIL_SERVER } from "./gmail.ts";
 import { directoryToken, listGoogleMailboxes } from "./google-directory.ts";
@@ -68,7 +68,7 @@ interface ProviderSteps {
   mandant: string;
   eingabe: z.ZodType<AccessDraft>;
   /** Felder einer Quelle, die ein Postfach dieses Anbieters abruft */
-  quelle: Pick<typeof quellen.$inferSelect, "host" | "port" | "tls" | "art" | "oauth">;
+  quelle: Pick<typeof mailboxSourcesTable.$inferSelect, "host" | "port" | "tls" | "art" | "oauth">;
   liste(app: AnbieterKonfig, abfragen?: Abfragen): Promise<DirectoryMailbox[]>;
   /** Prüft der Reihe nach Anmeldung, Liste und das genannte Postfach; wirft CheckError, schreibt nichts */
   pruefen(app: AnbieterKonfig, postfach: string, optionen: CheckOptions): Promise<DirectoryMailbox[]>;

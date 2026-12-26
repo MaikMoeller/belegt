@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
-import { abrufSperren } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import { pollLeasesTable } from "../db/schema.ts";
 
 /**
  * Höchstens ein Abruf je Postfach, über alle Prozesse, ohne eine Verbindung zu halten: eine Zeile je laufendem Abruf mit
@@ -18,17 +18,17 @@ const held = new Map<string, string>();
 export type Sperre = { art: "frei"; inhaber: string } | { art: "laeuft" } | { art: "unbekannt" };
 
 /** frei: der Aufruf hält die Sperre jetzt (mit seiner Kennung); laeuft: ein anderer Abruf hält sie; unbekannt: keine Quelle */
-export async function sperren(db: Datenbank, quelleId: string): Promise<Sperre> {
+export async function sperren(db: Database, quelleId: string): Promise<Sperre> {
   const inhaber = randomUUID();
   const belegt = await db
-    .insert(abrufSperren)
+    .insert(pollLeasesTable)
     .select(sql`select id, ${inhaber}::uuid, now() from quellen where id = ${quelleId}`)
     .onConflictDoUpdate({
-      target: abrufSperren.quelleId,
+      target: pollLeasesTable.quelleId,
       set: { inhaber, seit: sql`now()` },
-      setWhere: sql`${abrufSperren.seit} < now() - ${FRIST}`,
+      setWhere: sql`${pollLeasesTable.seit} < now() - ${FRIST}`,
     })
-    .returning({ id: abrufSperren.quelleId });
+    .returning({ id: pollLeasesTable.quelleId });
   if (belegt.length) {
     held.set(inhaber, quelleId);
     return { art: "frei", inhaber };
@@ -38,23 +38,23 @@ export async function sperren(db: Datenbank, quelleId: string): Promise<Sperre> 
 }
 
 const meine = (quelleId: string, inhaber: string) =>
-  and(eq(abrufSperren.quelleId, quelleId), eq(abrufSperren.inhaber, inhaber));
+  and(eq(pollLeasesTable.quelleId, quelleId), eq(pollLeasesTable.inhaber, inhaber));
 
 /** false: die Sperre gehört dem Lauf nicht mehr */
-export async function herzschlag(db: Datenbank, quelleId: string, inhaber: string): Promise<boolean> {
+export async function herzschlag(db: Database, quelleId: string, inhaber: string): Promise<boolean> {
   const zeilen = await db
-    .update(abrufSperren)
+    .update(pollLeasesTable)
     .set({ seit: sql`now()` })
     .where(meine(quelleId, inhaber))
-    .returning({ id: abrufSperren.quelleId });
+    .returning({ id: pollLeasesTable.quelleId });
   return zeilen.length > 0;
 }
 
-export async function freigeben(db: Datenbank, quelleId: string, inhaber: string): Promise<void> {
-  await db.delete(abrufSperren).where(meine(quelleId, inhaber));
+export async function freigeben(db: Database, quelleId: string, inhaber: string): Promise<void> {
+  await db.delete(pollLeasesTable).where(meine(quelleId, inhaber));
   held.delete(inhaber);
 }
 
 /** Beim Beenden des Prozesses (server/shutdown.ts): Der nächste ruft gleich weiter ab, statt FRIST abzuwarten */
-export const releaseHeldLocks = (db: Datenbank) =>
+export const releaseHeldLocks = (db: Database) =>
   Promise.all([...held].map(([inhaber, quelleId]) => freigeben(db, quelleId, inhaber)));

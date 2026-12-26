@@ -1,6 +1,6 @@
 import type { Dateispeicher } from "@speicherstadt/gobd-kern/dateispeicher";
 import { sql } from "drizzle-orm";
-import type { Tx } from "../db/akteur.ts";
+import type { Transaction } from "../db/actor.ts";
 
 /*
  * Eine Datei gehört allen Dokumenten mit demselben Hash. Aufnahme und Entfernen laufen deshalb je Hash nacheinander:
@@ -12,7 +12,7 @@ import type { Tx } from "../db/akteur.ts";
  */
 
 /** Sperre je Hash bis zum Ende der Transaktion: Wer dieselbe Datei aufnimmt oder entfernt, wartet */
-export async function hashSperren(tx: Tx, sha256: string): Promise<void> {
+export async function hashSperren(tx: Transaction, sha256: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`belegt_datei:${sha256}`}, 0))`);
 }
 
@@ -21,7 +21,7 @@ export async function hashSperren(tx: Tx, sha256: string): Promise<void> {
  * vor der Transaktion gespeichert, damit hier fast nur nachgesehen wird; eine inzwischen entfernte kommt neu hinein.
  */
 export async function keepFiles(
-  tx: Tx,
+  tx: Transaction,
   speicher: Dateispeicher,
   files: { sha256: string; bytes: Uint8Array }[],
 ): Promise<void> {

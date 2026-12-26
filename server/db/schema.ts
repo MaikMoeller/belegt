@@ -46,7 +46,7 @@ export * from "./schema-weitergabe.ts";
  */
 
 /** Ein eingegangenes Original. Versiegelt ab dem Einfügen: Was einmal angekommen ist, ändert sich nicht. */
-export const dokumente = pgTable(
+export const documentsTable = pgTable(
   "dokumente",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -72,10 +72,10 @@ export const dokumente = pgTable(
  * auf dokumente vergibt sie beim Einfügen; versiegelt wie das Dokument. dokumente selbst bleibt unberührt, denn eine
  * neue Spalte dort ließe sich für den Altbestand nicht mehr füllen.
  */
-export const archivnummern = pgTable("archivnummern", {
+export const archiveNumbersTable = pgTable("archivnummern", {
   dokumentId: uuid("dokument_id")
     .primaryKey()
-    .references(() => dokumente.id),
+    .references(() => documentsTable.id),
   id: uuid("id").notNull().unique().defaultRandom(),
   nummer: bigint("nummer", { mode: "number" }).notNull().unique().generatedAlwaysAsIdentity(),
 });
@@ -84,13 +84,13 @@ export const archivnummern = pgTable("archivnummern", {
  * Einordnung eines Dokuments: Art, Entstehung und daraus die Frist. Jede Änderung ist eine neue Zeile, versiegelt ab dem
  * Einfügen; es gilt die neueste. So bleibt sichtbar, wer wann was festgelegt hat.
  */
-export const einordnungen = pgTable(
+export const classificationsTable = pgTable(
   "einordnungen",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     art: text("art").$type<RetentionKind>().notNull(),
     /** Tag, an dem das Dokument entstanden, empfangen oder abgesandt wurde (§ 147 Abs. 4 AO) */
     entstanden: date("entstanden").notNull(),
@@ -114,7 +114,7 @@ export const einordnungen = pgTable(
  * Sperre (Legal Hold), etwa wegen einer Betriebsprüfung: Dokumente, die im Zeitraum entstanden sind, dürfen nicht
  * gelöscht werden, auch nach Fristende. Aufheben setzt aufgehoben_am; jede Änderung steht im Audit-Log.
  */
-export const sperren = pgTable(
+export const holdsTable = pgTable(
   "sperren",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -135,14 +135,14 @@ export const sperren = pgTable(
  * sofort löschen). Ab der Bestätigung versiegelt; die Zeile in dokumente bleibt als Löschnachweis mit Hash, die Datei
  * ist weg. Ob gelöscht werden darf, prüft ein Trigger in Postgres (Frist, Sperren, zwei Personen).
  */
-export const loeschungen = pgTable(
+export const deletionsTable = pgTable(
   "loeschungen",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     dokumentId: uuid("dokument_id")
       .notNull()
       .unique()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     beantragtVon: text("beantragt_von").notNull(),
     beantragtAm: timestamp("beantragt_am", { withTimezone: true }).notNull().defaultNow(),
     bestaetigtVon: text("bestaetigt_von"),
@@ -156,12 +156,12 @@ export const loeschungen = pgTable(
  * Anzeige und Unterhaltungen. Versiegelt ab dem Einfügen, wie das Original; neu erzeugbar aus der .eml. Beim Einfügen
  * verlegt Postgres den Text nach mail_texts (schema-mail.ts); lesen lässt er sich nur über mailBody (server/db/mail-body.ts).
  */
-export const mails = pgTable(
+export const emailsTable = pgTable(
   "mails",
   {
     dokumentId: uuid("dokument_id")
       .primaryKey()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     id: uuid("id").notNull().unique().defaultRandom(),
     messageId: text("message_id"),
     antwortAuf: text("antwort_auf"),
@@ -185,24 +185,24 @@ export const mails = pgTable(
 );
 
 /** Anhang einer Mail: selbst ein Dokument, mit Verweis auf die Mail; versiegelt ab dem Einfügen */
-export const mailAnhaenge = pgTable(
+export const mailAttachmentsTable = pgTable(
   "mail_anhaenge",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     mailDokumentId: uuid("mail_dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     anhangDokumentId: uuid("anhang_dokument_id")
       .notNull()
       .unique()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     eingebettet: boolean("eingebettet").notNull(),
   },
   (t) => [index("mail_anhaenge_mail").on(t.mailDokumentId)],
 );
 
 /** Regeln für Vorschläge beim Einordnen (shared/rules.ts); Änderungen stehen im Audit-Log */
-export const regeln = pgTable(
+export const mailRulesTable = pgTable(
   "regeln",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -239,7 +239,7 @@ export const regeln = pgTable(
  * das Audit-Log lässt diese Spalte aus. letzte_uid merkt sich, bis wohin abgeholt ist; ändert sich uid_validity, ist
  * das Postfach neu nummeriert und der Abruf beginnt von vorn (doppelte Mails erkennt der Import).
  */
-export const quellen = pgTable(
+export const mailboxSourcesTable = pgTable(
   "quellen",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -324,10 +324,10 @@ export const quellen = pgTable(
 );
 
 /** Läuft gerade ein Abruf dieses Postfachs, und seit wann (Herzschlag je Mail); ohne Audit, kurzlebig (server/mail/abruf-sperre.ts) */
-export const abrufSperren = pgTable("abruf_sperren", {
+export const pollLeasesTable = pgTable("abruf_sperren", {
   quelleId: uuid("quelle_id")
     .primaryKey()
-    .references(() => quellen.id, { onDelete: "cascade" }),
+    .references(() => mailboxSourcesTable.id, { onDelete: "cascade" }),
   /** Kennung des Laufs, der die Sperre hält; nur er setzt den Herzschlag und gibt frei */
   inhaber: uuid("inhaber").notNull(),
   seit: timestamp("seit", { withTimezone: true }).notNull(),
@@ -342,7 +342,7 @@ export const mailboxFolders = pgTable(
   {
     quelleId: uuid("quelle_id")
       .notNull()
-      .references(() => quellen.id, { onDelete: "cascade" }),
+      .references(() => mailboxSourcesTable.id, { onDelete: "cascade" }),
     /** Voller Pfad */
     ordner: text("ordner").notNull(),
     /** Für den Schlüssel: Ein langer Pfad passt in keinen Index */
@@ -361,7 +361,7 @@ export const mailboxFolders = pgTable(
  * Angaben zum Betrieb für Verfahrensdokumentation, Z3-Export und Fristen; genau eine Zeile, protokolliert.
  * Was die Software selbst tut, schreibt Belegt in die Verfahrensdokumentation; hier steht nur, was sie nicht wissen kann.
  */
-export const einstellungen = pgTable(
+export const settingsTable = pgTable(
   "einstellungen",
   {
     id: smallint("id").primaryKey().default(1),
@@ -412,7 +412,7 @@ export const apiTokens = pgTable(
  * Ereignisse für Webhooks; Trigger auf dokumente, einordnungen und loeschungen schreiben sie, nur anhängen. Workflows
  * lesen aufgenommen und eingeordnet als ihre Auslöser und schreiben dokument.workflow mit ihrem Namen.
  */
-export const webhookEreignisse = pgTable("webhook_ereignisse", {
+export const webhookEventsTable = pgTable("webhook_ereignisse", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   art: text("art").notNull(),
   dokumentId: uuid("dokument_id").notNull(),
@@ -442,7 +442,7 @@ export const webhooks = pgTable(
   (t) => [check("webhooks_url", sql`${t.url} ~ '^https?://'`)],
 );
 
-export const webhookZustellungen = pgTable(
+export const webhookDeliveriesTable = pgTable(
   "webhook_zustellungen",
   {
     webhookId: uuid("webhook_id")
@@ -450,7 +450,7 @@ export const webhookZustellungen = pgTable(
       .references(() => webhooks.id),
     ereignisId: bigint("ereignis_id", { mode: "number" })
       .notNull()
-      .references(() => webhookEreignisse.id),
+      .references(() => webhookEventsTable.id),
     zugestelltAm: timestamp("zugestellt_am", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.webhookId, t.ereignisId] })],
@@ -460,10 +460,10 @@ export const webhookZustellungen = pgTable(
  * Was Belegt aus einer Datei liest: Text aus PDFs, Kopfdaten einer E-Rechnung (XML oder in einem PDF eingebettet).
  * Abgeleitet und neu erzeugbar, deshalb weder versiegelt noch im Audit-Log; das Original bleibt maßgeblich.
  */
-export const inhalte = pgTable("inhalte", {
+export const documentContentTable = pgTable("inhalte", {
   dokumentId: uuid("dokument_id")
     .primaryKey()
-    .references(() => dokumente.id),
+    .references(() => documentsTable.id),
   text: text("text").notNull().default(""),
   erechnung: jsonb("erechnung"),
   fehler: text("fehler"),
@@ -476,7 +476,7 @@ export const inhalte = pgTable("inhalte", {
  * Bis zu welchem Tag die Datei eines Hashs im S3-Bucket gesperrt ist (Object Lock); abgeleitet aus den Fristen,
  * damit der Worker nur verlängert, was sich geändert hat.
  */
-export const objektsperren = pgTable("objektsperren", {
+export const objectLocksTable = pgTable("objektsperren", {
   sha256: text("sha256").primaryKey(),
   bis: date("bis").notNull(),
   gesetztAm: timestamp("gesetzt_am", { withTimezone: true }).notNull().defaultNow(),
@@ -486,7 +486,7 @@ export const objektsperren = pgTable("objektsperren", {
  * Dateien, die nach einer bestätigten Löschung noch zu entfernen sind, vorgemerkt in derselben Transaktion. Meist
  * gleich danach erledigt; lehnt der Speicher ab (S3: noch gesperrt), versucht der Worker es wieder, bis es gelingt.
  */
-export const offeneEntfernungen = pgTable("offene_entfernungen", {
+export const pendingRemovalsTable = pgTable("offene_entfernungen", {
   sha256: text("sha256").primaryKey(),
   seit: timestamp("seit", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -495,7 +495,7 @@ export const offeneEntfernungen = pgTable("offene_entfernungen", {
  * Zeitstempel nach RFC 3161 über den Kopf der Hash-Kette: belegt, dass alle Einträge bis seq zu diesem Zeitpunkt so
  * bestanden. Versiegelt ab dem Einfügen.
  */
-export const zeitstempel = pgTable("zeitstempel", {
+export const timestampsTable = pgTable("zeitstempel", {
   id: uuid("id").primaryKey().defaultRandom(),
   seq: bigint("seq", { mode: "number" }).notNull(),
   /** SHA-256 des Kopfs der Kette (hex), über den der Zeitstempel geht */
@@ -512,10 +512,10 @@ export const zeitstempel = pgTable("zeitstempel", {
  * Mensch ihn übernimmt. Abgeleitet und neu erzeugbar, deshalb ohne Siegel und Audit-Log; mit der bestätigten Löschung
  * geht er mit (belegt_inhalt_loeschen, drizzle/0031_ki_vorschlag_loeschung.sql).
  */
-export const kiVorschlaege = pgTable("ki_vorschlaege", {
+export const aiSuggestionsTable = pgTable("ki_vorschlaege", {
   dokumentId: uuid("dokument_id")
     .primaryKey()
-    .references(() => dokumente.id),
+    .references(() => documentsTable.id),
   vorschlag: jsonb("vorschlag"),
   modell: text("modell").notNull(),
   fehler: text("fehler"),
@@ -527,10 +527,10 @@ export const kiVorschlaege = pgTable("ki_vorschlaege", {
  * erzeugt der Worker über den Vorschau-Dienst (VORSCHAU_URL). Abgeleitet wie inhalte: weder versiegelt noch im
  * Audit-Log, das Original bleibt maßgeblich; mit der bestätigten Löschung geht sie mit.
  */
-export const ansichten = pgTable("ansichten", {
+export const archiveViewsTable = pgTable("ansichten", {
   dokumentId: uuid("dokument_id")
     .primaryKey()
-    .references(() => dokumente.id),
+    .references(() => documentsTable.id),
   pdf: bytea("pdf"),
   fehler: text("fehler"),
   erzeugtAm: timestamp("erzeugt_am", { withTimezone: true }).notNull().defaultNow(),
@@ -541,13 +541,13 @@ export const ansichten = pgTable("ansichten", {
  * (zweck oeffnen, eine andere App holt eine Kopie) oder vom Inhaber geteilt für 1 bis 30 Tage (zweck teilen). Den Link
  * gibt es nur in der Antwort, hier nur seinen Hash; jede Freigabe steht im Audit-Log und lässt sich nicht ändern.
  */
-export const freigaben = pgTable(
+export const shareLinksTable = pgTable(
   "freigaben",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     tokenHash: text("token_hash").notNull().unique(),
     erstelltVon: text("erstellt_von").notNull(),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
@@ -565,10 +565,10 @@ export const freigaben = pgTable(
 );
 
 /** Widerruf eines geteilten Links, einmal je Link; ergänzt statt freigaben zu ändern, die nur anwächst */
-export const freigabeWiderrufe = pgTable("freigabe_widerrufe", {
+export const shareRevocationsTable = pgTable("freigabe_widerrufe", {
   freigabeId: uuid("freigabe_id")
     .primaryKey()
-    .references(() => freigaben.id),
+    .references(() => shareLinksTable.id),
   widerrufenVon: text("widerrufen_von").notNull(),
   widerrufenAm: timestamp("widerrufen_am", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -577,13 +577,13 @@ export const freigabeWiderrufe = pgTable("freigabe_widerrufe", {
  * Jeder Abruf eines geteilten Links, nur mit dem Zeitpunkt: Wer abruft, ist nicht angemeldet, und eine IP-Adresse wäre
  * ein personenbezogenes Datum, das sich aus dieser Tabelle, die nur anwächst, nie mehr löschen ließe.
  */
-export const freigabeAbrufe = pgTable(
+export const shareDownloadsTable = pgTable(
   "freigabe_abrufe",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     freigabeId: uuid("freigabe_id")
       .notNull()
-      .references(() => freigaben.id),
+      .references(() => shareLinksTable.id),
     abgerufenAm: timestamp("abgerufen_am", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("freigabe_abrufe_freigabe").on(t.freigabeId)],
@@ -594,10 +594,10 @@ export const freigabeAbrufe = pgTable(
  * von Office-Dateien; erzeugt der Worker über den Leser für PDFs (server/pdf/leser.ts). Abgeleitet wie ansichten: weder versiegelt noch im Audit-Log,
  * jederzeit neu erzeugbar, mit der bestätigten Löschung weg (belegt_inhalt_loeschen).
  */
-export const vorschaubilder = pgTable("vorschaubilder", {
+export const thumbnailsTable = pgTable("vorschaubilder", {
   dokumentId: uuid("dokument_id")
     .primaryKey()
-    .references(() => dokumente.id),
+    .references(() => documentsTable.id),
   bild: bytea("bild"),
   fehler: text("fehler"),
   /** Seitenzahl, wenn die Quelle ein PDF ist (PDF oder Ansicht einer Office-Datei); für die Kacheln der Liste */
@@ -610,16 +610,16 @@ export const vorschaubilder = pgTable("vorschaubilder", {
  * (server/seiten/). Das neue Dokument ist ein eigenes Original mit Quelle „abgeleitet“, die Quelle bleibt unverändert.
  * Eine Zeile je Quelle, position ist ihre Reihenfolge beim Zusammenfügen. Versiegelt ab dem Einfügen.
  */
-export const ableitungen = pgTable(
+export const documentDerivationsTable = pgTable(
   "ableitungen",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     quelleId: uuid("quelle_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     position: smallint("position").notNull().default(1),
     operation: text("operation").notNull(),
     /** Seiten und Drehungen, wie sie die Operation bekam (server/seiten/seiten.ts) */
@@ -640,13 +640,13 @@ export const ableitungen = pgTable(
  * Notiz zu einem Dokument (server/notes/): nur ergänzen. text_sha256 setzt ein Trigger; das Audit-Log hält die
  * Notiz ohne Text, nur mit diesem Hash fest, denn mit der Löschung des Dokuments geht der Text mit.
  */
-export const notizen = pgTable(
+export const notesTable = pgTable(
   "notizen",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     text: text("text").notNull(),
     textSha256: text("text_sha256").notNull().default(""),
     erstelltVon: text("erstellt_von").notNull(),
@@ -660,10 +660,10 @@ export const notizen = pgTable(
 );
 
 /** Eine zurückgezogene Notiz: ausgeblendet, aber im Nachweis; einmal je Notiz, nur ergänzen */
-export const notizWiderrufe = pgTable("notiz_widerrufe", {
+export const noteWithdrawalsTable = pgTable("notiz_widerrufe", {
   notizId: uuid("notiz_id")
     .primaryKey()
-    .references(() => notizen.id),
+    .references(() => notesTable.id),
   widerrufenVon: text("widerrufen_von").notNull(),
   widerrufenAm: timestamp("widerrufen_am", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -1,5 +1,5 @@
-import type { Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Transaction } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import type { Postfach } from "./abruf.ts";
 import {
   countFailure,
@@ -19,7 +19,10 @@ export interface FolderState {
 export interface FolderSteps {
   aufnehmen: (roh: Uint8Array, adresse: { folder: string; uidValidity: number; uid: number }) => Promise<void>;
   /** Schreibt den Stand und in derselben Transaktion mit; beides nur, wenn dieser Lauf das Postfach noch hält */
-  speichern: (stand: { uidValidity: number; letzteUid: number }, mit: (tx: Tx) => Promise<unknown>) => Promise<unknown>;
+  speichern: (
+    stand: { uidValidity: number; letzteUid: number },
+    mit: (tx: Transaction) => Promise<unknown>,
+  ) => Promise<unknown>;
 }
 
 export const NOTHING_ARRIVES = "Der Server gibt gerade keine Mails heraus; der nächste Abruf versucht es wieder";
@@ -29,7 +32,7 @@ const MAX_FAILURES_IN_A_ROW = 10;
 const MAX_PROBES = 3;
 
 export interface Fetching extends FolderSteps {
-  db: Datenbank;
+  db: Database;
   postfach: Postfach;
   ort: FolderPlace;
 }

@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Transaction } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { missingImapMails } from "../db/schema-postfach.ts";
 
 /*
@@ -28,7 +28,7 @@ const at = (o: FolderPlace, uid?: number) =>
   );
 
 /** Trägt fehlende ein. Als ein Parameter: Einzeln wären es bei Zehntausenden mehr, als Postgres je Abfrage nimmt */
-export async function recordMissing(tx: Tx, { quelleId, ordner, uidValidity }: FolderPlace, uids: number[]) {
+export async function recordMissing(tx: Transaction, { quelleId, ordner, uidValidity }: FolderPlace, uids: number[]) {
   if (!uids.length) return;
   await tx.execute(sql`
     insert into quellen_imap_fehlende (quelle_id, ordner, uid_validity, uid)
@@ -38,7 +38,7 @@ export async function recordMissing(tx: Tx, { quelleId, ordner, uidValidity }: F
 }
 
 /** Die am seltensten versuchten zuerst, damit dauerhaft abgelehnte die übrigen nie aufhalten */
-export const pendingMissing = (db: Datenbank, o: FolderPlace) =>
+export const pendingMissing = (db: Database, o: FolderPlace) =>
   db
     .select({ uid: missingImapMails.uid, versuche: missingImapMails.versuche })
     .from(missingImapMails)
@@ -46,10 +46,10 @@ export const pendingMissing = (db: Datenbank, o: FolderPlace) =>
     .orderBy(missingImapMails.versuche, missingImapMails.uid);
 
 /** Angekommen, oder es gibt sie im Ordner nicht mehr */
-export const forgetMissing = (db: Datenbank, o: FolderPlace, uid: number) =>
+export const forgetMissing = (db: Database, o: FolderPlace, uid: number) =>
   db.delete(missingImapMails).where(at(o, uid));
 
-export const countFailure = (db: Datenbank, o: FolderPlace, uid: number) =>
+export const countFailure = (db: Database, o: FolderPlace, uid: number) =>
   db
     .update(missingImapMails)
     .set({ versuche: sql`${missingImapMails.versuche} + 1` })
@@ -59,7 +59,7 @@ export const countFailure = (db: Datenbank, o: FolderPlace, uid: number) =>
  * Der Server hat den Ordner neu nummeriert, oder es gibt ihn nicht mehr; ohne ordner: Die Quelle zeigt auf ein anderes
  * Postfach. Der Abruf beginnt von vorn, die alten UIDs sagen nichts mehr
  */
-export const dropMissing = (tx: Tx, { quelleId, ordner }: { quelleId: string; ordner?: string }) =>
+export const dropMissing = (tx: Transaction, { quelleId, ordner }: { quelleId: string; ordner?: string }) =>
   tx
     .delete(missingImapMails)
     .where(ordner === undefined ? eq(missingImapMails.quelleId, quelleId) : inFolder({ quelleId, ordner }));

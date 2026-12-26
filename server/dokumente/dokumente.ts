@@ -4,10 +4,10 @@ import type { Document, Entry, Event } from "../../shared/api/documents.ts";
 import type { Finding } from "../../shared/api/operations.ts";
 import type { SortOrder } from "../../shared/archive-view.ts";
 import { parseMailSearch } from "../../shared/mail-search.ts";
-import { mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
-import { archivnummern, dokumente, dokumentTags, einlieferungen } from "../db/schema.ts";
+import { archiveNumbersTable, documentsTable, dokumentTags, einlieferungen } from "../db/schema.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
 import { type Gruppe, gruppenBedingung } from "../einordnung/einordnung.ts";
 import { filterBedingung, type OrdnungFilter } from "../ordnung/filter.ts";
@@ -20,7 +20,7 @@ import { bestHits, idList, ids, latestClassification, rowsOf, searchHits } from 
 
 /** Was ein Modul braucht: Datenbank und Speicher kommen von außen, nie aus globalen Variablen */
 export interface Umgebung {
-  db: Datenbank;
+  db: Database;
   speicher: Dateispeicher;
 }
 
@@ -51,7 +51,7 @@ export interface Eingang {
  */
 export async function aufnehmen(umgebung: Umgebung, eingang: Eingang): Promise<Dokument> {
   const sha256 = await umgebung.speicher.speichern(eingang.bytes);
-  return mitAkteur(umgebung.db, eingang.akteur, async (tx) => {
+  return withActor(umgebung.db, eingang.akteur, async (tx) => {
     await keepFiles(tx, umgebung.speicher, [{ sha256, bytes: eingang.bytes }]);
     return zeileAnlegen(tx, sha256, eingang);
   });
@@ -61,9 +61,13 @@ export async function aufnehmen(umgebung: Umgebung, eingang: Eingang): Promise<D
  * Die Zeile eines Dokuments, dessen Datei schon unter sha256 im Speicher liegt, in einer laufenden Transaktion mit
  * Akteur, die sie vorher mit keepFiles gesperrt hat (server/speicher/file-locks.ts); für mehrere Dokumente in einer Transaktion (server/seiten/ableiten.ts)
  */
-export async function zeileAnlegen(tx: Tx, sha256: string, eingang: Omit<Eingang, "akteur">): Promise<Dokument> {
+export async function zeileAnlegen(
+  tx: Transaction,
+  sha256: string,
+  eingang: Omit<Eingang, "akteur">,
+): Promise<Dokument> {
   const [neu] = await tx
-    .insert(dokumente)
+    .insert(documentsTable)
     .values({
       sha256,
       groesse: eingang.bytes.byteLength,
@@ -73,9 +77,9 @@ export async function zeileAnlegen(tx: Tx, sha256: string, eingang: Omit<Eingang
     })
     .returning();
   const [a] = await tx
-    .select({ nummer: archivnummern.nummer })
-    .from(archivnummern)
-    .where(eq(archivnummern.dokumentId, neu!.id));
+    .select({ nummer: archiveNumbersTable.nummer })
+    .from(archiveNumbersTable)
+    .where(eq(archiveNumbersTable.dokumentId, neu!.id));
   if (eingang.einlieferer)
     await tx.insert(einlieferungen).values({ dokumentId: neu!.id, nutzerId: eingang.einlieferer });
   for (const name of eingang.tags ?? []) {
@@ -144,7 +148,7 @@ function listenQuelle(
 }
 
 /** Wie viele Dokumente die Liste mit dieser Suche und diesen Filtern hat, über alle Seiten */
-export async function anzahl(db: Datenbank, abfrage: ListenAbfrage): Promise<number> {
+export async function anzahl(db: Database, abfrage: ListenAbfrage): Promise<number> {
   const { hits, source } = listenQuelle(withMailShortcuts(abfrage));
   const [z] = await runWithoutJit<{ n: string }>(db, sql`${hits} select count(*) as n ${source}`);
   return Number(z?.n ?? 0);
@@ -166,7 +170,7 @@ function sortedIds(sort: SortOrder, { text, source }: ReturnType<typeof listenQu
 }
 
 /** Ob das Dokument je anders als „frei“ eingeordnet war; dann entsteht beim Löschen ein Antrag (server/loeschung/loeschung.ts) */
-export async function vormalsAnders(db: Datenbank, id: string): Promise<boolean> {
+export async function vormalsAnders(db: Database, id: string): Promise<boolean> {
   const [z] = await db.execute<{ anders: boolean }>(
     sql`select exists (select 1 from einordnungen where dokument_id = ${id}::uuid and art <> 'frei') as anders`,
   );
@@ -175,7 +179,7 @@ export async function vormalsAnders(db: Datenbank, id: string): Promise<boolean>
 
 /** Eine Seite der Liste, ohne sortierung neueste zuerst; versatz überspringt so viele Einträge (Seiten in server/http/dokumente.ts) */
 export async function listen(
-  db: Datenbank,
+  db: Database,
   {
     limit = 50,
     versatz = 0,
@@ -248,12 +252,12 @@ export async function listen(
   }));
 }
 
-export async function laden(db: Datenbank, id: string): Promise<Dokument | null> {
+export async function laden(db: Database, id: string): Promise<Dokument | null> {
   const [d] = await db
-    .select({ dokument: dokumente, asn: archivnummern.nummer })
-    .from(dokumente)
-    .innerJoin(archivnummern, eq(archivnummern.dokumentId, dokumente.id))
-    .where(eq(dokumente.id, id));
+    .select({ dokument: documentsTable, asn: archiveNumbersTable.nummer })
+    .from(documentsTable)
+    .innerJoin(archiveNumbersTable, eq(archiveNumbersTable.dokumentId, documentsTable.id))
+    .where(eq(documentsTable.id, id));
   return d ? { ...d.dokument, asn: d.asn } : null;
 }
 
@@ -266,7 +270,7 @@ export type Befund = Finding;
  * noch nicht. Ob es eines ist, sagt die Hash-Kette, in der die Migration ihr Siegelformat angemeldet hat: Fehlen danach
  * Tabelle, Spalte oder Funktion, ist das ein Befund oder ein Fehler
  */
-export async function pruefen(db: Datenbank | Tx): Promise<Befund[]> {
+export async function pruefen(db: Database | Transaction): Promise<Befund[]> {
   const [separated] = await db.execute(sql`
     select 1 from audit_log where table_name = 'seal_formats' and new_value ->> 'table_name' = 'mails'
        and new_value -> 'new_fields' @> '[{"feld": "text_sha256"}]' limit 1`);
@@ -291,7 +295,7 @@ export type Ereignis = Event;
  * Ableitungen in beide Richtungen, das Zurücklegen einer Mail in ein Postfach, Notizen (ohne Text; nicht für Prüfer) und sein Siegel, in der Reihenfolge der Kette
  */
 export async function verlauf(
-  db: Datenbank,
+  db: Database,
   id: string,
   {
     notizen = true,

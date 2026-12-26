@@ -5,7 +5,7 @@ import { archivfassungenErzeugen } from "./archivfassung/archivfassung.ts";
 import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
 import { mailAusEnv, type Versender } from "./benachrichtigungen/versand.ts";
 import { parseEncryptionKey } from "./crypto.ts";
-import { verbinden } from "./db/client.ts";
+import { connectDatabase } from "./db/client.ts";
 import { assertNotNewer } from "./db/migrieren.ts";
 import { zugriffLesen, zugriffWarnung } from "./db/rollen.ts";
 import { readEnv } from "./env.ts";
@@ -46,7 +46,7 @@ const env = readEnv();
 if (!env.DATABASE_URL) throw new Error("DATABASE_URL fehlt");
 if (!env.BELEGT_SCHLUESSEL) throw new Error("BELEGT_SCHLUESSEL fehlt");
 const encryptionKey = parseEncryptionKey(env.BELEGT_SCHLUESSEL);
-const { db, sql } = verbinden(env.DATABASE_URL);
+const { db, sql } = connectDatabase(env.DATABASE_URL);
 await assertNotNewer(sql);
 // Mehr Rechte als nötig: Warnung im Log, Betrieb wie bisher (docs/betrieb.md, „Getrennte Datenbankrollen“)
 const warning = zugriffWarnung(await zugriffLesen(sql));

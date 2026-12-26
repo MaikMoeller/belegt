@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { ACCESS_KINDS } from "../../shared/access-log.ts";
 import { user } from "./auth-schema.ts";
-import { apiTokens, dokumente } from "./schema.ts";
+import { apiTokens, documentsTable } from "./schema.ts";
 import { weitergaben } from "./schema-weitergabe.ts";
 
 /*
@@ -50,7 +50,7 @@ export const accesses = pgTable(
     art: text("art", { enum: ACCESS_KINDS }).notNull(),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id, { onDelete: "cascade" }),
+      .references(() => documentsTable.id, { onDelete: "cascade" }),
     /** Wer: genau eins von Person, API-Token und Weitergabe durch einen Workflow */
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     tokenId: uuid("token_id").references(() => apiTokens.id, { onDelete: "cascade" }),

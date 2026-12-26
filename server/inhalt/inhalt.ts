@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { extractEmbeddedXml } from "@speicherstadt/einvoice/read-pdf";
 import type { PdfReader } from "@speicherstadt/pdf";
 import { eq, sql } from "drizzle-orm";
-import { inhalte, vorschaubilder } from "../db/schema.ts";
+import { documentContentTable, thumbnailsTable } from "../db/schema.ts";
 import { MBOX_MIME_TYPE } from "../documents/mail-archive.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
 import { OFFICE_MIME_TYPES, officeText } from "../documents/office.ts";
@@ -194,9 +194,9 @@ export async function inhalteErzeugen(
       const text = isMailFile(d) ? withoutBcc(g.text, true) : g.text;
       const werte = { text, erechnung: g.erechnung, ocr: g.ocr ?? false, fehler: null, erzeugtAm: new Date() };
       await db
-        .insert(inhalte)
+        .insert(documentContentTable)
         .values({ dokumentId: d.id, ...werte })
-        .onConflictDoUpdate({ target: inhalte.dokumentId, set: werte });
+        .onConflictDoUpdate({ target: documentContentTable.dokumentId, set: werte });
       gelesen++;
     } catch (err) {
       // Nicht die Schuld der Datei (Herunterfahren, zu viele Aufträge): beim nächsten Lauf noch einmal
@@ -212,9 +212,9 @@ export async function inhalteErzeugen(
           .slice(0, 500),
       );
       await db
-        .insert(inhalte)
+        .insert(documentContentTable)
         .values({ dokumentId: d.id, fehler: meldung })
-        .onConflictDoUpdate({ target: inhalte.dokumentId, set: { fehler: meldung } });
+        .onConflictDoUpdate({ target: documentContentTable.dokumentId, set: { fehler: meldung } });
       fehler++;
     }
   }
@@ -231,10 +231,13 @@ export async function removeBccFromTexts(db: Umgebung["db"]): Promise<number> {
      where d.mime_type in ('text/plain', 'application/octet-stream') and i.text ~* '(^|\n|\r)(resent-)?bcc[ \t]*:'`);
   const changed: string[] = [];
   for (const d of candidates) {
-    const [row] = await db.select({ text: inhalte.text }).from(inhalte).where(eq(inhalte.dokumentId, d.id));
+    const [row] = await db
+      .select({ text: documentContentTable.text })
+      .from(documentContentTable)
+      .where(eq(documentContentTable.dokumentId, d.id));
     const text = row && withoutBcc(row.text, isMailFile(d));
     if (text === undefined || text === row!.text) continue;
-    await db.update(inhalte).set({ text }).where(eq(inhalte.dokumentId, d.id));
+    await db.update(documentContentTable).set({ text }).where(eq(documentContentTable.dokumentId, d.id));
     changed.push(d.id);
   }
   return changed.length;
@@ -243,16 +246,16 @@ export async function removeBccFromTexts(db: Umgebung["db"]): Promise<number> {
 export async function inhaltZu(db: Umgebung["db"], dokumentId: string) {
   const [i] = await db
     .select({
-      erechnung: inhalte.erechnung,
-      fehler: inhalte.fehler,
-      ocr: inhalte.ocr,
-      textLaenge: sql<number>`length(${inhalte.text})`,
-      seiten: vorschaubilder.seiten,
+      erechnung: documentContentTable.erechnung,
+      fehler: documentContentTable.fehler,
+      ocr: documentContentTable.ocr,
+      textLaenge: sql<number>`length(${documentContentTable.text})`,
+      seiten: thumbnailsTable.seiten,
     })
-    .from(inhalte)
+    .from(documentContentTable)
     // Die Seitenzahl zählt das Vorschaubild mit; ohne sie (Bild noch nicht erzeugt oder nicht möglich) fehlt der Hinweis
-    .leftJoin(vorschaubilder, eq(vorschaubilder.dokumentId, inhalte.dokumentId))
-    .where(eq(inhalte.dokumentId, dokumentId));
+    .leftJoin(thumbnailsTable, eq(thumbnailsTable.dokumentId, documentContentTable.dokumentId))
+    .where(eq(documentContentTable.dokumentId, dokumentId));
   if (!i) return null;
   const { seiten, ...rest } = i;
   return {
@@ -267,10 +270,10 @@ export async function inhaltZu(db: Umgebung["db"], dokumentId: string) {
 export async function textZu(db: Umgebung["db"], dokumentId: string, von = 0, laenge = 20_000) {
   const [i] = await db
     .select({
-      text: sql<string>`substr(${inhalte.text}, ${von + 1}, ${laenge})`,
-      gesamt: sql<number>`length(${inhalte.text})`,
+      text: sql<string>`substr(${documentContentTable.text}, ${von + 1}, ${laenge})`,
+      gesamt: sql<number>`length(${documentContentTable.text})`,
     })
-    .from(inhalte)
-    .where(eq(inhalte.dokumentId, dokumentId));
+    .from(documentContentTable)
+    .where(eq(documentContentTable.dokumentId, dokumentId));
   return i ? { text: i.text, von, gesamt: Number(i.gesamt) } : null;
 }

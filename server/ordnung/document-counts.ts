@@ -1,5 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
 import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
@@ -15,7 +15,7 @@ const ASSIGNMENTS = {
  * Liste: Je Eintrag gezählt, rechnete Postgres die Sicht bei vielen Einträgen für jeden von vorn aus, sekundenlang
  */
 export async function documentCounts(
-  db: Datenbank,
+  db: Database,
   list: keyof typeof ASSIGNMENTS,
   sicht?: Sicht,
   condition: SQL = sql`true`,

@@ -1,7 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import type { Sicht } from "../zugang/sicht.ts";
@@ -13,12 +13,12 @@ import { verlauf } from "./dokumente.ts";
  */
 describe.skipIf(!testDatenbankUrl)("Verlauf in einem großen Audit-Log", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
-  let db: Datenbank;
+  let db: Database;
   const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
   beforeAll(async () => {
     t = await testApp();
-    db = drizzle(t.sql) as unknown as Datenbank;
+    db = drizzle(t.sql) as unknown as Database;
     await t.sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
       const id = (n: string) => tx.unsafe(`('00000000-0000-4000-8000-' || lpad(to_hex(${n}), 12, '0'))`);
@@ -46,7 +46,7 @@ describe.skipIf(!testDatenbankUrl)("Verlauf in einem großen Audit-Log", () => {
       },
       transaction: (run: (tx: unknown) => unknown) => run(recording),
     };
-    const { ereignisse } = await verlauf(recording as unknown as Datenbank, uuid(7), { sicht });
+    const { ereignisse } = await verlauf(recording as unknown as Database, uuid(7), { sicht });
     expect(ereignisse.map((e) => e.tabelle)).toEqual(["dokumente", "dokument_tags", "seals"]);
     const plans = await Promise.all(
       queries

@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { inhalteErzeugen } from "../inhalt/inhalt.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -101,7 +101,7 @@ describe.skipIf(!testDatenbankUrl)("Ähnliche Dokumente gegen Postgres", { timeo
       await tx`update suchtexte set text = replace(text, 'Büro', '') where dokument_id in (${letter}, ${file})`;
       return id;
     });
-    const db = drizzle(t.sql) as unknown as Datenbank;
+    const db = drizzle(t.sql) as unknown as Database;
     const own = async (id: string, sicht?: Parameters<typeof similarDocuments>[2]) =>
       (await similarDocuments(db, id, sicht)).map((d) => d.id);
     const leer = { dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false };

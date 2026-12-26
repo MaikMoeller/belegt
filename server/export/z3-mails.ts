@@ -1,6 +1,6 @@
 import type { BeschriebeneTabelle } from "@speicherstadt/gobd-kern/beschreibung";
 import { sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { idArray } from "./z3-organization.ts";
 
 /*
@@ -35,7 +35,7 @@ export const DELIVERIES: BeschriebeneTabelle = {
 };
 
 /** Zeilen für mails.csv */
-export async function mailRows(db: Datenbank, ids: string[]): Promise<(string | null)[][]> {
+export async function mailRows(db: Database, ids: string[]): Promise<(string | null)[][]> {
   if (!ids.length) return [];
   const rows = await db.execute<{
     dokument_id: string;
@@ -62,7 +62,7 @@ export async function mailRows(db: Datenbank, ids: string[]): Promise<(string | 
 }
 
 /** Zeilen für zustellungen.csv */
-export async function deliveryRows(db: Datenbank, ids: string[]): Promise<string[][]> {
+export async function deliveryRows(db: Database, ids: string[]): Promise<string[][]> {
   if (!ids.length) return [];
   const rows = await db.execute<{
     id: string;

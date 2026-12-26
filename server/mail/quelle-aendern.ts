@@ -1,9 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { encrypt } from "../crypto.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { postfachMails, quellen } from "../db/schema.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { mailboxSourcesTable, postfachMails } from "../db/schema.ts";
 import { ohneGeheimnis, QuelleEingabe, type QuelleOhneGeheimnis } from "./abruf.ts";
 import { dropQueue } from "./mail-queue.ts";
 import { dropMissing } from "./missing-imap.ts";
@@ -28,15 +28,15 @@ export const QuelleAenderung = z
  * Abruf von vorn (der Import erkennt Doppelte). null: gibt es nicht; fehler: bei OAuth nicht änderbar.
  */
 export async function aendern(
-  db: Datenbank,
+  db: Database,
   schluessel: Buffer,
   id: string,
   eingabe: z.infer<typeof QuelleAenderung>,
   akteur: string,
 ): Promise<QuelleOhneGeheimnis | { fehler: string } | null> {
   const { passwort, ...felder } = eingabe;
-  return mitAkteur(db, akteur, async (tx) => {
-    const [alt] = await tx.select().from(quellen).where(eq(quellen.id, id)).for("update");
+  return withActor(db, akteur, async (tx) => {
+    const [alt] = await tx.select().from(mailboxSourcesTable).where(eq(mailboxSourcesTable.id, id)).for("update");
     if (!alt) return null;
     if (alt.alleOrdner && felder.ordner !== undefined)
       return { fehler: "Dieses Postfach ist mit allen Ordnern angebunden, ein einzelner lässt sich nicht wählen" };
@@ -61,7 +61,7 @@ export async function aendern(
       (k) => felder[k] !== undefined && felder[k] !== alt[k],
     );
     const [neu] = await tx
-      .update(quellen)
+      .update(mailboxSourcesTable)
       .set({
         ...felder,
         ...(passwort === undefined ? {} : { ciphertext: encrypt(schluessel, Buffer.from(passwort)) }),
@@ -69,7 +69,7 @@ export async function aendern(
           ? { letzteUid: 0, uidValidity: null, jmapStand: null, letzterFehler: null, mailAngekommen: false }
           : {}),
       })
-      .where(eq(quellen.id, id))
+      .where(eq(mailboxSourcesTable.id, id))
       .returning();
     if (andereAdresse) {
       await dropMissing(tx, { quelleId: id });

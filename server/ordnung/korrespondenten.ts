@@ -1,9 +1,9 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isFuzzyShortEnough, isValidRegex } from "../../shared/matching.ts";
-import { lockAuditLog, mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { dokumentKorrespondenten, korrespondenten, regeln, workflows } from "../db/schema.ts";
+import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { dokumentKorrespondenten, korrespondenten, mailRulesTable, workflows } from "../db/schema.ts";
 import type { Korrespondent } from "../einordnung/korrespondent-setzen.ts";
 import type { Sicht } from "../zugang/sicht.ts";
 import { documentCounts } from "./document-counts.ts";
@@ -41,7 +41,7 @@ export type { Korrespondent };
  * gezählt nur diese; mit Sichtbereich (Mitarbeiter) die seines Sichtbereichs (imSichtbereich)
  */
 export async function korrespondentenListen(
-  db: Datenbank,
+  db: Database,
   sicht?: Sicht,
 ): Promise<(Korrespondent & { anzahl: number })[]> {
   const rows = await db
@@ -62,7 +62,7 @@ const sauber = <T extends { abgleichText?: string }>(e: T): T =>
   e.abgleichText === undefined ? e : { ...e, abgleichText: e.abgleichText.trim() };
 
 export async function korrespondentAnlegen(
-  db: Datenbank,
+  db: Database,
   eingabe: z.infer<typeof KorrespondentEingabe>,
   akteur: string,
 ): Promise<Korrespondent> {
@@ -72,7 +72,7 @@ export async function korrespondentAnlegen(
 
 /** Umbenennen oder die Zuordnungsregel ändern; die versiegelten Einordnungen behalten ihren Text */
 export async function korrespondentAendern(
-  db: Datenbank,
+  db: Database,
   id: string,
   eingabe: z.infer<typeof KorrespondentAenderung>,
   akteur: string,
@@ -91,12 +91,12 @@ const geloescht = sql`exists (select 1 from loeschungen l where l.dokument_id = 
  * Tags): Postgres lässt sie nicht mehr ändern, und ohne das ließe sich der Eintrag nie entfernen. Ihr Text bleibt in der
  * versiegelten Einordnung und im Audit-Log.
  */
-const geloeschteLoesen = (tx: Tx, id: string) =>
+const geloeschteLoesen = (tx: Transaction, id: string) =>
   tx.delete(dokumentKorrespondenten).where(sql`${dokumentKorrespondenten.korrespondentId} = ${id} and ${geloescht}`);
 
 /** Löscht einen Korrespondenten, den kein Dokument im Archiv nutzt; sonst ein Konflikt (zusammenführen) */
-export function korrespondentLoeschen(db: Datenbank, id: string, akteur: string): Promise<boolean> {
-  return mitAkteur(db, akteur, async (tx) => {
+export function korrespondentLoeschen(db: Database, id: string, akteur: string): Promise<boolean> {
+  return withActor(db, akteur, async (tx) => {
     await lockAuditLog(tx);
     const [genutzt] = await tx.execute<{ n: string }>(sql`
       select count(*) as n from dokument_korrespondenten
@@ -118,14 +118,9 @@ export function korrespondentLoeschen(db: Datenbank, id: string, akteur: string)
  * Führt zwei Schreibweisen zusammen: Die Dokumente von id bekommen ziel, Regeln und Workflows, die id vorschlagen oder
  * setzen, nennen danach ziel, und id verschwindet aus der Liste. Alles in einer Transaktion, jede Zeile im Audit-Log.
  */
-export function zusammenfuehren(
-  db: Datenbank,
-  id: string,
-  ziel: string,
-  akteur: string,
-): Promise<Korrespondent | null> {
+export function zusammenfuehren(db: Database, id: string, ziel: string, akteur: string): Promise<Korrespondent | null> {
   if (id === ziel) return Promise.reject(konflikt("Ein Korrespondent lässt sich nicht mit sich selbst zusammenführen"));
-  return mitAkteur(db, akteur, async (tx) => {
+  return withActor(db, akteur, async (tx) => {
     await lockAuditLog(tx);
     const da = await tx
       .select()
@@ -150,7 +145,7 @@ export function zusammenfuehren(
  * Sichtbereiche von Mitarbeitern und offenen Einladungen, die den Korrespondenten erlauben, erlauben danach ziel
  * (server/zugang/sicht.ts). Beim Löschen bleibt die ID stehen: Eine leere Liste schränkte nicht mehr ein.
  */
-async function sichtbereicheUmhaengen(tx: Tx, id: string, ziel: string) {
+async function sichtbereicheUmhaengen(tx: Transaction, id: string, ziel: string) {
   const neu = sql`jsonb_set(sichtbereich, '{korrespondenten}', (
     select coalesce(jsonb_agg(distinct case when k = ${id} then ${ziel} else k end), '[]'::jsonb)
       from jsonb_array_elements_text(sichtbereich -> 'korrespondenten') k))`;
@@ -161,15 +156,15 @@ async function sichtbereicheUmhaengen(tx: Tx, id: string, ziel: string) {
 }
 
 /** Regeln und Workflows, die den Korrespondenten nennen, auf ziel umstellen; ohne ziel fällt er dort weg */
-async function regelnUmhaengen(tx: Tx, id: string, ziel: string | null) {
-  const alle = await tx.select({ id: regeln.id, ordnung: regeln.ordnung }).from(regeln);
+async function regelnUmhaengen(tx: Transaction, id: string, ziel: string | null) {
+  const alle = await tx.select({ id: mailRulesTable.id, ordnung: mailRulesTable.ordnung }).from(mailRulesTable);
   for (const r of alle) {
     const o = r.ordnung as { korrespondent?: string | null } | null;
     if (o?.korrespondent === id)
       await tx
-        .update(regeln)
+        .update(mailRulesTable)
         .set({ ordnung: { ...o, korrespondent: ziel } })
-        .where(eq(regeln.id, r.id));
+        .where(eq(mailRulesTable.id, r.id));
   }
   const flows = await tx
     .select({ id: workflows.id, bedingungen: workflows.bedingungen, aktionen: workflows.aktionen })

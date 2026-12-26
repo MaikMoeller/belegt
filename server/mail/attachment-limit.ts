@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import type { Mail } from "./eml.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { Mail } from "./eml.ts";
 export const MAX_ATTACHMENTS = 1000;
 
 /** Welche dieser Originale schon als Dokument im Archiv liegen */
-async function archivedHashes(db: Datenbank, hashes: string[]): Promise<Set<string>> {
+async function archivedHashes(db: Database, hashes: string[]): Promise<Set<string>> {
   // Ein Parameter für alle: Postgres nimmt je Abfrage höchstens 65 535
   const rows = await db.execute<{ sha256: string }>(sql`
     select distinct d.sha256 from dokumente d
@@ -23,7 +23,7 @@ async function archivedHashes(db: Datenbank, hashes: string[]): Promise<Set<stri
  * und so sehen es alle, die sie öffnen. Dateien kommen vor Bildern aus dem Text dran. Was schon im Archiv liegt, bleibt
  * verknüpft: Wer es nicht sehen darf, sieht auch die Mail nicht (server/zugang/sicht.ts)
  */
-export async function limitAttachments(db: Datenbank, mail: Mail): Promise<{ mail: Mail; notice: string }> {
+export async function limitAttachments(db: Database, mail: Mail): Promise<{ mail: Mail; notice: string }> {
   if (mail.anhaenge.length <= MAX_ATTACHMENTS) return { mail, notice: "" };
   const sorted = [...mail.anhaenge.filter((a) => !a.eingebettet), ...mail.anhaenge.filter((a) => a.eingebettet)];
   const rest = sorted.slice(MAX_ATTACHMENTS);

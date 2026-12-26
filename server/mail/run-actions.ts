@@ -1,8 +1,8 @@
 import { sha256Of } from "@speicherstadt/gobd-kern/dateispeicher";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { isReturnFolder, RETURN_FOLDER } from "../../shared/api/documents.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import { dokumente, mails, postfachAktionen, postfachMails, quellen } from "../db/schema.ts";
+import { withActor } from "../db/actor.ts";
+import { documentsTable, emailsTable, mailboxSourcesTable, postfachAktionen, postfachMails } from "../db/schema.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { type AbrufOptionen, type Oeffnen, type Ordner, quellenAkteur, type Zugang, zugangZu } from "./abruf.ts";
 import type { MailboxMessageAddress } from "./actions.ts";
@@ -30,7 +30,7 @@ export interface Bearbeiten {
  * (postfach_aktionen, wächst nur an); ein Fehler wird höchstens MAX_ATTEMPTS-mal wiederholt.
  */
 
-type MailboxSourceRow = typeof quellen.$inferSelect;
+type MailboxSourceRow = typeof mailboxSourcesTable.$inferSelect;
 type QueuedMail = typeof postfachMails.$inferSelect;
 type ActionOutcome = "ausgefuehrt" | "entfallen" | "fehler";
 
@@ -99,13 +99,13 @@ async function loadDueMessages({ db }: Umgebung, q: MailboxSourceRow, now: Date)
  */
 async function verifyArchivedMail({ db, speicher }: Umgebung, e: QueuedMail): Promise<Uint8Array> {
   const [d] = await db
-    .select({ sha256: dokumente.sha256 })
-    .from(dokumente)
-    .innerJoin(mails, eq(mails.dokumentId, dokumente.id))
+    .select({ sha256: documentsTable.sha256 })
+    .from(documentsTable)
+    .innerJoin(emailsTable, eq(emailsTable.dokumentId, documentsTable.id))
     .where(
       and(
-        eq(dokumente.id, e.dokumentId),
-        sql`not exists (select 1 from loeschungen l where l.dokument_id = ${dokumente.id} and l.bestaetigt_am is not null)`,
+        eq(documentsTable.id, e.dokumentId),
+        sql`not exists (select 1 from loeschungen l where l.dokument_id = ${documentsTable.id} and l.bestaetigt_am is not null)`,
       ),
     );
   if (!d || d.sha256 !== e.sha256) throw new Error("Die Mail liegt nicht im Archiv");
@@ -141,7 +141,7 @@ async function recordActionOutcome(
         : finalFailure || attempts >= MAX_ATTEMPTS
           ? "fehlgeschlagen"
           : "offen";
-  await mitAkteur(db, actor, async (tx) => {
+  await withActor(db, actor, async (tx) => {
     await tx.insert(postfachAktionen).values({
       postfachMailId: e.id,
       quelleId: q.id,
@@ -173,7 +173,7 @@ async function recordActionOutcome(
  */
 async function assertUnchanged({ db }: Umgebung, q: MailboxSourceRow): Promise<void> {
   await assertActive(db, q.id);
-  const [now] = await db.select().from(quellen).where(eq(quellen.id, q.id));
+  const [now] = await db.select().from(mailboxSourcesTable).where(eq(mailboxSourcesTable.id, q.id));
   const settings = (r: MailboxSourceRow) =>
     JSON.stringify([
       [r.host, r.port, r.benutzer, r.aktion, r.aktionZiel, r.aktionZielPapierkorb],
@@ -299,7 +299,7 @@ export async function runMailboxActions(
   { now = new Date(), ...options }: AbrufOptionen & { now?: Date } = {},
 ): Promise<MailboxActionResult> {
   const result: MailboxActionResult = { ausgefuehrt: 0, entfallen: 0, fehler: 0 };
-  const [q] = await environment.db.select().from(quellen).where(eq(quellen.id, sourceId));
+  const [q] = await environment.db.select().from(mailboxSourcesTable).where(eq(mailboxSourcesTable.id, sourceId));
   if (!q?.aktiv) return result;
   const actor = quellenAkteur(q);
   const processed = new Set<string>();

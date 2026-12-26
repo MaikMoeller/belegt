@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { similarDocuments } from "../similar/similar.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -19,12 +19,12 @@ const FILLED = "dokumente, archivnummern, mails, mail_anhaenge, einordnungen, ta
 
 describe.skipIf(!testDatenbankUrl)("Suche in einem großen Archiv", { timeout: 90_000 }, () => {
   let t: Awaited<ReturnType<typeof testApp>>;
-  let db: Datenbank;
+  let db: Database;
   let tags: string[];
 
   beforeAll(async () => {
     t = await testApp();
-    db = drizzle(t.sql) as unknown as Datenbank;
+    db = drizzle(t.sql) as unknown as Database;
     await t.sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
       const id = (n: string) => tx.unsafe(`('00000000-0000-4000-8000-' || lpad(to_hex(${n}), 12, '0'))::uuid`);

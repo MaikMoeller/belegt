@@ -16,8 +16,8 @@ import {
   VALUE_LIMIT,
 } from "../../shared/organization.ts";
 import { RETENTION_KINDS } from "../../shared/retention.ts";
-import { lockAuditLog, mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { dokumentDokumenttypen, dokumentTags, dokumenttypen, felder, feldwerte, tags } from "../db/schema.ts";
 import type { Sicht } from "../zugang/sicht.ts";
 import { documentCounts } from "./document-counts.ts";
@@ -100,9 +100,9 @@ export const istKonflikt = (err: unknown): err is Error & { konflikt: true } =>
  * verständlicher Konflikt. Die Sperre des Audit-Logs kommt vor dem Eintrag im Index: Ein Import, der sie hält und
  * denselben Namen anlegt, wartete sonst im Kreis.
  */
-export async function eindeutig<T>(db: Datenbank, akteur: string, arbeit: (tx: Tx) => Promise<T>): Promise<T> {
+export async function eindeutig<T>(db: Database, akteur: string, arbeit: (tx: Transaction) => Promise<T>): Promise<T> {
   try {
-    return await mitAkteur(db, akteur, async (tx) => {
+    return await withActor(db, akteur, async (tx) => {
       await lockAuditLog(tx);
       return arbeit(tx);
     });
@@ -152,7 +152,7 @@ export function vorschlagImSichtbereich<
 }
 
 /** Tags mit der Zahl ihrer Dokumente; mit Sicht (Prüfer, Mitarbeiter) nur die daraus (imSichtbereich) */
-export async function tagsListen(db: Datenbank, sicht?: Sicht): Promise<(Tag & { anzahl: number })[]> {
+export async function tagsListen(db: Database, sicht?: Sicht): Promise<(Tag & { anzahl: number })[]> {
   const rows = await db
     .select()
     .from(tags)
@@ -165,13 +165,13 @@ export async function tagsListen(db: Datenbank, sicht?: Sicht): Promise<(Tag & {
   );
 }
 
-export async function tagAnlegen(db: Datenbank, eingabe: z.infer<typeof TagEingabe>, akteur: string): Promise<Tag> {
+export async function tagAnlegen(db: Database, eingabe: z.infer<typeof TagEingabe>, akteur: string): Promise<Tag> {
   const [neu] = await eindeutig(db, akteur, (tx) => tx.insert(tags).values(eingabe).returning());
   return neu!;
 }
 
 export async function tagAendern(
-  db: Datenbank,
+  db: Database,
   id: string,
   eingabe: z.infer<typeof TagAenderung>,
   akteur: string,
@@ -181,8 +181,8 @@ export async function tagAendern(
 }
 
 /** Löscht einen Tag: erst seine Zuordnungen (jede im Audit-Log), dann den Tag; die Dokumente bleiben unberührt */
-export function tagLoeschen(db: Datenbank, id: string, akteur: string): Promise<boolean> {
-  return mitAkteur(db, akteur, async (tx) => {
+export function tagLoeschen(db: Database, id: string, akteur: string): Promise<boolean> {
+  return withActor(db, akteur, async (tx) => {
     await lockAuditLog(tx);
     await tx.delete(dokumentTags).where(eq(dokumentTags.tagId, id));
     return (await tx.delete(tags).where(eq(tags.id, id)).returning({ id: tags.id })).length > 0;
@@ -190,7 +190,7 @@ export function tagLoeschen(db: Datenbank, id: string, akteur: string): Promise<
 }
 
 /** Den Tag mit diesem Namen (ohne Groß- und Kleinschreibung), angelegt, falls es ihn nicht gibt; gekürzt auf 100 Zeichen */
-export async function tagMitNamen(tx: Tx, name: string): Promise<Tag> {
+export async function tagMitNamen(tx: Transaction, name: string): Promise<Tag> {
   const sauber = Name.parse(name.trim().slice(0, 100));
   await tx.execute(sql`insert into tags (name) values (${sauber}) on conflict ((lower(name))) do nothing`);
   const [t] = await tx.select().from(tags).where(sql`lower(${tags.name}) = lower(${sauber})`);
@@ -198,7 +198,7 @@ export async function tagMitNamen(tx: Tx, name: string): Promise<Tag> {
 }
 
 /** Der Dokumenttyp mit diesem Namen (ohne Groß- und Kleinschreibung), angelegt, falls es ihn nicht gibt; gekürzt auf 100 Zeichen */
-export async function dokumenttypMitNamen(tx: Tx, name: string): Promise<Dokumenttyp> {
+export async function dokumenttypMitNamen(tx: Transaction, name: string): Promise<Dokumenttyp> {
   const sauber = Name.parse(name.trim().slice(0, 100));
   await tx.execute(sql`insert into dokumenttypen (name) values (${sauber}) on conflict ((lower(name))) do nothing`);
   const [t] = await tx.select().from(dokumenttypen).where(sql`lower(${dokumenttypen.name}) = lower(${sauber})`);
@@ -206,7 +206,7 @@ export async function dokumenttypMitNamen(tx: Tx, name: string): Promise<Dokumen
 }
 
 /** Dokumenttypen mit der Zahl ihrer Dokumente; mit Sicht wie bei den Tags (tagsListen) */
-export async function dokumenttypenListen(db: Datenbank, sicht?: Sicht): Promise<(Dokumenttyp & { anzahl: number })[]> {
+export async function dokumenttypenListen(db: Database, sicht?: Sicht): Promise<(Dokumenttyp & { anzahl: number })[]> {
   const rows = await db
     .select()
     .from(dokumenttypen)
@@ -220,7 +220,7 @@ export async function dokumenttypenListen(db: Datenbank, sicht?: Sicht): Promise
 }
 
 export async function dokumenttypAnlegen(
-  db: Datenbank,
+  db: Database,
   eingabe: z.infer<typeof DokumenttypEingabe>,
   akteur: string,
 ): Promise<Dokumenttyp> {
@@ -229,7 +229,7 @@ export async function dokumenttypAnlegen(
 }
 
 export async function dokumenttypAendern(
-  db: Datenbank,
+  db: Database,
   id: string,
   eingabe: z.infer<typeof DokumenttypAenderung>,
   akteur: string,
@@ -240,8 +240,8 @@ export async function dokumenttypAendern(
   return t ?? null;
 }
 
-export function dokumenttypLoeschen(db: Datenbank, id: string, akteur: string): Promise<boolean> {
-  return mitAkteur(db, akteur, async (tx) => {
+export function dokumenttypLoeschen(db: Database, id: string, akteur: string): Promise<boolean> {
+  return withActor(db, akteur, async (tx) => {
     await lockAuditLog(tx);
     await tx.delete(dokumentDokumenttypen).where(eq(dokumentDokumenttypen.dokumenttypId, id));
     return (
@@ -250,21 +250,21 @@ export function dokumenttypLoeschen(db: Datenbank, id: string, akteur: string): 
   });
 }
 
-export async function felderListen(db: Datenbank | Tx): Promise<Feld[]> {
+export async function felderListen(db: Database | Transaction): Promise<Feld[]> {
   return (await db
     .select()
     .from(felder)
     .orderBy(asc(sql`lower(${felder.name})`))) as Feld[];
 }
 
-export async function feldAnlegen(db: Datenbank, eingabe: z.infer<typeof FeldEingabe>, akteur: string): Promise<Feld> {
+export async function feldAnlegen(db: Database, eingabe: z.infer<typeof FeldEingabe>, akteur: string): Promise<Feld> {
   const [neu] = await eindeutig(db, akteur, (tx) => tx.insert(felder).values(eingabe).returning());
   return neu as Feld;
 }
 
 /** Ändert Name oder Optionen; eine Option, die ein Dokument noch nutzt, lässt sich nicht entfernen */
 export async function feldAendern(
-  db: Datenbank,
+  db: Database,
   id: string,
   eingabe: z.infer<typeof FeldAenderung>,
   akteur: string,
@@ -286,8 +286,8 @@ export async function feldAendern(
   });
 }
 
-export function feldLoeschen(db: Datenbank, id: string, akteur: string): Promise<boolean> {
-  return mitAkteur(db, akteur, async (tx) => {
+export function feldLoeschen(db: Database, id: string, akteur: string): Promise<boolean> {
+  return withActor(db, akteur, async (tx) => {
     await lockAuditLog(tx);
     await tx.delete(feldwerte).where(eq(feldwerte.feldId, id));
     return (await tx.delete(felder).where(eq(felder.id, id)).returning({ id: felder.id })).length > 0;

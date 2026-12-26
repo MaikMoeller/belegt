@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { type Befund, pruefen } from "../dokumente/dokumente.ts";
 import { sharedCheck } from "./shared-check.ts";
 
@@ -21,7 +21,7 @@ afterEach(() => vi.mocked(pruefen).mockReset());
 
 it("wer während eines Laufs fragt, bekommt gemeinsam den nächsten, nie das Ergebnis des laufenden", async () => {
   const runs = controlledRuns();
-  const db = {} as Datenbank;
+  const db = {} as Database;
   const first = sharedCheck(db);
   await settle();
   const later = [sharedCheck(db), sharedCheck(db), sharedCheck(db)];
@@ -37,7 +37,7 @@ it("wer während eines Laufs fragt, bekommt gemeinsam den nächsten, nie das Erg
 
 it("jede spätere Anfrage prüft neu, auch nach einem Fehler; der Fehler kommt an", async () => {
   const runs = controlledRuns();
-  const db = {} as Datenbank;
+  const db = {} as Database;
   const failed = sharedCheck(db);
   await settle();
   const next = sharedCheck(db);
@@ -53,8 +53,8 @@ it("jede spätere Anfrage prüft neu, auch nach einem Fehler; der Fehler kommt a
 
 it("teilt nichts zwischen zwei Datenbanken", async () => {
   const runs = controlledRuns();
-  void sharedCheck({} as Datenbank);
-  void sharedCheck({} as Datenbank);
+  void sharedCheck({} as Database);
+  void sharedCheck({} as Database);
   await settle();
   expect(runs).toHaveLength(2);
 });

@@ -1,8 +1,8 @@
 import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import type { MailImport, MailView } from "../../shared/api/documents.ts";
-import { mitAkteur, type Tx } from "../db/akteur.ts";
+import { type Transaction, withActor } from "../db/actor.ts";
 import { mailBody } from "../db/mail-body.ts";
-import { dokumente, mailAnhaenge, mails, mailVerweise } from "../db/schema.ts";
+import { documentsTable, emailsTable, mailAttachmentsTable, mailVerweise } from "../db/schema.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { aufnehmenEinmal, vorhandenes } from "../dokumente/doppelt.ts";
@@ -30,18 +30,18 @@ function emlName(betreff: string): string {
 export type Ergebnis = MailImport;
 
 /** Das älteste nicht gelöschte Dokument einer Mail mit diesen Rohdaten */
-async function archivedMail(db: Umgebung["db"] | Tx, sha256: string): Promise<string | null> {
+async function archivedMail(db: Umgebung["db"] | Transaction, sha256: string): Promise<string | null> {
   const [found] = await db
-    .select({ id: dokumente.id })
-    .from(dokumente)
-    .innerJoin(mails, eq(mails.dokumentId, dokumente.id))
+    .select({ id: documentsTable.id })
+    .from(documentsTable)
+    .innerJoin(emailsTable, eq(emailsTable.dokumentId, documentsTable.id))
     .where(
       and(
-        eq(dokumente.sha256, sha256),
-        sql`not exists (select 1 from loeschungen l where l.dokument_id = ${dokumente.id} and l.bestaetigt_am is not null)`,
+        eq(documentsTable.sha256, sha256),
+        sql`not exists (select 1 from loeschungen l where l.dokument_id = ${documentsTable.id} and l.bestaetigt_am is not null)`,
       ),
     )
-    .orderBy(dokumente.eingegangenAm, dokumente.id)
+    .orderBy(documentsTable.eingegangenAm, documentsTable.id)
     .limit(1);
   return found?.id ?? null;
 }
@@ -51,7 +51,12 @@ async function archivedMail(db: Umgebung["db"] | Tx, sha256: string): Promise<st
  * zurück. Der Aufrufer hält die Sperre seines Hashs, damit ein gleichzeitiger Upload derselben Datei nicht
  * dazwischenkommt
  */
-async function addAttachment(tx: Tx, mailDokumentId: string, a: Anhang, quelle: "mail" | "api"): Promise<boolean> {
+async function addAttachment(
+  tx: Transaction,
+  mailDokumentId: string,
+  a: Anhang,
+  quelle: "mail" | "api",
+): Promise<boolean> {
   const vorhanden = await vorhandenes(tx, a.sha256);
   if (vorhanden?.id) {
     await tx
@@ -60,7 +65,7 @@ async function addAttachment(tx: Tx, mailDokumentId: string, a: Anhang, quelle: 
     return true;
   }
   const [anhang] = await tx
-    .insert(dokumente)
+    .insert(documentsTable)
     .values({
       sha256: a.sha256,
       groesse: a.groesse,
@@ -68,8 +73,10 @@ async function addAttachment(tx: Tx, mailDokumentId: string, a: Anhang, quelle: 
       dateiname: a.dateiname,
       quelle,
     })
-    .returning({ id: dokumente.id });
-  await tx.insert(mailAnhaenge).values({ mailDokumentId, anhangDokumentId: anhang!.id, eingebettet: a.eingebettet });
+    .returning({ id: documentsTable.id });
+  await tx
+    .insert(mailAttachmentsTable)
+    .values({ mailDokumentId, anhangDokumentId: anhang!.id, eingebettet: a.eingebettet });
   return false;
 }
 
@@ -96,14 +103,14 @@ export async function mailAufnehmen(
     ? await readJournaled(roh, journal.envelope, journal.exchangeReports ?? false)
     : { mail: await emlLesen(roh), deliveries: [] };
   /** Unter der Sperre des Hashs: die Mail, wenn sie schon im Archiv liegt, mit der neuen Zustellung */
-  const deliverToArchived = async (tx: Tx) => {
+  const deliverToArchived = async (tx: Transaction) => {
     await hashSperren(tx, read.sha256);
     const id = await archivedMail(tx, read.sha256);
     if (id) await redeliver(tx, id, deliveries);
     return id && { id, neu: false, anhaengeVorhanden: 0 };
   };
   if (await archivedMail(db, read.sha256)) {
-    const archived = await mitAkteur(db, akteur, deliverToArchived);
+    const archived = await withActor(db, akteur, deliverToArchived);
     if (archived) return archived;
   }
 
@@ -112,7 +119,7 @@ export async function mailAufnehmen(
   for (const a of mail.anhaenge) await speicher.speichern(a.bytes);
 
   const insert = (m: Mail) =>
-    mitAkteur(db, akteur, async (tx) => {
+    withActor(db, akteur, async (tx) => {
       // Alle Dateien vor der ersten Zeile und in fester Reihenfolge: Sonst warten zwei Aufnahmen aufeinander, etwa eine
       // Mail und ihre Weiterleitung als Anhang
       await keepFiles(tx, speicher, [{ sha256: m.sha256, bytes: roh }, ...m.anhaenge]);
@@ -130,7 +137,7 @@ export async function mailAufnehmen(
  * denn seine Angaben sind versiegelt: Ein Bericht, der damals als gewöhnliche Mail kam (ohne SMTP_JOURNALBERICHTE),
  * bleibt eine, mit seinem Text. Dazu kommt dann nur der SMTP-Umschlag, sonst wäre das Dokument halb Bericht, halb Mail
  */
-async function redeliver(tx: Tx, id: string, deliveries: Delivery[]): Promise<void> {
+async function redeliver(tx: Transaction, id: string, deliveries: Delivery[]): Promise<void> {
   const [smtp] = deliveries;
   if (!smtp) return;
   const known = (await journalReportOf(tx, id)) ?? "umschlag";
@@ -147,9 +154,9 @@ async function redeliver(tx: Tx, id: string, deliveries: Delivery[]): Promise<vo
 }
 
 /** Legt das Dokument der Mail, ihre Angaben und ihre Anhänge an */
-async function insertMail(tx: Tx, mail: Mail, groesse: number, quelle: "mail" | "api") {
+async function insertMail(tx: Transaction, mail: Mail, groesse: number, quelle: "mail" | "api") {
   const [original] = await tx
-    .insert(dokumente)
+    .insert(documentsTable)
     .values({
       sha256: mail.sha256,
       groesse,
@@ -157,9 +164,9 @@ async function insertMail(tx: Tx, mail: Mail, groesse: number, quelle: "mail" | 
       dateiname: emlName(mail.betreff),
       quelle,
     })
-    .returning({ id: dokumente.id });
+    .returning({ id: documentsTable.id });
   const id = original!.id;
-  await tx.insert(mails).values({
+  await tx.insert(emailsTable).values({
     dokumentId: id,
     messageId: mail.messageId,
     antwortAuf: mail.antwortAuf,
@@ -257,34 +264,34 @@ export type MailAnsicht = MailView;
  */
 export async function mailZuDokument(db: Umgebung["db"], dokumentId: string): Promise<MailAnsicht | null> {
   const [teil] = await db
-    .select({ mail: mailAnhaenge.mailDokumentId })
-    .from(mailAnhaenge)
-    .where(eq(mailAnhaenge.anhangDokumentId, dokumentId));
+    .select({ mail: mailAttachmentsTable.mailDokumentId })
+    .from(mailAttachmentsTable)
+    .where(eq(mailAttachmentsTable.anhangDokumentId, dokumentId));
   const mailId = teil?.mail ?? dokumentId;
   const [m] = await db
-    .select({ ...getTableColumns(mails), text: sql<string | null>`${mailBody(sql`${mailId}`)}` })
-    .from(mails)
-    .where(eq(mails.dokumentId, mailId));
+    .select({ ...getTableColumns(emailsTable), text: sql<string | null>`${mailBody(sql`${mailId}`)}` })
+    .from(emailsTable)
+    .where(eq(emailsTable.dokumentId, mailId));
   if (!m) return null;
   const eigene = await db
     .select({
-      dokumentId: dokumente.id,
-      dateiname: dokumente.dateiname,
-      mimeType: dokumente.mimeType,
-      eingebettet: mailAnhaenge.eingebettet,
+      dokumentId: documentsTable.id,
+      dateiname: documentsTable.dateiname,
+      mimeType: documentsTable.mimeType,
+      eingebettet: mailAttachmentsTable.eingebettet,
     })
-    .from(mailAnhaenge)
-    .innerJoin(dokumente, eq(dokumente.id, mailAnhaenge.anhangDokumentId))
-    .where(eq(mailAnhaenge.mailDokumentId, mailId));
+    .from(mailAttachmentsTable)
+    .innerJoin(documentsTable, eq(documentsTable.id, mailAttachmentsTable.anhangDokumentId))
+    .where(eq(mailAttachmentsTable.mailDokumentId, mailId));
   const verwiesen = await db
     .select({
-      dokumentId: dokumente.id,
+      dokumentId: documentsTable.id,
       dateiname: mailVerweise.dateiname,
-      mimeType: dokumente.mimeType,
+      mimeType: documentsTable.mimeType,
       eingebettet: mailVerweise.eingebettet,
     })
     .from(mailVerweise)
-    .innerJoin(dokumente, eq(dokumente.id, mailVerweise.dokumentId))
+    .innerJoin(documentsTable, eq(documentsTable.id, mailVerweise.dokumentId))
     .where(eq(mailVerweise.mailDokumentId, mailId));
   const anhaenge = [
     ...eigene.map((a) => ({ ...a, vorhanden: false })),

@@ -1,6 +1,6 @@
 import { and, desc, eq, not, sql } from "drizzle-orm";
-import type { Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Transaction } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { gmailMessages } from "../db/schema.ts";
 
 /*
@@ -32,7 +32,7 @@ export interface Candidate {
 const at = (quelleId: string, id: string) => and(eq(gmailMessages.quelleId, quelleId), eq(gmailMessages.gmailId, id));
 
 /** Reiht neue Kennungen ein; schon geholte und schon eingereihte bleiben, wie sie sind */
-export async function enqueue(db: Datenbank | Tx, quelleId: string, neue: Candidate[]) {
+export async function enqueue(db: Database | Transaction, quelleId: string, neue: Candidate[]) {
   for (const ab of Array.from({ length: Math.ceil(neue.length / CHUNK) }, (_, i) => i * CHUNK))
     await db
       .insert(gmailMessages)
@@ -41,18 +41,18 @@ export async function enqueue(db: Datenbank | Tx, quelleId: string, neue: Candid
 }
 
 /** Die Quelle zeigt auf ein anderes Postfach: Dort bedeuten die Kennungen nichts oder etwas anderes */
-export const dropQueue = (tx: Tx, quelleId: string) =>
+export const dropQueue = (tx: Transaction, quelleId: string) =>
   tx.delete(gmailMessages).where(eq(gmailMessages.quelleId, quelleId));
 
 /** Merkt eine geholte Mail, damit eine neu gelesene Liste sie nicht noch einmal bringt */
-export const markFetched = (db: Datenbank, quelleId: string, id: string) =>
+export const markFetched = (db: Database, quelleId: string, id: string) =>
   db.update(gmailMessages).set({ geholt: true }).where(at(quelleId, id));
 
-export const removeFromQueue = (db: Datenbank, quelleId: string, id: string) =>
+export const removeFromQueue = (db: Database, quelleId: string, id: string) =>
   db.delete(gmailMessages).where(at(quelleId, id));
 
 /** Was noch zu holen ist: gescheiterte zuletzt, damit sie die übrigen nie aufhalten */
-const pending = (db: Datenbank, quelleId: string) =>
+const pending = (db: Database, quelleId: string) =>
   db
     .select({ id: gmailMessages.gmailId, pruefen: gmailMessages.pruefen, versuche: gmailMessages.versuche })
     .from(gmailMessages)
@@ -76,7 +76,7 @@ export interface QueueSteps {
 
 /** Holt, was wartet, bis ende. unfertig: Es warten noch welche auf den nächsten Abruf */
 export async function drainQueue(
-  db: Datenbank,
+  db: Database,
   quelleId: string,
   ende: number,
   { load, aufnehmen, fetched, isRefusal, isFatal, server }: QueueSteps,

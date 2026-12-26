@@ -1,6 +1,6 @@
-import type { Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import type { quellen } from "../db/schema.ts";
+import type { Transaction } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import type { mailboxSourcesTable } from "../db/schema.ts";
 import type { AbrufOptionen, Zugang } from "./abruf.ts";
 import { isEmptyMail } from "./empty-mail.ts";
 import { type JmapError, verbinden } from "./jmap.ts";
@@ -129,13 +129,13 @@ const isRefusal = (err: unknown) => {
 export interface JmapSteps {
   aufnehmen: (roh: Uint8Array, id: string) => Promise<void>;
   /** Schreibt den Stand und in derselben Transaktion mit */
-  speichern: (stand: { jmapStand: string }, mit: (tx: Tx) => Promise<unknown>) => Promise<unknown>;
+  speichern: (stand: { jmapStand: string }, mit: (tx: Transaction) => Promise<unknown>) => Promise<unknown>;
 }
 
 /** Holt neue Mails. unfertig: Es warten noch welche auf den nächsten Abruf */
 export async function fetchJmapSource(
-  db: Datenbank,
-  q: Pick<typeof quellen.$inferSelect, "id" | "jmapStand">,
+  db: Database,
+  q: Pick<typeof mailboxSourcesTable.$inferSelect, "id" | "jmapStand">,
   zugang: Zugang,
   { aufnehmen, speichern }: JmapSteps,
   { abfragen = fetch, abschnittMs = SLICE_MS }: AbrufOptionen,

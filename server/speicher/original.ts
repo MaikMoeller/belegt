@@ -2,11 +2,17 @@ import { setTimeout } from "node:timers/promises";
 import type { Dateispeicher } from "@speicherstadt/gobd-kern/dateispeicher";
 import { inArray, like, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import type { Datenbank } from "../db/client.ts";
-import { ansichten, archivfassungen, erechnungPruefungen, inhalte, vorschaubilder } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import {
+  archiveViewsTable,
+  archivfassungen,
+  documentContentTable,
+  erechnungPruefungen,
+  thumbnailsTable,
+} from "../db/schema.ts";
 import { unavailable } from "../unavailable.ts";
 
-type Env = { db: Datenbank; speicher: Dateispeicher };
+type Env = { db: Database; speicher: Dateispeicher };
 
 const FINDINGS = {
   fehlt: "Datei fehlt im Speicher",
@@ -68,7 +74,7 @@ export async function loadOriginal(env: Env, sha256: string): Promise<Uint8Array
  * Datenträger war voll oder S3 weg (so hielt Belegt es bis 0.1.4 fest). Läuft im Worker stündlich; was noch immer nicht
  * geht, steht danach wieder da. Gibt die Zahl der Einträge zurück.
  */
-export async function retryStorageErrors(db: Datenbank): Promise<number> {
+export async function retryStorageErrors(db: Database): Promise<number> {
   const storageError = (text: PgColumn | SQL) =>
     or(
       inArray(sql`${text}`, Object.values(FINDINGS)),
@@ -78,9 +84,9 @@ export async function retryStorageErrors(db: Datenbank): Promise<number> {
   const release = async (table: PgTable, text: PgColumn | SQL) =>
     (await db.delete(table).where(storageError(text)).returning({ one: sql`1` })).length;
   const counts = await Promise.all([
-    release(inhalte, inhalte.fehler),
-    release(vorschaubilder, vorschaubilder.fehler),
-    release(ansichten, ansichten.fehler),
+    release(documentContentTable, documentContentTable.fehler),
+    release(thumbnailsTable, thumbnailsTable.fehler),
+    release(archiveViewsTable, archiveViewsTable.fehler),
     release(archivfassungen, archivfassungen.fehler),
     release(erechnungPruefungen, sql`${erechnungPruefungen.meldungen} -> 0 ->> 'text'`),
   ]);

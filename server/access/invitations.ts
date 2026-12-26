@@ -2,8 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import type { Accesses, Invitation, OpenInvitation } from "../../shared/api/access.ts";
 import type { Permission, Scope } from "../../shared/roles.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { einladungen, passwortLinks, session, user } from "../db/schema.ts";
 
 /** Kopfzeile, mit der die Registrierung das Token einer Einladung mitschickt */
@@ -39,12 +39,12 @@ export type InvitedAccess =
   | { rolle: "mitarbeiter"; zeitraum?: undefined; recht: Permission; sichtbereich: Scope };
 
 export async function createInvitation(
-  db: Datenbank,
+  db: Database,
   { rolle, zeitraum, recht: permission, sichtbereich }: InvitedAccess,
   actor: string,
 ): Promise<{ einladung: PublicInvitation; token: string }> {
   const token = randomBytes(32).toString("base64url");
-  const [created] = await mitAkteur(db, actor, (tx) =>
+  const [created] = await withActor(db, actor, (tx) =>
     tx
       .insert(einladungen)
       .values({
@@ -62,7 +62,7 @@ export async function createInvitation(
   return { einladung: invitation, token };
 }
 
-export async function loadOpenInvitation(db: Datenbank, token: string): Promise<OpenInvitation | null> {
+export async function loadOpenInvitation(db: Database, token: string): Promise<OpenInvitation | null> {
   const [e] = await db
     .select({
       rolle: einladungen.rolle,
@@ -79,8 +79,8 @@ export async function loadOpenInvitation(db: Datenbank, token: string): Promise<
 }
 
 /** Löst die Einladung in derselben Anweisung ein, die sie prüft: zwei gleichzeitige Registrierungen bekommen sie nicht beide */
-export async function redeemInvitation(db: Datenbank, token: string, email: string): Promise<InvitedAccess | null> {
-  const [e] = await mitAkteur(db, "system:einladung", (tx) =>
+export async function redeemInvitation(db: Database, token: string, email: string): Promise<InvitedAccess | null> {
+  const [e] = await withActor(db, "system:einladung", (tx) =>
     tx
       .update(einladungen)
       .set({ eingeloestAm: sql`now()`, eingeloestVon: email })
@@ -100,8 +100,8 @@ export async function redeemInvitation(db: Datenbank, token: string, email: stri
   return e.rolle === "steuerberatung" ? { rolle: "steuerberatung" } : null;
 }
 
-export async function withdrawInvitation(db: Datenbank, id: string, actor: string): Promise<boolean> {
-  const rows = await mitAkteur(db, actor, (tx) =>
+export async function withdrawInvitation(db: Database, id: string, actor: string): Promise<boolean> {
+  const rows = await withActor(db, actor, (tx) =>
     tx
       .update(einladungen)
       .set({ zurueckgezogenAm: sql`now()` })
@@ -111,7 +111,7 @@ export async function withdrawInvitation(db: Datenbank, id: string, actor: strin
   return rows.length > 0;
 }
 
-export async function listAccess(db: Datenbank): Promise<Accesses> {
+export async function listAccess(db: Database): Promise<Accesses> {
   const invitations = await db
     .select({
       id: einladungen.id,
@@ -149,12 +149,12 @@ export async function listAccess(db: Datenbank): Promise<Accesses> {
 
 /** Recht und Sichtbereich eines Mitarbeiters ändern; die Änderung steht mit Akteur im Audit-Log (Tabelle user) */
 export async function updateEmployeeAccess(
-  db: Datenbank,
+  db: Database,
   id: string,
   { recht: permission, sichtbereich }: { recht: Permission; sichtbereich: Scope },
   actor: string,
 ): Promise<boolean> {
-  const rows = await mitAkteur(db, actor, (tx) =>
+  const rows = await withActor(db, actor, (tx) =>
     tx
       .update(user)
       .set({ recht: permission, sichtbereich, updatedAt: sql`now()` })
@@ -168,8 +168,8 @@ export async function updateEmployeeAccess(
  * Entzieht einen Zugang (nie den des Inhabers): Er bleibt mit seinem Namen im Protokoll stehen, seine Sitzungen enden,
  * und anmelden kann er sich nicht mehr (server/auth.ts)
  */
-export async function revokeAccess(db: Datenbank, id: string, actor: string): Promise<boolean> {
-  return mitAkteur(db, actor, async (tx) => {
+export async function revokeAccess(db: Database, id: string, actor: string): Promise<boolean> {
+  return withActor(db, actor, async (tx) => {
     const rows = await tx
       .update(user)
       .set({ entzogenAm: sql`now()`, updatedAt: sql`now()` })
@@ -183,7 +183,7 @@ export async function revokeAccess(db: Datenbank, id: string, actor: string): Pr
 }
 
 /** Rolle, Recht, Sichtbereich und ob entzogen, frisch aus der Datenbank (für jede Anfrage eines Zugangs) */
-export async function loadAccess(db: Datenbank, id: string) {
+export async function loadAccess(db: Database, id: string) {
   const [z] = await db
     .select({ recht: user.recht, sichtbereich: user.sichtbereich, entzogenAm: user.entzogenAm })
     .from(user)

@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { PDFDocument } from "pdf-lib";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { lockAuditLog, mitAkteur } from "../db/akteur.ts";
+import { lockAuditLog, withActor } from "../db/actor.ts";
 import { checkFiles } from "../dokumente/check-files.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { aufnehmenEinmal, sha256Von } from "../dokumente/doppelt.ts";
@@ -87,7 +87,7 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
     [
       "aus Paperless-ngx",
       async (e) => {
-        const [run] = await mitAkteur(e.db, "a", (tx) =>
+        const [run] = await withActor(e.db, "a", (tx) =>
           tx.execute<{ id: string }>(
             "insert into importe (art, dateiname, gestartet_von) values ('export', 'p.zip', 'a') returning id",
           ),
@@ -167,7 +167,7 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
     const deletion = beantragen(env.db, hanging, d.id, "a");
     await started.promise;
     // Die Hash-Kette ist frei: Sie zu nehmen und ein anderes Dokument zu löschen geht sofort
-    await mitAkteur(env.db, "a", async (tx) => {
+    await withActor(env.db, "a", async (tx) => {
       await tx.execute("set local lock_timeout = '1s'");
       await lockAuditLog(tx);
     });

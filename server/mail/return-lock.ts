@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { returnLocks } from "../db/schema-mail.ts";
 
 /*
@@ -12,7 +12,7 @@ const TAKT_MS = 30_000;
 
 /** Führt run aus und hält dabei die Sperre; null: Ein anderer hält sie. isHeld gibt auch ein Lebenszeichen */
 export async function withReturnLock<T>(
-  db: Datenbank,
+  db: Database,
   dokumentId: string,
   run: (isHeld: () => Promise<boolean>) => Promise<T>,
 ): Promise<{ result: T } | null> {

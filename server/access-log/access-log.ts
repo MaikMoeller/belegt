@@ -3,8 +3,8 @@ import { z } from "zod";
 import { type AccessKind, MAX_DAYS, SUGGESTED_DAYS } from "../../shared/access-log.ts";
 import type { AccessLogSettings, AccessPage } from "../../shared/api/access-log.ts";
 import type { Angemeldet } from "../auth.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { accessLogSettings } from "../db/schema.ts";
 
 /*
@@ -43,7 +43,7 @@ const columnsOf = (who: Accessor) => ({
 
 export const AccessLogInput = z.object({ an: z.boolean(), tage: z.number().int().min(1).max(MAX_DAYS) });
 
-export async function loadAccessLogSettings(db: Datenbank): Promise<AccessLogSettings> {
+export async function loadAccessLogSettings(db: Database): Promise<AccessLogSettings> {
   const [s] = await db
     .select({ an: accessLogSettings.an, tage: accessLogSettings.tage })
     .from(accessLogSettings)
@@ -56,11 +56,11 @@ export async function loadAccessLogSettings(db: Datenbank): Promise<AccessLogSet
  * zulässt; gelingt das nicht, holt es der Worker nach, und die Einstellung gilt trotzdem.
  */
 export async function saveAccessLogSettings(
-  db: Datenbank,
+  db: Database,
   input: z.infer<typeof AccessLogInput>,
   actor: string,
 ): Promise<AccessLogSettings> {
-  await mitAkteur(db, actor, (tx) =>
+  await withActor(db, actor, (tx) =>
     tx
       .insert(accessLogSettings)
       .values({ id: 1, ...input })
@@ -75,7 +75,7 @@ export async function saveAccessLogSettings(
 /** So viele Dokumente trägt eine Anweisung höchstens ein; ein Export kann alle Mails des Archivs enthalten */
 const BLOCK = 1000;
 
-type Execute = Pick<Datenbank, "execute">;
+type Execute = Pick<Database, "execute">;
 
 /** Trägt die Dokumente ein, wenn das Protokoll in diesem Moment noch an ist */
 const insertAccesses = (db: Execute, who: Accessor, kind: AccessKind, ids: string[]) => {
@@ -89,7 +89,7 @@ const insertAccesses = (db: Execute, who: Accessor, kind: AccessKind, ids: strin
 };
 
 /** Trägt alle ein oder keins, in Blöcken */
-const insertAll = (db: Datenbank, who: Accessor, kind: AccessKind, ids: string[]) =>
+const insertAll = (db: Database, who: Accessor, kind: AccessKind, ids: string[]) =>
   db.transaction(async (tx) => {
     const starts = Array.from({ length: Math.ceil(ids.length / BLOCK) }, (_, i) => i * BLOCK);
     for (const start of starts) await insertAccesses(tx, who, kind, ids.slice(start, start + BLOCK));
@@ -107,7 +107,7 @@ async function recentlyOpened(db: Execute, who: Accessor, kind: AccessKind, id: 
 }
 
 /** Ein Öffnen: Von gleichzeitigen Anfragen trägt nur eine ein, die anderen warten kurz auf sie */
-async function recordOpening(db: Datenbank, who: Accessor, kind: AccessKind, documentId: string): Promise<void> {
+async function recordOpening(db: Database, who: Accessor, kind: AccessKind, documentId: string): Promise<void> {
   // Eine UUID gilt auch groß geschrieben; die Sperre braucht für dasselbe Dokument denselben Schlüssel
   const id = documentId.toLowerCase();
   if (await recentlyOpened(db, who, kind, id)) return;
@@ -122,7 +122,7 @@ async function recordOpening(db: Datenbank, who: Accessor, kind: AccessKind, doc
  * Trägt Zugriffe ein, je Dokument einen, wenn das Protokoll an ist. Wirft mit NOT_LOGGED, wenn das nicht gelingt; wer
  * aufruft, gibt dann nichts heraus.
  */
-export async function recordAccesses(db: Datenbank, who: Accessor, kind: AccessKind, ids: string[]): Promise<void> {
+export async function recordAccesses(db: Database, who: Accessor, kind: AccessKind, ids: string[]): Promise<void> {
   try {
     if (!ids.length || !(await loadAccessLogSettings(db)).an) return;
     if (!MERGED.has(kind)) await insertAll(db, who, kind, ids);
@@ -134,7 +134,7 @@ export async function recordAccesses(db: Datenbank, who: Accessor, kind: AccessK
 }
 
 /** Löscht, was älter ist als die Frist, auch wenn das Protokoll inzwischen aus ist; der Worker ruft das stündlich auf */
-export async function deleteExpiredAccesses(db: Datenbank): Promise<number> {
+export async function deleteExpiredAccesses(db: Database): Promise<number> {
   const r = await db.execute(sql`
     delete from zugriffe where zeit < now() - (
       select make_interval(days => tage) from zugriffsprotokoll_einstellungen where id = 1)`);
@@ -190,7 +190,7 @@ const RETAINED = sql`
     left join weitergaben w on w.id = z.weitergabe_id`;
 
 /** Eine Seite der Zugriffe, neueste zuerst, und alle, die in der Frist zugegriffen haben (für den Filter) */
-export async function listAccesses(db: Datenbank, filter: z.infer<typeof AccessFilter>): Promise<AccessPage> {
+export async function listAccesses(db: Database, filter: z.infer<typeof AccessFilter>): Promise<AccessPage> {
   const { dokument, wer, von, bis, seite } = filter;
   const conditions = [
     dokument && sql`r.dokument_id = ${dokument}::uuid`,

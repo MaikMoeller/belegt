@@ -3,7 +3,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { anzahl, type ListenAbfrage, listen } from "./dokumente.ts";
@@ -14,7 +14,7 @@ import { anzahl, type ListenAbfrage, listen } from "./dokumente.ts";
  */
 describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
-  let db: Datenbank;
+  let db: Database;
   let tag: string;
   const ids = new Map<string, string>();
   const TODAY = "2026-12-24";
@@ -36,7 +36,7 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
 
   beforeAll(async () => {
     t = await testApp();
-    db = drizzle(t.sql) as unknown as Datenbank;
+    db = drizzle(t.sql) as unknown as Database;
     await t.sql.begin(async (tx) => {
       await tx`select set_config('belegt.actor', 'test', true)`;
       const add = async (dateiname: string, { text = "", titles = [] as string[], day = "2026-01-01" } = {}) => {
@@ -203,7 +203,7 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
           return [];
         },
         transaction: (run: (tx: unknown) => unknown) => run(explain),
-      } as unknown as Datenbank;
+      } as unknown as Database;
       await anzahl(explain, { suche: "Fahrrad", heute: TODAY, notizen: true });
     });
     expect(plan.join("\n")).toContain("suchtexte_vektor");
