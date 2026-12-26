@@ -5,7 +5,7 @@ import { SORT_ORDERS } from "../../shared/archive-view.ts";
 import { TOO_MANY_MAIL_FILTERS } from "../../shared/mail-search.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, isDocumentScopeError } from "../access/document-visibility.ts";
-import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
+import { archiveCopyForDocument, hasArchiveCopy } from "../archive-copies/archive-copies.ts";
 import { evidenceForDocument } from "../audit/document-evidence.ts";
 import { renderEvidencePdf } from "../audit/evidence-pdf.ts";
 import type { AuthenticatedUser } from "../auth.ts";
@@ -239,7 +239,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
       vormalsAnders: await wasEverNonFree(umgebung.db, dokument.id),
       loeschung: await fuerDokument(umgebung.db, dokument.id),
       ansicht: await hasPreview(umgebung.db, dokument.id),
-      archivfassung: await hatArchivfassung(umgebung.db, dokument.id),
+      archivfassung: await hasArchiveCopy(umgebung.db, dokument.id),
       ...(await organizationForDocument(umgebung.db, dokument.id)),
     } satisfies DocumentDetail);
   });
@@ -345,7 +345,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)
       return c.json({ fehler: "Das Dokument ist gelöscht" }, 410);
-    const pdf = await archivfassungZu(umgebung.db, dokument.id);
+    const pdf = await archiveCopyForDocument(umgebung.db, dokument.id);
     if (!pdf) return c.json({ fehler: "Keine Archivfassung" }, 404);
     const name = `${(dokument.dateiname ?? dokument.sha256).replace(/\.[^.]*$/, "")} (durchsuchbar).pdf`;
     return c.body(new Uint8Array(pdf), 200, {

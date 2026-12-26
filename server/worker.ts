@@ -1,6 +1,6 @@
 import { deleteExpiredAccesses } from "./access-log/access-log.ts";
 import { createAiSuggestions } from "./ai/suggestions.ts";
-import { archivfassungenErzeugen } from "./archivfassung/archivfassung.ts";
+import { createPendingArchiveCopies } from "./archive-copies/archive-copies.ts";
 import { checkChain } from "./audit/chain.ts";
 import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
 import { mailAusEnv, type Versender } from "./benachrichtigungen/versand.ts";
@@ -236,14 +236,14 @@ async function thumbnailLoop() {
 /** Mit Tesseract und ARCHIVFASSUNG: durchsuchbare PDFs von Scans, alle 30 Sekunden; bei vollem Stapel gleich weiter */
 async function archiveCopyLoop() {
   for (;;) {
-    const r = await archivfassungenErzeugen({ db, speicher: storage }).catch((err) => ({
-      erzeugt: 0,
-      fehler: 0,
+    const r = await createPendingArchiveCopies({ db, speicher: storage }).catch((err) => ({
+      created: 0,
+      failed: 0,
       meldung: errorMessage(err),
     }));
-    if (r.erzeugt || r.fehler) console.log(`Archivfassungen: ${r.erzeugt} erzeugt, ${r.fehler} nicht möglich`);
-    if ("meldung" in r) console.error(`Archivfassungen: ${r.meldung}`);
-    if (r.erzeugt + r.fehler < 3) await Bun.sleep(30_000);
+    if (r.created || r.failed) console.log(`Archivfassungen: ${r.created} erzeugt, ${r.failed} nicht möglich`);
+    if ("message" in r) console.error(`Archivfassungen: ${r.message}`);
+    if (r.created + r.failed < 3) await Bun.sleep(30_000);
   }
 }
 

@@ -2,7 +2,7 @@ import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { archivfassungenErzeugen } from "../archivfassung/archivfassung.ts";
+import { createPendingArchiveCopies } from "../archive-copies/archive-copies.ts";
 import { extractPendingContent } from "../content/content.ts";
 import { isOcrAvailable } from "../content/ocr.ts";
 import { type DocumentEnvironment, ingestDocument } from "../documents/documents.ts";
@@ -68,7 +68,7 @@ const STEPS: Record<string, Step> = {
       done: "pdf is not null",
       file: pdf,
       prepare: (t, id) => t.sql`insert into inhalte (dokument_id, text, ocr) values (${id}, 'Text', true)`,
-      run: (env) => archivfassungenErzeugen(env),
+      run: (env) => createPendingArchiveCopies(env),
     } satisfies Step,
   }),
 };
