@@ -8,7 +8,7 @@
   "funktionen": ["^(src|server|shared|scripts)/.*\\.tsx?$"],
   "heikel": [
     "^drizzle/",
-    "^server/(db|loeschung|nachweis|zeitstempel|pruefung|archivfassung|verfahrensdoku|speicher)/",
+    "^server/(db|deletion|audit|timestamps|archive-copies|procedure-documentation|storage)/",
     "^server/crypto\\.ts$"
   ],
   "sicherheit": ["^server/crypto\\.ts$"],
