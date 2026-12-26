@@ -41,7 +41,7 @@ noch nicht hat, gelten für diese.
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |
 | Einladung | `invitation` | `createInvitation`, `redeemInvitation`, `withdrawInvitation`. Die Header `x-belegt-einladung` und `x-belegt-einrichtungscode` bleiben. |
-| Einordnung | `classification` | Einordnen: `classify`. |
+| Einordnung | `classification` | Einordnen: `classify`. Das Server-Modul enthält auch die Fristvorschau, die Verlängerung und Sperren. |
 | Einstellungen | `settings` | `loadSettings`, `saveSettings`. |
 | Export | `export` | `exportSelectedDocuments` für die Auswahl und `exportZ3` für den Z3-Export. Dateinamen und Spalten im Export bleiben mit bestehenden Exporten kompatibel. |
 | Farbe | `color` | `COLORS`; die Namen der Farben (`"grau"`, `"rot"`) bleiben, sie stehen in der Datenbank. |

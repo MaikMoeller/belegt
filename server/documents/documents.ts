@@ -5,11 +5,11 @@ import type { Finding } from "../../shared/api/operations.ts";
 import type { SortOrder } from "../../shared/archive-view.ts";
 import { parseMailSearch } from "../../shared/mail-search.ts";
 import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
+import { type ListGroup, listGroupCondition } from "../classification/classification.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
 import { archiveNumbersTable, documentsTable, documentTagsTable, documentUploadsTable } from "../db/schema.ts";
-import { type Gruppe, gruppenBedingung } from "../einordnung/einordnung.ts";
 import { tagByName } from "../organization/catalog.ts";
 import { type OrganizationFilter, organizationFilterCondition } from "../organization/filters.ts";
 import { combineMailFilters } from "../organization/mail-filter.ts";
@@ -90,7 +90,7 @@ export async function insertDocument(
 export interface DocumentListQuery {
   /** Suchtext, auch mit Kürzeln für Mails wie „von:“ (shared/mail-search.ts) */
   search?: string;
-  group?: Gruppe;
+  group?: ListGroup;
   today: string;
   /** Was der Zugang sieht (server/access/document-visibility.ts) */
   scope?: DocumentVisibility;
@@ -110,7 +110,7 @@ function withMailShortcuts(query: DocumentListQuery): DocumentListQuery {
 }
 
 /** Gruppen, deren Bedingung (gruppenBedingung) die Einordnung e nicht nennt */
-const GROUPS_WITHOUT_CLASSIFICATION: Gruppe[] = ["alle", "geloescht", "erechnung_ungueltig"];
+const GROUPS_WITHOUT_CLASSIFICATION: ListGroup[] = ["alle", "geloescht", "erechnung_ungueltig"];
 
 /**
  * WITH und FROM der Liste, mit Suchtext nur aus den passenden, sichtbaren Treffern (matches). Die Suche geht über den
@@ -133,7 +133,7 @@ function documentListSource(
   // Die neueste Einordnung je Dokument kostet bei vielen Treffern am meisten: nur, wenn Gruppe oder Sortierung sie braucht
   const grouped = GROUPS_WITHOUT_CLASSIFICATION.includes(group) ? sql`` : latestClassification;
   const sorted = sort === "titel" || sort === "frist" ? latestClassification : sql``;
-  const conditions = sql`${gruppenBedingung(group, today)}
+  const conditions = sql`${listGroupCondition(group, today)}
        and ${organizationFilterCondition(organization, includeEnvelopes)}
        and ${visibleDocumentCondition("d.id", scope)}`;
   const text = search.trim();

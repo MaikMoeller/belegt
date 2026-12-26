@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
+import { keptUntil } from "../classification/retention-extension.ts";
 import type { Database } from "../db/client.ts";
-import { keptUntil } from "../einordnung/retention-extension.ts";
 import { COMPANY_PROVIDERS, type CompanyProvider } from "../mail/company-providers.ts";
 import { ANBIETER } from "../mail/oauth.ts";
 import { backupState } from "../operations/backup.ts";

@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { classify } from "../classification/classification.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
-import { einordnen } from "../einordnung/einordnung.ts";
 import { beantragen, bestaetigen } from "../loeschung/loeschung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -21,7 +21,7 @@ describe.skipIf(!testDatenbankUrl)("Protokoll im Datenträger: Dokumente eines f
       source: "upload",
       actor: "a",
     });
-    await einordnen(t.db, dokument!.id, { art: "beleg", entstanden }, "a");
+    await classify(t.db, dokument!.id, { art: "beleg", entstanden }, "a");
     return dokument!.id;
   };
   /** Tabelle und Aktion der Einträge im Protokoll, die ein Dokument nennen */

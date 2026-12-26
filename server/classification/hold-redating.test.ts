@@ -3,7 +3,7 @@ import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { beantragen, bestaetigen } from "../loeschung/loeschung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { einordnen, sperreAnlegen, sperreAufheben } from "./einordnung.ts";
+import { classify, createHold, releaseHold } from "./classification.ts";
 
 /*
  * Eine Sperre gilt für jeden Tag, den je eine Einordnung des Dokuments als Entstehung nannte: Umdatieren nimmt es nicht
@@ -26,7 +26,7 @@ describe.skipIf(!testDatenbankUrl)("Sperre nach einer Datumsänderung", () => {
       source: "upload",
       actor: "a",
     });
-    for (const entstanden of days) await einordnen(t.db, dokument!.id, { art: "beleg", entstanden }, "a");
+    for (const entstanden of days) await classify(t.db, dokument!.id, { art: "beleg", entstanden }, "a");
     return dokument!.id;
   };
   const get = async (path: string) => (await t.anfrage(path, {}, cookie)).json();
@@ -44,7 +44,7 @@ describe.skipIf(!testDatenbankUrl)("Sperre nach einer Datumsänderung", () => {
     };
   };
   const hold = (year: string) =>
-    sperreAnlegen(t.db, { grund: `Prüfung ${year}`, von: `${year}-01-01`, bis: `${year}-12-31` }, "a");
+    createHold(t.db, { grund: `Prüfung ${year}`, von: `${year}-01-01`, bis: `${year}-12-31` }, "a");
 
   it("hält ein umdatiertes Dokument, bis jede einzelne Sperre über einem seiner Tage aufgehoben ist", async () => {
     const moved = await document("2012-05-05", "2010-05-05", "2011-05-05");
@@ -57,7 +57,7 @@ describe.skipIf(!testDatenbankUrl)("Sperre nach einer Datumsänderung", () => {
       await expect(bestaetigen(t.db, t.speicher, request.id, "b")).rejects.toMatchObject({
         cause: { message: expect.stringMatching(earlier) },
       });
-      await sperreAufheben(t.db, h.id, "a");
+      await releaseHold(t.db, h.id, "a");
     }
     expect(await shown()).toEqual({ deletable: [free, moved].sort(), counts: [0, 2], start: 0 });
     expect(await bestaetigen(t.db, t.speicher, request.id, "b")).toMatchObject({ bestaetigtVon: "b" });
@@ -69,6 +69,6 @@ describe.skipIf(!testDatenbankUrl)("Sperre nach einer Datumsänderung", () => {
     await expect(beantragen(t.db, t.speicher, id, "a")).rejects.toMatchObject({
       cause: { message: "Das Dokument liegt unter einer Sperre" },
     });
-    await sperreAufheben(t.db, h.id, "a");
+    await releaseHold(t.db, h.id, "a");
   });
 });

@@ -1,5 +1,5 @@
+import { ExtensionInput, extendRetention } from "../classification/retention-extension.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { ExtensionInput, extendRetention } from "../einordnung/retention-extension.ts";
 import { regelVerletzt } from "../loeschung/loeschung.ts";
 import { type App, type AppEnvironment, akteur, Id } from "./common.ts";
 

@@ -1,10 +1,10 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { classify } from "../classification/classification.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
-import { einordnen } from "../einordnung/einordnung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import {
@@ -66,7 +66,7 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
       "korrespondent",
       async (name) => {
         const id = await document();
-        return () => einordnen(db, id, { art: "beleg", entstanden: "2026-05-05", korrespondent: name }, "a");
+        return () => classify(db, id, { art: "beleg", entstanden: "2026-05-05", korrespondent: name }, "a");
       },
     ],
     ["Tag anlegen", "tag", async (name) => () => createTag(db, tag(name), "a")],

@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
 import { conditionsMet, type DocumentAttributes, needsText, type WorkflowTrigger } from "../../shared/workflows.ts";
+import { classifyInTransaction, currentClassification } from "../classification/classification.ts";
 import { READABLE_MIME_TYPES } from "../content/content.ts";
 import { isOcrAvailable } from "../content/ocr.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { mailBody } from "../db/mail-body.ts";
 import { forwardingsTable, notesTable, webhookEventsTable, workflowRunsTable } from "../db/schema.ts";
-import { aktuelle, einordnenIn } from "../einordnung/einordnung.ts";
 import { mailZuDokument } from "../mail/import.ts";
 import { applyOrganizationChange } from "../organization/assignments.ts";
 import { type Aktion, type Workflow, workflowsListen } from "./workflows.ts";
@@ -144,8 +144,8 @@ async function aktionAusfuehren(
       return { art: a.art, feldId: a.feldId };
     case "einordnen": {
       // Nur im Eingang: eine Einordnung durch einen Menschen ersetzt kein Workflow
-      if (await aktuelle(tx, dokumentId)) return { art: a.art, uebersprungen: "schon eingeordnet" };
-      const e = await einordnenIn(tx, dokumentId, {
+      if (await currentClassification(tx, dokumentId)) return { art: a.art, uebersprungen: "schon eingeordnet" };
+      const e = await classifyInTransaction(tx, dokumentId, {
         art: a.als,
         entstanden: await entstehung(tx, dokumentId, a.entstanden),
         freiwilligBis: a.freiwilligBis,

@@ -7,6 +7,8 @@ import {
   type DocumentVisibility,
   ownerRequired,
 } from "../access/document-visibility.ts";
+import { ClassificationInput, classifyInTransaction, currentClassification } from "../classification/classification.ts";
+import { isListed, setCorrespondent } from "../classification/set-correspondent.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import {
@@ -19,8 +21,6 @@ import {
   fieldValuesTable,
   tags,
 } from "../db/schema.ts";
-import { aktuelle, EinordnungEingabe, einordnenIn } from "../einordnung/einordnung.ts";
-import { isListed, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
 import { conflictError, decodeFieldValue, encodeFieldValue, type Field, listFields } from "./catalog.ts";
 
 /*
@@ -32,8 +32,8 @@ import { conflictError, decodeFieldValue, encodeFieldValue, type Field, listFiel
 const Id = z.uuid();
 
 /** Einordnung in der Sammelbearbeitung: entstanden „eingang“ nimmt den Tag des Eingangs jedes Dokuments */
-const BulkClassificationInput = EinordnungEingabe.extend({
-  entstanden: z.union([EinordnungEingabe.shape.entstanden, z.literal("eingang")]),
+const BulkClassificationInput = ClassificationInput.extend({
+  entstanden: z.union([ClassificationInput.shape.entstanden, z.literal("eingang")]),
   /** Nur Dokumente im Eingang; schon eingeordnete werden übersprungen. false ordnet alle neu ein (neue Version) */
   nurOffene: z.boolean().default(true),
 });
@@ -186,7 +186,7 @@ async function applyChange(
       });
   if (a.korrespondent && !(await isListed(tx, a.korrespondent, scope, id)))
     throw ownerRequired(CORRESPONDENT_REQUIRES_OWNER);
-  if (a.korrespondent !== undefined) await korrespondentSetzen(tx, id, a.korrespondent);
+  if (a.korrespondent !== undefined) await setCorrespondent(tx, id, a.korrespondent);
   for (const { feldId, spalten } of values) {
     const fieldCondition = and(eq(fieldValuesTable.dokumentId, id), eq(fieldValuesTable.feldId, feldId));
     if (!spalten) await tx.delete(fieldValuesTable).where(fieldCondition);
@@ -203,8 +203,8 @@ async function applyChange(
   }
   if (!a.einordnung) return { eingeordnet: false };
   const { nurOffene, ...classification } = a.einordnung;
-  if (nurOffene && (await aktuelle(tx, id))) return { eingeordnet: false };
-  await einordnenIn(
+  if (nurOffene && (await currentClassification(tx, id))) return { eingeordnet: false };
+  await classifyInTransaction(
     tx,
     id,
     {

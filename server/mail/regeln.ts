@@ -2,12 +2,12 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ListedRule, Rule as RuleRow } from "../../shared/api/operations.ts";
 import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
+import { RETENTION_KINDS } from "../../shared/retention.ts";
 import { type Rule, type Suggestion, suggest } from "../../shared/rules.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { mailRulesTable } from "../db/schema.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { ARTEN } from "../einordnung/einordnung.ts";
 import {
   OrganizationSuggestionInput,
   resolveOrganizationSuggestion,
@@ -29,7 +29,7 @@ export const RegelEingabe = z
     name: z.string().trim().min(1).max(200),
     wenn: Bedingung,
     /** null: die Regel schlägt nur Tags, Dokumenttyp oder Feldwerte vor, die Einordnung bleibt offen */
-    dann: z.enum(ARTEN).nullable().default(null),
+    dann: z.enum(RETENTION_KINDS).nullable().default(null),
     reihenfolge: z.number().int().min(0).max(10_000).default(0),
     /** Zusätzlich vorgeschlagen: Tags, Dokumenttyp und Feldwerte */
     ordnung: OrganizationSuggestionInput.optional(),

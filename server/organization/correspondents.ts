@@ -2,10 +2,10 @@ import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isFuzzyShortEnough, isValidRegex } from "../../shared/matching.ts";
 import type { DocumentVisibility } from "../access/document-visibility.ts";
+import type { Correspondent } from "../classification/set-correspondent.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { correspondentsTable, documentCorrespondentsTable, mailRulesTable, workflows } from "../db/schema.ts";
-import type { Korrespondent } from "../einordnung/korrespondent-setzen.ts";
 import {
   changesMatching,
   conflictError,
@@ -16,7 +16,10 @@ import {
 } from "./catalog.ts";
 import { documentCounts } from "./document-counts.ts";
 
-export { korrespondentMitNamen, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
+export {
+  correspondentByName as korrespondentMitNamen,
+  setCorrespondent as korrespondentSetzen,
+} from "../classification/set-correspondent.ts";
 
 /*
  * Korrespondenten als Liste (docs/ordnung.md#korrespondenten): anlegen, umbenennen, zusammenführen, löschen. Die
@@ -41,7 +44,7 @@ export const CorrespondentChange = z
   .refine(isFuzzyShortEnough, FUZZY_TEXT_TOO_LONG);
 export const MergeCorrespondentsInput = z.object({ ziel: z.uuid() });
 
-export type { Korrespondent };
+export type { Correspondent as Korrespondent };
 
 /**
  * Korrespondenten mit der Zahl ihrer Dokumente (ohne gelöschte); mit Zeitraum (Prüfer) nur die mit Dokumenten darin,
@@ -50,7 +53,7 @@ export type { Korrespondent };
 export async function listCorrespondents(
   db: Database,
   scope?: DocumentVisibility,
-): Promise<(Korrespondent & { anzahl: number })[]> {
+): Promise<(Correspondent & { anzahl: number })[]> {
   const rows = await db
     .select()
     .from(correspondentsTable)
@@ -72,7 +75,7 @@ export async function createCorrespondent(
   db: Database,
   input: z.infer<typeof CorrespondentInput>,
   actor: string,
-): Promise<Korrespondent> {
+): Promise<Correspondent> {
   const [created] = await withUniqueConstraint(db, actor, (tx) =>
     tx.insert(correspondentsTable).values(normalizeMatchingText(input)).returning(),
   );
@@ -85,7 +88,7 @@ export async function updateCorrespondent(
   id: string,
   input: z.infer<typeof CorrespondentChange>,
   actor: string,
-): Promise<Korrespondent | null> {
+): Promise<Correspondent | null> {
   const [k] = await withUniqueConstraint(db, actor, (tx) =>
     tx.update(correspondentsTable).set(normalizeMatchingText(input)).where(eq(correspondentsTable.id, id)).returning(),
   );
@@ -138,7 +141,7 @@ export function mergeCorrespondents(
   id: string,
   targetId: string,
   actor: string,
-): Promise<Korrespondent | null> {
+): Promise<Correspondent | null> {
   if (id === targetId)
     return Promise.reject(conflictError("Ein Korrespondent lässt sich nicht mit sich selbst zusammenführen"));
   return withActor(db, actor, async (tx) => {
