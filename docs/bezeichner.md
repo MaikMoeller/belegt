@@ -73,6 +73,7 @@ noch nicht hat, gelten für diese.
 | Objektsperre (S3) | `objectLock` | `syncObjectLocks`; betrifft die Speicherfrist eines S3-Objekts, im Unterschied zur Sperre `hold`. |
 | Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. Oberfläche: „Open with“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Definitionen in `server/organization/`, die Zuweisung zu Dokumenten in `assignments`. Die Feldgrenzen `von` und `bis` entsprechen den Suffixen der URL-Filter. Oberfläche: „Tags und Felder“, „Tags and fields“. |
+| Paperless-Importlauf | `importRun` | `createApiImportRun`, `runNextImport`; Statuswerte, API-Schlüssel und Datenbankfelder bleiben erhalten. |
 | Paperless-Export | `paperlessExport` | `parseManifest`, `ExportedDocument`. Namen von JSON-Feldern und ZIP-Einträgen folgen dem Format von Paperless-ngx. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachquelle | `mailboxSource` | `MailboxSourceUpdateInput`, `updateMailboxSource`. Die Namen im OAuth-Cookie, in Formularen und in HTTP-Antworten bleiben erhalten. |

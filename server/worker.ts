@@ -20,7 +20,7 @@ import { releaseHeldLocks } from "./mail/poll-lease.ts";
 import { createMatchingSuggestions } from "./matching/suggestions.ts";
 import { sendNotifications } from "./notifications/notify.ts";
 import { type MailSender, notificationMailFromEnv } from "./notifications/smtp.ts";
-import { naechsterImport } from "./paperless/ausfuehren.ts";
+import { runNextImport } from "./paperless/run-import.ts";
 import { generatePreviews } from "./preview/preview.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { splitScanFile } from "./scan-splitting/split.ts";
@@ -290,9 +290,9 @@ async function inboxFolderLoop(folder: string) {
 /** Importe aus Paperless-ngx (API und Export), einer nach dem anderen; alle 10 Sekunden ein Blick, ob einer wartet */
 async function paperlessImportLoop() {
   for (;;) {
-    const r = await naechsterImport(
+    const r = await runNextImport(
       { db, speicher: storage },
-      { schluessel: encryptionKey, importOrdner: env.IMPORT_ORDNER },
+      { key: encryptionKey, importDirectory: env.IMPORT_ORDNER },
     ).catch((err) => {
       console.error(`Import aus Paperless-ngx fehlgeschlagen: ${errorMessage(err)}`);
       return null;

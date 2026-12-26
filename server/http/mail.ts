@@ -25,7 +25,7 @@ import {
 } from "../mail/rules.ts";
 import { matchingSuggestionFor } from "../matching/suggestions.ts";
 import { isConflictError, restrictSuggestionToScope } from "../organization/catalog.ts";
-import { importVorschlagZu } from "../paperless/kern.ts";
+import { loadImportSuggestion } from "../paperless/import-document.ts";
 
 import { accessReporter } from "./access-log.ts";
 import { type App, type AppEnvironment, akteur, encodeFileName, Id, isOwner, MAX_UPLOAD, readForm } from "./common.ts";
@@ -145,7 +145,7 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
       learnedSuggestionFor(umgebung.db, id.data),
       contentForDocument(umgebung.db, id.data),
       aiSuggestionFor(umgebung.db, id.data),
-      importVorschlagZu(umgebung.db, id.data),
+      loadImportSuggestion(umgebung.db, id.data),
     ]);
     // Ein Mitarbeiter sieht nur Tags, Typen und Korrespondenten seines Sichtbereichs, auch nicht die Namen der Regeln,
     // die übersprungen wurden (server/organization/catalog.ts)

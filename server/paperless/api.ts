@@ -1,6 +1,6 @@
 import { MAX_UPLOAD } from "../runtime.ts";
-import type { PaperlessFeld } from "./abbildung.ts";
-import type { PaperlessDokument } from "./kern.ts";
+import type { PaperlessField } from "./field-mapping.ts";
+import type { PaperlessDocument } from "./import-document.ts";
 import { parseManifestJson, readDefaultCurrency, readSelectOptions } from "./manifest.ts";
 
 /*
@@ -64,15 +64,15 @@ async function readBodyUpTo(res: Response, max: number): Promise<Uint8Array> {
 
 export interface PaperlessApi {
   /** Alle Felder, Namen von Tags, Korrespondenten und Dokumenttypen und die Zahl der Dokumente */
-  catalog(): Promise<{ fields: PaperlessFeld[]; names: LookupNames; totalCount: number }>;
+  catalog(): Promise<{ fields: PaperlessField[]; names: LookupNames; totalCount: number }>;
   /** Eine Seite Dokumente (ab 1), aufsteigend nach ID, ohne die schon bekannten */
   page(
     pageNumber: number,
     loadNames: LookupNames,
     bekannt: Set<number>,
-  ): Promise<{ documents: PaperlessDokument[]; hasNextPage: boolean }>;
+  ): Promise<{ documents: PaperlessDocument[]; hasNextPage: boolean }>;
   /** Prüfsumme und Original eines Dokuments, nie die Archivversion */
-  original(d: PaperlessDokument): Promise<{ checksum: string | null; bytes: Uint8Array }>;
+  original(d: PaperlessDocument): Promise<{ checksum: string | null; bytes: Uint8Array }>;
 }
 
 export interface LookupNames {
@@ -112,23 +112,23 @@ type RawDocument = {
 type RawNote = { note: string; created?: string; user?: { username?: string } | number | null };
 
 /** Ein Dokument aus der Liste mit Namen statt IDs */
-function toImportDocument(r: RawDocument, notes: RawNote[], n: LookupNames): PaperlessDokument {
+function toImportDocument(r: RawDocument, notes: RawNote[], n: LookupNames): PaperlessDocument {
   return {
     id: r.id,
-    titel: r.title ?? null,
-    korrespondent: r.correspondent ? (n.correspondents.get(r.correspondent) ?? null) : null,
-    dokumenttyp: r.document_type ? (n.documentTypes.get(r.document_type) ?? null) : null,
+    title: r.title ?? null,
+    correspondent: r.correspondent ? (n.correspondents.get(r.correspondent) ?? null) : null,
+    documentType: r.document_type ? (n.documentTypes.get(r.document_type) ?? null) : null,
     tags: (r.tags ?? []).flatMap((t) => (n.tags.has(t) ? [n.tags.get(t)!] : [])),
     created: r.created ?? null,
     asn: typeof r.archive_serial_number === "number" ? r.archive_serial_number : null,
-    dateiname: r.original_file_name ?? null,
-    pruefsumme: null,
-    notizen: notes.map((x) => ({
+    originalFileName: r.original_file_name ?? null,
+    checksum: null,
+    notes: notes.map((x) => ({
       text: String(x.note ?? ""),
-      autor: typeof x.user === "object" && x.user ? (x.user.username ?? null) : null,
-      erstellt: x.created ?? null,
+      author: typeof x.user === "object" && x.user ? (x.user.username ?? null) : null,
+      created: x.created ?? null,
     })),
-    felder: (r.custom_fields ?? []).map((c) => ({ feldId: c.field, wert: c.value })),
+    fields: (r.custom_fields ?? []).map((c) => ({ fieldId: c.field, value: c.value })),
   };
 }
 
@@ -214,9 +214,9 @@ export function paperlessApi({
       const fields = rawFields.map((f) => ({
         id: f.id,
         name: String(f.name),
-        typ: String(f.data_type),
-        optionen: readSelectOptions(f.extra_data),
-        waehrung: readDefaultCurrency(f.extra_data),
+        type: String(f.data_type),
+        options: readSelectOptions(f.extra_data),
+        currency: readDefaultCurrency(f.extra_data),
       }));
       return { fields, names: { tags, correspondents, documentTypes }, totalCount: Number(firstPage.count ?? 0) };
     },

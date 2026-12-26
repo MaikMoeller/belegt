@@ -1,6 +1,6 @@
 import { sanitizeStoredText } from "../content/invoice.ts";
-import type { PaperlessFeld } from "./abbildung.ts";
-import type { PaperlessDokument } from "./kern.ts";
+import type { PaperlessField } from "./field-mapping.ts";
+import type { PaperlessDocument } from "./import-document.ts";
 
 /*
  * manifest.json aus dem document_exporter von Paperless-ngx (src/documents/management/commands/document_exporter.py):
@@ -13,10 +13,10 @@ import type { PaperlessDokument } from "./kern.ts";
 
 export const EXPORTED_FILE_NAME = "__exported_file_name__";
 
-export type ExportedDocument = PaperlessDokument & { fileName: string | null };
+export type ExportedDocument = PaperlessDocument & { fileName: string | null };
 
 export interface ParsedExport {
-  fields: PaperlessFeld[];
+  fields: PaperlessField[];
   documents: ExportedDocument[];
   /** Dokumente im Papierkorb von Paperless-ngx, nicht übernommen */
   trashCount: number;
@@ -80,16 +80,16 @@ export function parseManifest(parts: unknown[]): ParsedExport {
   const documentTypes = lookupNames("documents.documenttype", "name");
   const tags = lookupNames("documents.tag", "name");
   const users = lookupNames("auth.user", "username");
-  const fields: PaperlessFeld[] = records
+  const fields: PaperlessField[] = records
     .filter((s) => s.model === "documents.customfield")
     .map((s) => ({
       id: s.pk,
       name: text(s.fields.name) ?? `Feld ${s.pk}`,
-      typ: text(s.fields.data_type) ?? "string",
-      optionen: readSelectOptions(s.fields.extra_data),
-      waehrung: readDefaultCurrency(s.fields.extra_data),
+      type: text(s.fields.data_type) ?? "string",
+      options: readSelectOptions(s.fields.extra_data),
+      currency: readDefaultCurrency(s.fields.extra_data),
     }));
-  const fieldTypeById = new Map(fields.map((f) => [f.id, f.typ]));
+  const fieldTypeById = new Map(fields.map((f) => [f.id, f.type]));
 
   const groupByDocument = <T>(model: string, convert: (s: ManifestRecord) => T | null) => {
     const m = new Map<number, T[]>();
@@ -104,13 +104,13 @@ export function parseManifest(parts: unknown[]): ParsedExport {
   const notes = groupByDocument("documents.note", (s) => {
     const t = text(s.fields.note);
     const u = integer(s.fields.user);
-    return t ? { text: t, autor: u === null ? null : (users.get(u) ?? null), erstellt: text(s.fields.created) } : null;
+    return t ? { text: t, author: u === null ? null : (users.get(u) ?? null), created: text(s.fields.created) } : null;
   });
   const values = groupByDocument("documents.customfieldinstance", (s) => {
     const fieldId = integer(s.fields.field);
     if (fieldId === null) return null;
     const column = VALUE_FIELD[fieldTypeById.get(fieldId) ?? ""];
-    return { feldId: fieldId, wert: column ? s.fields[column] : null };
+    return { fieldId: fieldId, value: column ? s.fields[column] : null };
   });
 
   const allDocuments = records.filter((s) => s.model === "documents.document");
@@ -133,16 +133,17 @@ export function parseManifest(parts: unknown[]): ParsedExport {
     const name = (m: Map<number, string>, id: unknown) => (integer(id) === null ? null : (m.get(id as number) ?? null));
     return {
       id: s.pk,
-      titel: text(f.title),
-      korrespondent: name(correspondents, f.correspondent),
-      dokumenttyp: name(documentTypes, f.document_type),
+      title: text(f.title),
+      correspondent: name(correspondents, f.correspondent),
+      documentType: name(documentTypes, f.document_type),
       tags: ids(f.tags).flatMap((t) => (tags.get(t) ? [tags.get(t)!] : [])),
       created: text(f.created),
       asn: integer(f.archive_serial_number),
-      dateiname: text(latest.fields.original_filename) ?? (fileName ? (fileName.split("/").pop() ?? null) : null),
-      pruefsumme: text(latest.fields.checksum),
-      notizen: notes.get(s.pk) ?? [],
-      felder: values.get(s.pk) ?? [],
+      originalFileName:
+        text(latest.fields.original_filename) ?? (fileName ? (fileName.split("/").pop() ?? null) : null),
+      checksum: text(latest.fields.checksum),
+      notes: notes.get(s.pk) ?? [],
+      fields: values.get(s.pk) ?? [],
       fileName,
     };
   });

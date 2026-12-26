@@ -16,7 +16,7 @@ import { normalizePaperlessUrl } from "./api.ts";
  * Ende seines Laufs als <id>.zip im Importordner, den Server und Worker teilen.
  */
 
-export const QuelleEingabe = z.object({
+export const PaperlessSourceInput = z.object({
   name: z.string().trim().min(1).max(200),
   url: z
     .string()
@@ -33,60 +33,67 @@ export const QuelleEingabe = z.object({
   token: z.string().trim().min(1).max(500),
 });
 
-export const ZuordnungEingabe = z.object({
+export const ImportMappingInput = z.object({
   art: z.enum(["dokumenttyp", "tag"]),
   name: z.string().trim().min(1).max(200),
   zielArt: z.enum(RETENTION_KINDS).exclude(["freiwillig"]),
 });
 
-export type PaperlessQuelle = PaperlessSource;
+export type PublicPaperlessSource = PaperlessSource;
 
-const ohneGeheimnis = ({ ciphertext: _, ...q }: typeof paperlessSourcesTable.$inferSelect): PaperlessQuelle => q;
+const withoutCredentials = ({
+  ciphertext: _,
+  ...q
+}: typeof paperlessSourcesTable.$inferSelect): PublicPaperlessSource => q;
 
-export async function quelleAnlegen(
+export async function createPaperlessSource(
   db: Database,
-  schluessel: Buffer,
-  e: z.infer<typeof QuelleEingabe>,
-  akteur: string,
-): Promise<PaperlessQuelle> {
-  const [neu] = await withActor(db, akteur, (tx) =>
+  key: Buffer,
+  e: z.infer<typeof PaperlessSourceInput>,
+  actor: string,
+): Promise<PublicPaperlessSource> {
+  const [created] = await withActor(db, actor, (tx) =>
     tx
       .insert(paperlessSourcesTable)
-      .values({ name: e.name, url: e.url, ciphertext: encrypt(schluessel, Buffer.from(e.token)) })
+      .values({ name: e.name, url: e.url, ciphertext: encrypt(key, Buffer.from(e.token)) })
       .returning(),
   );
-  return ohneGeheimnis(neu!);
+  return withoutCredentials(created!);
 }
 
-export async function quellenListen(db: Database): Promise<PaperlessQuelle[]> {
+export async function listPaperlessSources(db: Database): Promise<PublicPaperlessSource[]> {
   return (await db.select().from(paperlessSourcesTable).orderBy(asc(paperlessSourcesTable.erstelltAm))).map(
-    ohneGeheimnis,
+    withoutCredentials,
   );
 }
 
-const OFFEN = ["wartet", "laeuft"] as const;
+const RUNNABLE_STATUSES = ["wartet", "laeuft"] as const;
 
 /** Ein Fehler, den die Oberfläche zeigen kann (409); keine Klasse, nur ein Error mit Kennung */
-export const belegt = (meldung: string) => Object.assign(new Error(meldung), { belegt: true as const });
-export const istBelegt = (err: unknown): err is Error & { belegt: true } => err instanceof Error && "belegt" in err;
+export const importBusyError = (message: string) => Object.assign(new Error(message), { belegt: true as const });
+export const isImportBusyError = (err: unknown): err is Error & { belegt: true } =>
+  err instanceof Error && "belegt" in err;
 
 /** Startet einen Lauf über die API; läuft für die Quelle schon einer, ein Konflikt */
-export async function apiLaufStarten(db: Database, quelleId: string, akteur: string) {
-  return withActor(db, akteur, async (tx) => {
+export async function createApiImportRun(db: Database, sourceId: string, actor: string) {
+  return withActor(db, actor, async (tx) => {
     // Sperre je Quelle, damit zwei Klicks nicht zwei Läufe anlegen
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`belegt_import:${quelleId}`}, 0))`);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`belegt_import:${sourceId}`}, 0))`);
     const [q] = await tx
       .select({ id: paperlessSourcesTable.id })
       .from(paperlessSourcesTable)
-      .where(eq(paperlessSourcesTable.id, quelleId));
+      .where(eq(paperlessSourcesTable.id, sourceId));
     if (!q) return null;
-    const [offen] = await tx
+    const [activeRun] = await tx
       .select({ id: importRunsTable.id })
       .from(importRunsTable)
-      .where(and(eq(importRunsTable.quelleId, quelleId), inArray(importRunsTable.status, [...OFFEN])));
-    if (offen) throw belegt("Für diese Quelle läuft schon ein Import");
-    const [lauf] = await tx.insert(importRunsTable).values({ art: "api", quelleId, gestartetVon: akteur }).returning();
-    return lauf!;
+      .where(and(eq(importRunsTable.quelleId, sourceId), inArray(importRunsTable.status, [...RUNNABLE_STATUSES])));
+    if (activeRun) throw importBusyError("Für diese Quelle läuft schon ein Import");
+    const [run] = await tx
+      .insert(importRunsTable)
+      .values({ art: "api", quelleId: sourceId, gestartetVon: actor })
+      .returning();
+    return run!;
   });
 }
 
@@ -94,39 +101,42 @@ export async function apiLaufStarten(db: Database, quelleId: string, akteur: str
  * Legt den Lauf für einen hochgeladenen Export an. ablegen legt die Datei unter exportPfad, bevor der Lauf sichtbar wird
  * (in derselben Transaktion): Der Worker findet nie einen Lauf ohne seine Datei.
  */
-export async function exportLaufAnlegen(
+export async function createExportImportRun(
   db: Database,
   dateiname: string | null,
-  akteur: string,
+  actor: string,
   ablegen: (importId: string) => Promise<void>,
 ) {
-  return withActor(db, akteur, async (tx) => {
-    const [lauf] = await tx
+  return withActor(db, actor, async (tx) => {
+    const [run] = await tx
       .insert(importRunsTable)
-      .values({ art: "export", dateiname: dateiname?.slice(0, 300) || null, gestartetVon: akteur })
+      .values({ art: "export", dateiname: dateiname?.slice(0, 300) || null, gestartetVon: actor })
       .returning();
-    await ablegen(lauf!.id);
-    return lauf!;
+    await ablegen(run!.id);
+    return run!;
   });
 }
 
-export const exportPfad = (ordner: string, importId: string) => join(ordner, `${importId}.zip`);
+export const importArchivePath = (folder: string, importId: string) => join(folder, `${importId}.zip`);
 
 /** Entfernt den Export eines Laufs aus dem Importordner; fehlt er schon, auch gut */
-export const exportEntfernen = (ordner: string | undefined, importId: string) =>
-  ordner ? rm(exportPfad(ordner, importId), { force: true }) : Promise.resolve();
+export const removeImportArchive = (folder: string | undefined, importId: string) =>
+  folder ? rm(importArchivePath(folder, importId), { force: true }) : Promise.resolve();
 
-export type Lauf = ImportRun;
+export type PaperlessImportRun = ImportRun;
 
 /** Die Läufe, neueste zuerst, mit ihren Zahlen */
-export async function laeufeListen(db: Database, { limit = 50 }: { limit?: number } = {}): Promise<Lauf[]> {
-  const zeilen = await db.execute<{
+export async function listImportRuns(
+  db: Database,
+  { limit = 50 }: { limit?: number } = {},
+): Promise<PaperlessImportRun[]> {
+  const rows = await db.execute<{
     id: string;
-    art: Lauf["art"];
+    art: PaperlessImportRun["art"];
     quelle_id: string | null;
     quelle: string | null;
     dateiname: string | null;
-    status: Lauf["status"];
+    status: PaperlessImportRun["status"];
     gesamt: number | null;
     neu: string;
     doppelt: string;
@@ -152,7 +162,7 @@ export async function laeufeListen(db: Database, { limit = 50 }: { limit?: numbe
      order by i.erstellt_am desc, i.id desc
      limit ${limit}`);
   const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
-  return [...zeilen].map((z) => ({
+  return [...rows].map((z) => ({
     id: z.id,
     art: z.art,
     quelleId: z.quelle_id,
@@ -174,33 +184,33 @@ export async function laeufeListen(db: Database, { limit = 50 }: { limit?: numbe
 }
 
 /** Fehler eines Laufs mit Grund, in der Reihenfolge der Paperless-IDs */
-export async function fehlerListen(db: Database, importId: string): Promise<ImportError[]> {
-  const zeilen = await db.execute<{ paperless_id: number; titel: string | null; grund: string }>(sql`
+export async function listImportErrors(db: Database, importId: string): Promise<ImportError[]> {
+  const rows = await db.execute<{ paperless_id: number; titel: string | null; grund: string }>(sql`
     select paperless_id, titel, grund from import_eintraege
      where import_id = ${importId} and ergebnis = 'fehler' order by paperless_id limit 1000`);
-  return [...zeilen].map((z) => ({ paperlessId: Number(z.paperless_id), titel: z.titel, grund: z.grund }));
+  return [...rows].map((z) => ({ paperlessId: Number(z.paperless_id), titel: z.titel, grund: z.grund }));
 }
 
 /**
  * Bricht einen Lauf ab: wartet er noch, sofort (und der Export wird entfernt); läuft er, hört der Worker nach dem
  * laufenden Dokument auf. false, wenn es keinen offenen Lauf mit dieser ID gibt.
  */
-export async function abbrechen(db: Database, importId: string, akteur: string, importOrdner?: string) {
-  const sofort = await withActor(db, akteur, (tx) =>
+export async function cancelImportRun(db: Database, importId: string, actor: string, importDirectory?: string) {
+  const cancelled = await withActor(db, actor, (tx) =>
     tx
       .update(importRunsTable)
-      .set({ status: "abgebrochen", abbrechenVon: akteur, beendetAm: sql`now()` })
+      .set({ status: "abgebrochen", abbrechenVon: actor, beendetAm: sql`now()` })
       .where(and(eq(importRunsTable.id, importId), eq(importRunsTable.status, "wartet")))
       .returning({ id: importRunsTable.id, art: importRunsTable.art }),
   );
-  if (sofort[0]) {
-    if (sofort[0].art === "export") await exportEntfernen(importOrdner, importId);
+  if (cancelled[0]) {
+    if (cancelled[0].art === "export") await removeImportArchive(importDirectory, importId);
     return true;
   }
-  const spaeter = await withActor(db, akteur, (tx) =>
+  const requested = await withActor(db, actor, (tx) =>
     tx
       .update(importRunsTable)
-      .set({ abbrechenVon: akteur })
+      .set({ abbrechenVon: actor })
       .where(
         and(
           eq(importRunsTable.id, importId),
@@ -210,35 +220,35 @@ export async function abbrechen(db: Database, importId: string, akteur: string, 
       )
       .returning({ id: importRunsTable.id }),
   );
-  return spaeter.length > 0;
+  return requested.length > 0;
 }
 
-export async function zuordnungenListen(db: Database) {
+export async function listImportMappings(db: Database) {
   return db
     .select()
     .from(importMappingsTable)
     .orderBy(asc(importMappingsTable.art), asc(sql`lower(${importMappingsTable.name})`));
 }
 
-export async function zuordnungAnlegen(db: Database, e: z.infer<typeof ZuordnungEingabe>, akteur: string) {
+export async function createImportMapping(db: Database, e: z.infer<typeof ImportMappingInput>, actor: string) {
   try {
-    const [neu] = await withActor(db, akteur, (tx) => tx.insert(importMappingsTable).values(e).returning());
-    return neu!;
+    const [created] = await withActor(db, actor, (tx) => tx.insert(importMappingsTable).values(e).returning());
+    return created!;
   } catch (err) {
     const c = err as { code?: string; cause?: { code?: string } };
-    if ((c.code ?? c.cause?.code) === "23505") throw belegt("Für diesen Namen gibt es schon eine Zuordnung");
+    if ((c.code ?? c.cause?.code) === "23505") throw importBusyError("Für diesen Namen gibt es schon eine Zuordnung");
     throw err;
   }
 }
 
-export async function zuordnungLoeschen(db: Database, id: string, akteur: string): Promise<boolean> {
-  const weg = await withActor(db, akteur, (tx) =>
+export async function deleteImportMapping(db: Database, id: string, actor: string): Promise<boolean> {
+  const removed = await withActor(db, actor, (tx) =>
     tx.delete(importMappingsTable).where(eq(importMappingsTable.id, id)).returning({ id: importMappingsTable.id }),
   );
-  return weg.length > 0;
+  return removed.length > 0;
 }
 
 /** Für die Verfahrensdokumentation: abgeschlossene und laufende Läufe mit Zahlen, älteste zuerst */
-export async function laeufeFuerVerfahrensdoku(db: Database) {
-  return (await laeufeListen(db, { limit: 500 })).filter((l) => l.status !== "wartet").reverse();
+export async function listImportsForProcedureDocumentation(db: Database) {
+  return (await listImportRuns(db, { limit: 500 })).filter((l) => l.status !== "wartet").reverse();
 }

@@ -23,7 +23,7 @@ import { createTestMailboxes } from "../server/mail/test-mailboxes.ts";
 import { testMicrosoft, testUser } from "../server/mail/test-microsoft.ts";
 import { createMatchingSuggestions } from "../server/matching/suggestions.ts";
 import { createSmtpSender } from "../server/notifications/smtp.ts";
-import { naechsterImport } from "../server/paperless/ausfuehren.ts";
+import { runNextImport } from "../server/paperless/run-import.ts";
 import { testPaperless } from "../server/paperless/test-paperless.ts";
 import { generatePreviews } from "../server/preview/preview.ts";
 import { generateThumbnails } from "../server/thumbnails/thumbnails.ts";
@@ -293,5 +293,5 @@ await testPaperless({
   ],
 });
 // Statt des Workers: Importe aus Paperless-ngx
-immerWieder(() => naechsterImport({ db, speicher }, { schluessel, importOrdner }));
+immerWieder(() => runNextImport({ db, speicher }, { key: schluessel, importDirectory: importOrdner }));
 console.log(`E2E-Server auf Port ${port}`);

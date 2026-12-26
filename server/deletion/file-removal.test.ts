@@ -11,7 +11,7 @@ import type { DocumentEnvironment } from "../documents/documents.ts";
 import { ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
 import { ingestMail } from "../mail/mail-import.ts";
 import { deriveDocuments } from "../page-editing/derivations.ts";
-import { dokumentUebernehmen } from "../paperless/kern.ts";
+import { importDocument } from "../paperless/import-document.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { beantragen, entfernenNachholen } from "./deletion.ts";
@@ -95,19 +95,19 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
         const bytes = bytesOf("aus Paperless");
         const document = {
           id: 1,
-          dateiname: "p.txt",
-          pruefsumme: sha256Of(bytes),
-          titel: "P",
-          korrespondent: null,
-          dokumenttyp: null,
+          originalFileName: "p.txt",
+          checksum: sha256Of(bytes),
+          title: "P",
+          correspondent: null,
+          documentType: null,
           tags: [],
           created: null,
-          felder: [],
+          fields: [],
           asn: null,
-          notizen: [],
+          notes: [],
         };
-        const prepared = { felder: new Map(), zuordnungen: [] };
-        const r = await dokumentUebernehmen(e, run!.id, prepared as never, document as never, bytes);
+        const prepared = { fields: new Map(), mappings: [] };
+        const r = await importDocument(e, run!.id, prepared as never, document as never, bytes);
         expect(r.ergebnis).toBe("uebernommen");
       },
     ],
