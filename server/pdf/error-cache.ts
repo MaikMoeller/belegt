@@ -8,7 +8,7 @@ import type { PdfErrorCode } from "@speicherstadt/pdf";
  */
 
 /** Liegt am Dokument und kommt wieder; busy und closed sind beim nächsten Versuch vorbei, eine fehlende Seite kostet nichts */
-const BLEIBEND: ReadonlySet<PdfErrorCode> = new Set([
+const PERSISTENT_ERRORS: ReadonlySet<PdfErrorCode> = new Set([
   "unreadable",
   "password",
   "too-large",
@@ -17,7 +17,7 @@ const BLEIBEND: ReadonlySet<PdfErrorCode> = new Set([
   "crashed",
 ]);
 
-export function fehlerMerker({
+export function createErrorCache({
   dauerMs = 10 * 60_000,
   max = 1000,
   jetzt = Date.now,
@@ -39,7 +39,7 @@ export function fehlerMerker({
     },
     /** Hält den Fehler fest; das Ergebnis sagt, zum wievielten Mal innerhalb der Dauer (0: nicht gemerkt) */
     merken(schluessel: string, code: PdfErrorCode): number {
-      if (!BLEIBEND.has(code)) return 0;
+      if (!PERSISTENT_ERRORS.has(code)) return 0;
       const bisher = gemerkt.get(schluessel);
       const anzahl = bisher && bisher.bis >= jetzt() ? bisher.anzahl + 1 : 1;
       gemerkt.delete(schluessel);
@@ -54,4 +54,4 @@ export function fehlerMerker({
   };
 }
 
-export type FehlerMerker = ReturnType<typeof fehlerMerker>;
+export type ErrorCache = ReturnType<typeof createErrorCache>;

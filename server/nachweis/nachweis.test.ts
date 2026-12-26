@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { einordnen } from "../einordnung/einordnung.ts";
 import { beantragen } from "../loeschung/loeschung.ts";
-import { pdfText } from "../pdf/leser.ts";
+import { pdfText } from "../pdf/reader.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { wrapText } from "./nachweis-pdf.ts";

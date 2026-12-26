@@ -1,4 +1,4 @@
-import { leserSchliessen } from "./pdf/leser.ts";
+import { closeReaders } from "./pdf/reader.ts";
 
 /**
  * Beim Herunterfahren (SIGTERM von Docker, SIGINT im Terminal): Die Arbeitsprozesse der Leser für PDFs enden gleich mit,
@@ -8,7 +8,7 @@ import { leserSchliessen } from "./pdf/leser.ts";
 export function onShutdown(finish: () => Promise<unknown>, graceMs = 3_000): void {
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.once(signal, async () => {
-      leserSchliessen();
+      closeReaders();
       await Promise.race([
         finish().catch((err) => console.error(`Beenden: ${err instanceof Error ? err.message : err}`)),
         Bun.sleep(graceMs),

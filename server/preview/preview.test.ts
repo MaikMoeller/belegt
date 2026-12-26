@@ -6,7 +6,7 @@ import { OFFICE_MIME_TYPES } from "../documents/office.ts";
 import { testApp } from "../test-app.ts";
 import { cfbFile } from "../test-cfb.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { type Abfragen, ansichtenErzeugen, MAX_ANSICHT, zuPdf } from "./ansicht.ts";
+import { convertToPdf, type FetchRequest, generatePreviews, MAX_PREVIEW_BYTES } from "./preview.ts";
 
 /** Eine alte Office-Datei mit ihrem Hauptstream unter der Wurzel */
 // Mit inhalt eine eigene Datei: Dieselbe nimmt Belegt nur einmal auf (server/documents/duplicates.ts)
@@ -29,7 +29,7 @@ async function pdfMit(text: string) {
 /** Ein Vorschau-Dienst, der festhält, was ankommt */
 function dienst(antwort: (name: string) => Response | Promise<Response>) {
   const anfragen: { url: string; name: string; groesse: number }[] = [];
-  const abfragen: Abfragen = async (url, init) => {
+  const abfragen: FetchRequest = async (url, init) => {
     if (url.endsWith("/health")) return antwort("/health");
     const datei = (init.body as FormData).get("files") as File;
     anfragen.push({ url, name: datei.name, groesse: datei.size });
@@ -51,15 +51,15 @@ describe("Ansicht als PDF für Office-Dateien", () => {
   it("schickt die Datei mit passender Endung an den Dienst und nimmt nur ein PDF zurück", async () => {
     const pdf = await pdfMit("Ansicht");
     const d = dienst(() => new Response(pdf));
-    expect(await zuPdf(docx(), OFFICE_MIME_TYPES.docx, "http://vorschau:3000", d)).toEqual(new Uint8Array(pdf));
-    await zuPdf(cfb("WordDocument"), LEGACY_OFFICE_MIME_TYPES.doc, "http://vorschau:3000/", d);
+    expect(await convertToPdf(docx(), OFFICE_MIME_TYPES.docx, "http://vorschau:3000", d)).toEqual(new Uint8Array(pdf));
+    await convertToPdf(cfb("WordDocument"), LEGACY_OFFICE_MIME_TYPES.doc, "http://vorschau:3000/", d);
     expect(d.anfragen.map((a) => [a.url, a.name])).toEqual([
       ["http://vorschau:3000/forms/libreoffice/convert", "dokument.docx"],
       ["http://vorschau:3000/forms/libreoffice/convert", "dokument.doc"],
     ]);
 
     await expect(
-      zuPdf(
+      convertToPdf(
         docx(),
         OFFICE_MIME_TYPES.docx,
         "http://v",
@@ -67,37 +67,37 @@ describe("Ansicht als PDF für Office-Dateien", () => {
       ),
     ).rejects.toThrow("kein PDF");
     await expect(
-      zuPdf(
+      convertToPdf(
         docx(),
         OFFICE_MIME_TYPES.docx,
         "http://v",
         dienst(() => new Response("kaputt", { status: 400 })),
       ),
     ).rejects.toThrow("Nicht umwandelbar (400)");
-    const riesig = new Response(new Uint8Array(8), { headers: { "content-length": String(MAX_ANSICHT + 1) } });
+    const riesig = new Response(new Uint8Array(8), { headers: { "content-length": String(MAX_PREVIEW_BYTES + 1) } });
     await expect(
-      zuPdf(
+      convertToPdf(
         docx(),
         OFFICE_MIME_TYPES.docx,
         "http://v",
         dienst(() => riesig),
       ),
     ).rejects.toThrow("zu groß");
-    await expect(zuPdf(strToU8("x"), "text/plain", "http://v", d)).rejects.toThrow("Keine Ansicht");
+    await expect(convertToPdf(strToU8("x"), "text/plain", "http://v", d)).rejects.toThrow("Keine Ansicht");
   });
 
   it("hält eigenes Zeitlimit beim gesunden Dienst für einen Fehler der Datei, sonst für einen Ausfall", async () => {
     const zeitlimit =
-      (gesund: boolean): Abfragen =>
+      (gesund: boolean): FetchRequest =>
       async (url) => {
         if (url.endsWith("/health")) return new Response("", { status: gesund ? 200 : 503 });
         throw new DOMException("Zeitlimit", "TimeoutError");
       };
-    await expect(zuPdf(docx(), OFFICE_MIME_TYPES.docx, "http://v", { abfragen: zeitlimit(true) })).rejects.toThrow(
-      "Nicht umwandelbar (Zeitlimit)",
-    );
     await expect(
-      zuPdf(docx(), OFFICE_MIME_TYPES.docx, "http://v", { abfragen: zeitlimit(false) }),
+      convertToPdf(docx(), OFFICE_MIME_TYPES.docx, "http://v", { abfragen: zeitlimit(true) }),
+    ).rejects.toThrow("Nicht umwandelbar (Zeitlimit)");
+    await expect(
+      convertToPdf(docx(), OFFICE_MIME_TYPES.docx, "http://v", { abfragen: zeitlimit(false) }),
     ).rejects.toMatchObject({
       unavailable: true,
     });
@@ -131,7 +131,7 @@ describe.skipIf(!testDatenbankUrl)("Ansichten gegen Postgres", () => {
     await hoch(await pdfMit("schon ein PDF"), "rechnung.pdf");
 
     const weg = dienst(() => new Response("", { status: 503 }));
-    expect(await ansichtenErzeugen(t, "http://vorschau", { abfragen: weg.abfragen })).toMatchObject({
+    expect(await generatePreviews(t, "http://vorschau", { abfragen: weg.abfragen })).toMatchObject({
       erzeugt: 0,
       fehler: 0,
       meldung: "Vorschau-Dienst antwortet 503",
@@ -143,10 +143,10 @@ describe.skipIf(!testDatenbankUrl)("Ansichten gegen Postgres", () => {
       "dokument.doc": await pdfMit("Mietvertrag Lagerhalle Altbestand"),
     };
     const da = dienst((name) => new Response(pdfs[name]));
-    expect(await ansichtenErzeugen(t, "http://vorschau", { abfragen: da.abfragen })).toEqual({ erzeugt: 2, fehler: 0 });
+    expect(await generatePreviews(t, "http://vorschau", { abfragen: da.abfragen })).toEqual({ erzeugt: 2, fehler: 0 });
     // Das PDF geht nicht an den Dienst, und ein zweiter Lauf fragt nichts mehr
     expect(da.anfragen.map((a) => a.name).sort()).toEqual(["dokument.doc", "dokument.docx"]);
-    expect(await ansichtenErzeugen(t, "http://vorschau", { abfragen: da.abfragen })).toEqual({ erzeugt: 0, fehler: 0 });
+    expect(await generatePreviews(t, "http://vorschau", { abfragen: da.abfragen })).toEqual({ erzeugt: 0, fehler: 0 });
 
     expect((await (await als(`/api/dokumente/${neu.id}`)).json()).ansicht).toBe(true);
     const res = await als(`/api/dokumente/${neu.id}/ansicht`);
@@ -165,13 +165,13 @@ describe.skipIf(!testDatenbankUrl)("Ansichten gegen Postgres", () => {
   it("hält nichts fest, wenn die Warteschlange voll ist oder der Speicher kurz fehlt", async () => {
     const d = await hoch(cfb("Workbook", "warten"), "warten.xls");
     const voll = dienst(() => new Response("", { status: 429 }));
-    expect(await ansichtenErzeugen(t, "http://vorschau", { abfragen: voll.abfragen })).toMatchObject({
+    expect(await generatePreviews(t, "http://vorschau", { abfragen: voll.abfragen })).toMatchObject({
       erzeugt: 0,
       fehler: 0,
       meldung: "Vorschau-Dienst ausgelastet (429)",
     });
     const ohneSpeicher = { db: t.db, speicher: { ...t.speicher, laden: () => Promise.reject(new Error("S3 weg")) } };
-    expect(await ansichtenErzeugen(ohneSpeicher, "http://vorschau", { abfragen: voll.abfragen })).toMatchObject({
+    expect(await generatePreviews(ohneSpeicher, "http://vorschau", { abfragen: voll.abfragen })).toMatchObject({
       erzeugt: 0,
       fehler: 0,
       meldung: "Speicher nicht erreichbar",
@@ -179,7 +179,7 @@ describe.skipIf(!testDatenbankUrl)("Ansichten gegen Postgres", () => {
     expect(await t.sql`select 1 from ansichten where dokument_id = ${d.id}`).toHaveLength(0);
     const pdf = await pdfMit("Später umgewandelt");
     expect(
-      await ansichtenErzeugen(t, "http://vorschau", { abfragen: dienst(() => new Response(pdf)).abfragen }),
+      await generatePreviews(t, "http://vorschau", { abfragen: dienst(() => new Response(pdf)).abfragen }),
     ).toEqual({
       erzeugt: 1,
       fehler: 0,
@@ -189,15 +189,15 @@ describe.skipIf(!testDatenbankUrl)("Ansichten gegen Postgres", () => {
   it("hält fest, was nicht umwandelbar ist, und fragt dafür nicht wieder", async () => {
     const kaputt = await hoch(cfb("PowerPoint Document", "kaputt"), "kaputt.ppt");
     const d = dienst(() => new Response("Fehler beim Umwandeln", { status: 400 }));
-    expect(await ansichtenErzeugen(t, "http://vorschau", { abfragen: d.abfragen })).toEqual({ erzeugt: 0, fehler: 1 });
-    expect(await ansichtenErzeugen(t, "http://vorschau", { abfragen: d.abfragen })).toEqual({ erzeugt: 0, fehler: 0 });
+    expect(await generatePreviews(t, "http://vorschau", { abfragen: d.abfragen })).toEqual({ erzeugt: 0, fehler: 1 });
+    expect(await generatePreviews(t, "http://vorschau", { abfragen: d.abfragen })).toEqual({ erzeugt: 0, fehler: 0 });
     expect((await (await als(`/api/dokumente/${kaputt.id}`)).json()).ansicht).toBe(false);
   });
 
   it("löscht die Ansicht mit dem Dokument", async () => {
     const d = await hoch(cfb("Workbook", "liste"), "liste.xls");
     const pdf = await pdfMit("Inventurliste Sägewerk");
-    await ansichtenErzeugen(t, "http://vorschau", { abfragen: dienst(() => new Response(pdf)).abfragen });
+    await generatePreviews(t, "http://vorschau", { abfragen: dienst(() => new Response(pdf)).abfragen });
     expect((await als(`/api/dokumente/${d.id}/ansicht`)).status).toBe(200);
     await als(`/api/dokumente/${d.id}/einordnung`, {
       method: "POST",
@@ -250,7 +250,7 @@ describe.skipIf(!testDatenbankUrl)("Ansichten gegen Postgres", () => {
     const leicht = await hoch(docx("Leicht"), "leicht.docx");
     const pdf = await pdfMit("Leicht");
     const d = dienst((name) => (name === "dokument.rtf" ? new Response("", { status: 503 }) : new Response(pdf)));
-    for (let lauf = 0; lauf < 3; lauf++) await ansichtenErzeugen(t, "http://vorschau", { abfragen: d.abfragen });
+    for (let lauf = 0; lauf < 3; lauf++) await generatePreviews(t, "http://vorschau", { abfragen: d.abfragen });
     expect((await (await als(`/api/dokumente/${leicht.id}`)).json()).ansicht).toBe(true);
     expect(await t.sql`select fehler from ansichten where dokument_id = ${schwer.id}`).toEqual([
       { fehler: "Nicht umwandelbar (503)" },
@@ -261,7 +261,7 @@ describe.skipIf(!testDatenbankUrl)("Ansichten gegen Postgres", () => {
   it("wartet weiter, wenn der Dienst 503 antwortet und auch sein Gesundheitscheck scheitert", async () => {
     const spaeter = await hoch(strToU8("{\\rtf1\\ansi Spaeter}"), "spaeter.rtf");
     const d = dienst(() => new Response("", { status: 503 }));
-    expect(await ansichtenErzeugen(t, "http://vorschau", { abfragen: d.abfragen })).toMatchObject({ erzeugt: 0 });
+    expect(await generatePreviews(t, "http://vorschau", { abfragen: d.abfragen })).toMatchObject({ erzeugt: 0 });
     expect(await t.sql`select 1 from ansichten where dokument_id = ${spaeter.id}`).toHaveLength(0);
   });
 });
@@ -297,9 +297,9 @@ describe.skipIf(!process.env.VORSCHAU_TEST_URL)("Ansicht mit dem echten Vorschau
 
   it("wandelt Word und RTF in ein PDF mit demselben Text", async () => {
     const { readContent: lesen } = await import("../content/content.ts");
-    const word = await zuPdf(docxVollstaendig(), OFFICE_MIME_TYPES.docx, url);
+    const word = await convertToPdf(docxVollstaendig(), OFFICE_MIME_TYPES.docx, url);
     expect((await lesen(word, "application/pdf")).text).toContain("Wartungsvertrag Kesselanlage");
-    const rtf = await zuPdf(strToU8("{\\rtf1\\ansi Inventur Holzlager}"), LEGACY_OFFICE_MIME_TYPES.rtf, url);
+    const rtf = await convertToPdf(strToU8("{\\rtf1\\ansi Inventur Holzlager}"), LEGACY_OFFICE_MIME_TYPES.rtf, url);
     expect((await lesen(rtf, "application/pdf")).text).toContain("Inventur Holzlager");
   }, 120_000);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reihenJePerson } from "./reihe.ts";
+import { createUserQueues } from "./user-queues.ts";
 
 /** Ein Auftrag, der erst endet, wenn der Test es sagt */
 function offenerAuftrag<T>() {
@@ -14,7 +14,7 @@ function offenerAuftrag<T>() {
 
 describe("Reihen je Person vor dem Leser für PDFs", () => {
   it("gibt den Platz eines fertigen Auftrags wieder frei, auch den eines gescheiterten", async () => {
-    const reihen = reihenJePerson(2);
+    const reihen = createUserQueues(2);
     const erster = offenerAuftrag<string>();
     const zweiter = offenerAuftrag<string>();
     const a = reihen.einreihen("anna", erster.arbeit);
@@ -37,7 +37,7 @@ describe("Reihen je Person vor dem Leser für PDFs", () => {
   });
 
   it("ein Auftrag, der scheitert, hält die Aufträge der Person dahinter nicht an", async () => {
-    const reihen = reihenJePerson(10);
+    const reihen = createUserQueues(10);
     const kaputt = offenerAuftrag<string>();
     const danach = offenerAuftrag<string>();
     const a = reihen.einreihen("anna", kaputt.arbeit);

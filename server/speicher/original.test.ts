@@ -2,16 +2,16 @@ import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ansichtenErzeugen } from "../ansicht/ansicht.ts";
 import { archivfassungenErzeugen } from "../archivfassung/archivfassung.ts";
 import { extractPendingContent } from "../content/content.ts";
 import { isOcrAvailable } from "../content/ocr.ts";
 import { type DocumentEnvironment, ingestDocument } from "../documents/documents.ts";
 import { erechnungenPruefen } from "../erechnung/pruefung.ts";
+import { generatePreviews } from "../preview/preview.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { photoPdf } from "../test-pdf.ts";
-import { vorschaubilderErzeugen } from "../vorschaubild/vorschaubild.ts";
+import { generateThumbnails } from "../thumbnails/thumbnails.ts";
 import { retryStorageErrors } from "./original.ts";
 
 type App = Awaited<ReturnType<typeof testApp>>;
@@ -47,13 +47,13 @@ const STEPS: Record<string, Step> = {
     table: "vorschaubilder",
     done: "bild is not null",
     file: pdf,
-    run: (env) => vorschaubilderErzeugen(env),
+    run: (env) => generateThumbnails(env),
   },
   Ansicht: {
     table: "ansichten",
     done: "pdf is not null",
     file: async (n) => ({ bytes: docx(n), fileName: `${n}.docx` }),
-    run: async (env) => ansichtenErzeugen(env, "http://v", { abfragen: async () => new Response("%PDF-1.7") }),
+    run: async (env) => generatePreviews(env, "http://v", { abfragen: async () => new Response("%PDF-1.7") }),
   },
   "E-Rechnung": {
     table: "erechnung_pruefungen",

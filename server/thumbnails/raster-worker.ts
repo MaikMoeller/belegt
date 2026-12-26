@@ -1,4 +1,4 @@
-import { bildAlsPdf } from "./raster.ts";
+import { imageToPdf } from "./raster.ts";
 
 /*
  * Bettet ein Bild in einem eigenen Prozess in ein PDF (siehe vorschaubild in raster.ts): Bild auf stdin, Typ als
@@ -6,4 +6,4 @@ import { bildAlsPdf } from "./raster.ts";
  */
 const [mimeType = ""] = process.argv.slice(2);
 const bytes = new Uint8Array(await new Response(Bun.stdin.stream()).arrayBuffer());
-process.stdout.write(Buffer.from(await bildAlsPdf(bytes, mimeType)).toString("base64"));
+process.stdout.write(Buffer.from(await imageToPdf(bytes, mimeType)).toString("base64"));

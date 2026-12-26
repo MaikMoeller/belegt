@@ -2,10 +2,10 @@ import { eq, sql } from "drizzle-orm";
 import { sanitizeStoredText } from "../content/invoice.ts";
 import { thumbnailsTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import { voruebergehend } from "../pdf/leser.ts";
+import { isTransientPdfError } from "../pdf/reader.ts";
 import { loadOriginal } from "../speicher/original.ts";
 import { isUnavailable } from "../unavailable.ts";
-import { BILDER, seitenzahl, vorschaubild } from "./raster.ts";
+import { IMAGE_TYPES, pageCount, renderThumbnail } from "./raster.ts";
 
 /*
  * Vorschaubilder für Liste und Kacheln, erzeugt im Worker: die erste Seite eines PDFs, ein verkleinertes JPEG oder PNG
@@ -14,19 +14,19 @@ import { BILDER, seitenzahl, vorschaubild } from "./raster.ts";
  */
 
 /** Größer wird kein Vorschaubild gespeichert; 300 px breit sind es meist 20 bis 60 KB */
-export const MAX_VORSCHAUBILD = 1024 * 1024;
+export const MAX_THUMBNAIL_BYTES = 1024 * 1024;
 
 /**
  * Erzeugt Vorschaubilder für Dokumente ohne, die nicht gelöscht sind. Ein Fehler der Datei wird festgehalten, damit sie
  * nicht in jedem Lauf wieder scheitert; fehlt der Speicher kurz oder ist der Leser für PDFs gerade nicht zu haben, endet
  * der Lauf ohne Eintrag.
  */
-export async function vorschaubilderErzeugen(
+export async function generateThumbnails(
   { db, speicher }: DocumentEnvironment,
   { stapel = 10, zeitlimit }: { stapel?: number; zeitlimit?: number } = {},
 ) {
   const typen = sql`array[${sql.join(
-    ["application/pdf", ...BILDER].map((t) => sql`${t}`),
+    ["application/pdf", ...IMAGE_TYPES].map((t) => sql`${t}`),
     sql`, `,
   )}]::text[]`;
   const offen = await db.execute<{ id: string; sha256: string; mime_type: string; ansicht: boolean }>(sql`
@@ -49,12 +49,12 @@ export async function vorschaubilderErzeugen(
             .then(([a]) => new Uint8Array(a!.pdf))
         : await loadOriginal({ db, speicher }, d.sha256);
       const typ = d.ansicht ? "application/pdf" : d.mime_type;
-      bild = await vorschaubild(quelle, typ, zeitlimit);
+      bild = await renderThumbnail(quelle, typ, zeitlimit);
       // Die Seitenzahl nebenbei; fehlt sie, bleibt das Bild trotzdem
-      if (typ === "application/pdf") seiten = await seitenzahl(quelle).catch(() => null);
-      if (bild.byteLength > MAX_VORSCHAUBILD) throw new Error("Vorschaubild zu groß");
+      if (typ === "application/pdf") seiten = await pageCount(quelle).catch(() => null);
+      if (bild.byteLength > MAX_THUMBNAIL_BYTES) throw new Error("Vorschaubild zu groß");
     } catch (err) {
-      if (isUnavailable(err) || (err instanceof Error && voruebergehend(err)))
+      if (isUnavailable(err) || (err instanceof Error && isTransientPdfError(err)))
         return { erzeugt, fehler, meldung: err.message };
       const meldung = sanitizeStoredText(
         (err instanceof Error ? err.message : "Kein Vorschaubild").split("\n")[0]!.slice(0, 300),
@@ -73,7 +73,7 @@ export async function vorschaubilderErzeugen(
 }
 
 /** Das Vorschaubild eines Dokuments (PNG oder JPEG, siehe bildTyp), null ohne (noch nicht erzeugt, nicht möglich) */
-export async function vorschaubildZu(db: DocumentEnvironment["db"], dokumentId: string): Promise<Uint8Array | null> {
+export async function getThumbnail(db: DocumentEnvironment["db"], dokumentId: string): Promise<Uint8Array | null> {
   const [v] = await db
     .select({ bild: thumbnailsTable.bild })
     .from(thumbnailsTable)

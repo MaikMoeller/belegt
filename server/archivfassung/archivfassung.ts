@@ -7,7 +7,7 @@ import { sanitizeStoredText } from "../content/invoice.ts";
 import { isOcrAvailable, runProcess } from "../content/ocr.ts";
 import { archiveCopiesTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import { eingedeutscht, voruebergehend } from "../pdf/leser.ts";
+import { isTransientPdfError, localizePdfError } from "../pdf/reader.ts";
 import { loadOriginal } from "../speicher/original.ts";
 import { isUnavailable } from "../unavailable.ts";
 import { bildAblegen, type Fassung, fassungsTyp, MAX_ARCHIVFASSUNG, pdfRastern } from "./erzeugen.ts";
@@ -48,7 +48,7 @@ export async function archivfassungImKind(
     const seiten = mimeType === "application/pdf";
     const bilder = seiten
       ? await pdfRastern(bytes, ordner, { frist }).catch((err) => {
-          throw eingedeutscht(err);
+          throw localizePdfError(err);
         })
       : await bildAblegen(bytes, mimeType, ordner);
     const rest = Math.max(1, frist - Date.now());
@@ -82,7 +82,7 @@ export async function archivfassungenErzeugen(
       const bytes = await loadOriginal({ db, speicher }, d.sha256);
       fassung = await archivfassungImKind(bytes, d.mime_type, zeitlimit);
     } catch (err) {
-      if (isUnavailable(err) || (err instanceof Error && voruebergehend(err)))
+      if (isUnavailable(err) || (err instanceof Error && isTransientPdfError(err)))
         return { erzeugt, fehler, meldung: err.message };
       const meldung = sanitizeStoredText(
         (err instanceof Error ? err.message : "Keine Archivfassung").split("\n")[0]!.slice(0, 300),

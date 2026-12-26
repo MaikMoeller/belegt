@@ -6,7 +6,7 @@
  */
 
 /** Reihen je Person mit höchstens max Aufträgen, die zugleich laufen oder warten */
-export function reihenJePerson(max: number) {
+export function createUserQueues(max: number) {
   const offen = new Map<string, number>();
   /** Je Person das Ende ihres zuletzt eingereihten Auftrags */
   const enden = new Map<string, Promise<void>>();

@@ -10,7 +10,7 @@ import { detectMimeType } from "../documents/mime-type.ts";
 import { OFFICE_MIME_TYPES, officeText } from "../documents/office.ts";
 import { looksLikeMail } from "../mail/bcc.ts";
 import { withoutBcc } from "../mail/mail-head.ts";
-import { eingedeutscht, pdfText, voruebergehend } from "../pdf/leser.ts";
+import { isTransientPdfError, localizePdfError, pdfText } from "../pdf/reader.ts";
 import { loadOriginal } from "../speicher/original.ts";
 import { isUnavailable } from "../unavailable.ts";
 import { parseInvoiceContent, sanitizeStoredText } from "./invoice.ts";
@@ -55,7 +55,7 @@ export async function extractEmbeddedInvoiceXml(bytes: Uint8Array): Promise<stri
 }
 
 /**
- * Text eines PDFs über den Leser für PDFs (server/pdf/leser.ts), bei einem Scan mit ocr über die Texterkennung. Das
+ * Text eines PDFs über den Leser für PDFs (server/pdf/reader.ts), bei einem Scan mit ocr über die Texterkennung. Das
  * PDF selbst öffnet dieser Prozess dabei nie.
  */
 async function readPdfText(
@@ -141,7 +141,7 @@ export async function readContentInWorker(
   const output = await runProcess("bun", [READER_SCRIPT, mimeType, "erechnung"], bytes, timeoutMs);
   const { erechnung } = JSON.parse(output) as { erechnung: EInvoice | null };
   return readPdfText(bytes, erechnung, { ocr, deadline, reader }).catch((err) => {
-    throw eingedeutscht(err);
+    throw localizePdfError(err);
   });
 }
 
@@ -207,7 +207,7 @@ export async function extractPendingContent(
       processed++;
     } catch (err) {
       // Nicht die Schuld der Datei (Herunterfahren, zu viele Aufträge): beim nächsten Lauf noch einmal
-      if (voruebergehend(err)) {
+      if (isTransientPdfError(err)) {
         transient.push((err as Error).message);
         continue;
       }

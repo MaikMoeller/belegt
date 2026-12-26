@@ -5,7 +5,6 @@ import { SORT_ORDERS } from "../../shared/archive-view.ts";
 import { TOO_MANY_MAIL_FILTERS } from "../../shared/mail-search.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, isDocumentScopeError } from "../access/document-visibility.ts";
-import { ansichtZu, hatAnsicht } from "../ansicht/ansicht.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
 import type { AuthenticatedUser } from "../auth.ts";
 import { contentForDocument } from "../content/content.ts";
@@ -45,10 +44,11 @@ import { filterAus } from "../ordnung/filter.ts";
 import { isTooManyMailFilters } from "../ordnung/mail-filter.ts";
 import { felderListen } from "../ordnung/ordnung.ts";
 import { ordnungZu } from "../ordnung/zuordnung.ts";
+import { getPreview, hasPreview } from "../preview/preview.ts";
+import { thumbnailMimeType } from "../thumbnails/raster.ts";
+import { getThumbnail } from "../thumbnails/thumbnails.ts";
 import { TRENNBLATT_CODE, trennblattPdf } from "../trennen/trennblatt.ts";
 import { begrenzt, dateiTeilen } from "../trennen/trennen.ts";
-import { bildTyp } from "../vorschaubild/raster.ts";
-import { vorschaubildZu } from "../vorschaubild/vorschaubild.ts";
 import { accessReporter } from "./access-log.ts";
 import { isHiddenArchive } from "./archive-upload.ts";
 
@@ -238,7 +238,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
       ...(await retentionState(umgebung.db, dokument.id)),
       vormalsAnders: await wasEverNonFree(umgebung.db, dokument.id),
       loeschung: await fuerDokument(umgebung.db, dokument.id),
-      ansicht: await hatAnsicht(umgebung.db, dokument.id),
+      ansicht: await hasPreview(umgebung.db, dokument.id),
       archivfassung: await hatArchivfassung(umgebung.db, dokument.id),
       ...(await ordnungZu(umgebung.db, dokument.id)),
     } satisfies DocumentDetail);
@@ -328,7 +328,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)
       return c.json({ fehler: "Das Dokument ist gelöscht" }, 410);
-    const pdf = await ansichtZu(umgebung.db, dokument.id);
+    const pdf = await getPreview(umgebung.db, dokument.id);
     if (!pdf) return c.json({ fehler: "Keine Ansicht" }, 404);
     const name = `${(dokument.dateiname ?? dokument.sha256).replace(/\.[^.]*$/, "")} (Ansicht).pdf`;
     return c.body(new Uint8Array(pdf), 200, {
@@ -362,10 +362,10 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)
       return c.json({ fehler: "Das Dokument ist gelöscht" }, 410);
-    const bild = await vorschaubildZu(umgebung.db, dokument.id);
+    const bild = await getThumbnail(umgebung.db, dokument.id);
     if (!bild) return c.json({ fehler: "Kein Vorschaubild" }, 404);
     return c.body(new Uint8Array(bild), 200, {
-      "Content-Type": bildTyp(bild),
+      "Content-Type": thumbnailMimeType(bild),
       // Nur im Browser der angemeldeten Person, nicht in geteilten Caches; eine Stunde, damit eine Löschung bald greift
       "Cache-Control": "private, max-age=3600",
       "X-Content-Type-Options": "nosniff",

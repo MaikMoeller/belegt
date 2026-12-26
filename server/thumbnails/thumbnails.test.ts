@@ -1,15 +1,15 @@
 import { strToU8, zipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ansichtenErzeugen } from "../ansicht/ansicht.ts";
 import { bildMasse } from "../archivfassung/bildmasse.ts";
+import { generatePreviews } from "../preview/preview.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { photoPdf } from "../test-pdf.ts";
 import { seitenbild, seitenPng } from "../test-seitenbild.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
-import { bildAlsPdf, bildTyp, ersteSeiteAlsBild, seitenzahl, vorschaubild } from "./raster.ts";
-import { vorschaubilderErzeugen } from "./vorschaubild.ts";
+import { imageToPdf, pageCount, renderFirstPage, renderThumbnail, thumbnailMimeType } from "./raster.ts";
+import { generateThumbnails } from "./thumbnails.ts";
 
 async function pdfMit(text: string, seiten = 1) {
   const doc = await PDFDocument.create();
@@ -31,13 +31,13 @@ function masse(b: Uint8Array): { breite: number; hoehe: number } {
 describe("Seiten als Bild", { timeout: 30_000 }, () => {
   it("rastert die erste Seite 300 px breit im Seitenverhältnis und zählt Seiten", async () => {
     const pdf = await pdfMit("Rechnung", 3);
-    const { breite, hoehe } = masse((await ersteSeiteAlsBild(pdf)).bytes);
+    const { breite, hoehe } = masse((await renderFirstPage(pdf)).bytes);
     expect(breite).toBe(300);
     // A4 in pdf-lib: 595,28 × 841,89 pt
     expect(hoehe).toBeGreaterThan(420);
     expect(hoehe).toBeLessThan(430);
-    expect(await seitenzahl(pdf)).toBe(3);
-    await expect(seitenzahl(strToU8("kein pdf"))).rejects.toThrow();
+    expect(await pageCount(pdf)).toBe(3);
+    await expect(pageCount(strToU8("kein pdf"))).rejects.toThrow();
   });
 
   it("rastert eine sehr lange Seite nur bis zum Vierfachen der Breite (Speicher)", async () => {
@@ -45,21 +45,21 @@ describe("Seiten als Bild", { timeout: 30_000 }, () => {
     // schneidet nicht ab, deshalb wird die Seite schmaler gerastert: 1200 px hoch sind 8 px Breite
     const doc = await PDFDocument.create();
     doc.addPage([100, 14400]);
-    const { breite, hoehe } = masse((await ersteSeiteAlsBild(new Uint8Array(await doc.save()))).bytes);
+    const { breite, hoehe } = masse((await renderFirstPage(new Uint8Array(await doc.save()))).bytes);
     expect(breite).toBe(8);
     expect(hoehe).toBeLessThanOrEqual(1200);
   });
 
   it("verkleinert JPEG und PNG über ein PDF in Bildgröße", async () => {
     const bild = await png("Quittung");
-    const pdf = await PDFDocument.load(await bildAlsPdf(bild, "image/png"));
+    const pdf = await PDFDocument.load(await imageToPdf(bild, "image/png"));
     expect(pdf.getPageCount()).toBe(1);
-    expect(masse(await vorschaubild(bild, "image/png")).breite).toBe(300);
+    expect(masse(await renderThumbnail(bild, "image/png")).breite).toBe(300);
     // Ein Foto wird als JPEG gerastert; als hochgeladenes JPEG ergibt es wieder ein Bild mit 300 px
     const jpeg = (await seitenbild(await photoPdf(), 400)).bytes;
-    expect(bildTyp(jpeg)).toBe("image/jpeg");
-    expect(masse(await vorschaubild(jpeg, "image/jpeg")).breite).toBe(300);
-    await expect(vorschaubild(strToU8("RIFF....WEBP"), "image/webp")).rejects.toThrow("Kein Vorschaubild");
+    expect(thumbnailMimeType(jpeg)).toBe("image/jpeg");
+    expect(masse(await renderThumbnail(jpeg, "image/jpeg")).breite).toBe(300);
+    await expect(renderThumbnail(strToU8("RIFF....WEBP"), "image/webp")).rejects.toThrow("Kein Vorschaubild");
   });
 });
 
@@ -98,18 +98,18 @@ describe.skipIf(!testDatenbankUrl)("Vorschaubilder gegen Postgres", { timeout: 3
     const mail = await hoch(strToU8("From: a@example.org\r\nSubject: Hallo\r\n\r\nText"), "mail.eml");
 
     // Office wartet auf seine Ansicht
-    expect(await vorschaubilderErzeugen(t)).toEqual({ erzeugt: 2, fehler: 0 });
+    expect(await generateThumbnails(t)).toEqual({ erzeugt: 2, fehler: 0 });
     const ansicht = await pdfMit("Ansicht des Briefs");
-    await ansichtenErzeugen(t, "http://vorschau", { abfragen: async () => new Response(ansicht) });
-    expect(await vorschaubilderErzeugen(t)).toEqual({ erzeugt: 1, fehler: 0 });
-    expect(await vorschaubilderErzeugen(t)).toEqual({ erzeugt: 0, fehler: 0 });
+    await generatePreviews(t, "http://vorschau", { abfragen: async () => new Response(ansicht) });
+    expect(await generateThumbnails(t)).toEqual({ erzeugt: 1, fehler: 0 });
+    expect(await generateThumbnails(t)).toEqual({ erzeugt: 0, fehler: 0 });
 
     for (const d of [pdf, bild, docx]) {
       const res = await als(`/api/dokumente/${d.id}/vorschaubild`);
       expect(res.status).toBe(200);
       const bytes = new Uint8Array(await res.arrayBuffer());
       // Seiten mit wenig Text sind als PNG kleiner und exakt, Fotos und Scans als JPEG; der Kopf nennt, was es ist
-      expect(res.headers.get("content-type")).toBe(bildTyp(bytes));
+      expect(res.headers.get("content-type")).toBe(thumbnailMimeType(bytes));
       expect(res.headers.get("cache-control")).toBe("private, max-age=3600");
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(masse(bytes).breite).toBe(300);
@@ -138,16 +138,16 @@ describe.skipIf(!testDatenbankUrl)("Vorschaubilder gegen Postgres", { timeout: 3
   it("hält fest, was sich nicht rastern lässt, und wartet, wenn der Speicher fehlt", async () => {
     const kaputt = await hoch(strToU8("%PDF-1.4\nkaputt"), "kaputt.pdf");
     const ohneSpeicher = { db: t.db, speicher: { ...t.speicher, laden: () => Promise.reject(new Error("S3 weg")) } };
-    expect(await vorschaubilderErzeugen(ohneSpeicher)).toMatchObject({ meldung: "Speicher nicht erreichbar" });
+    expect(await generateThumbnails(ohneSpeicher)).toMatchObject({ meldung: "Speicher nicht erreichbar" });
     expect(await t.sql`select 1 from vorschaubilder where dokument_id = ${kaputt.id}`).toHaveLength(0);
-    expect(await vorschaubilderErzeugen(t)).toEqual({ erzeugt: 0, fehler: 1 });
-    expect(await vorschaubilderErzeugen(t)).toEqual({ erzeugt: 0, fehler: 0 });
+    expect(await generateThumbnails(t)).toEqual({ erzeugt: 0, fehler: 1 });
+    expect(await generateThumbnails(t)).toEqual({ erzeugt: 0, fehler: 0 });
     expect((await als(`/api/dokumente/${kaputt.id}/vorschaubild`)).status).toBe(404);
   });
 
   it("löscht das Vorschaubild mit dem Dokument und lässt keins nachkommen", async () => {
     const d = await hoch(await pdfMit("Weg damit"), "weg.pdf");
-    await vorschaubilderErzeugen(t);
+    await generateThumbnails(t);
     expect((await als(`/api/dokumente/${d.id}/vorschaubild`)).status).toBe(200);
     await einordnen(d.id);
     expect((await als(`/api/dokumente/${d.id}/loeschung`, { method: "POST" })).status).toBe(201);
@@ -155,7 +155,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschaubilder gegen Postgres", { timeout: 3
     expect(await t.sql`select 1 from vorschaubilder where dokument_id = ${d.id}`).toHaveLength(0);
     await t.sql`insert into vorschaubilder (dokument_id, bild) values (${d.id}, ${Buffer.from("x")})`;
     expect(await t.sql`select 1 from vorschaubilder where dokument_id = ${d.id}`).toHaveLength(0);
-    expect(await vorschaubilderErzeugen(t)).toEqual({ erzeugt: 0, fehler: 0 });
+    expect(await generateThumbnails(t)).toEqual({ erzeugt: 0, fehler: 0 });
   });
 
   it("löscht das Vorschaubild auch, wenn der Worker es gerade schreibt, während die Löschung bestätigt wird", async () => {
@@ -187,7 +187,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschaubilder gegen Postgres", { timeout: 3
     const draussen = await hoch(await pdfMit("Draußen"), "draussen.pdf");
     await einordnen(drin.id, "2024-03-01", "beleg");
     await einordnen(draussen.id, "2021-03-01", "beleg");
-    await vorschaubilderErzeugen(t);
+    await generateThumbnails(t);
     const pruefer = await zugangAnlegen(t, cookie, "pruefer@example.org", {
       rolle: "pruefer",
       zeitraum: { von: "2024-01-01", bis: "2024-12-31" },

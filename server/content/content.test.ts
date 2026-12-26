@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { pdfLeser } from "../pdf/leser.ts";
+import { createReader } from "../pdf/reader.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { bombPdf, passwordPdf } from "../test-pdf.ts";
@@ -115,7 +115,7 @@ describe.skipIf(!testDatenbankUrl)("Inhalte gegen Postgres", { timeout: 30_000 }
 
   it("Angriff: Ein PDF, das ewig rechnet, endet an der Zeitgrenze als Fehler; die anderen Dokumente werden gelesen", async () => {
     // Enge Grenze, damit der Test Sekunden dauert; der Worker gibt jedem Auftrag zwei Minuten
-    const reader = pdfLeser({ timeoutMs: 1500 });
+    const reader = createReader({ timeoutMs: 1500 });
     try {
       const bombe = await hochladen(await bombPdf(), "bombe.pdf");
       const gesperrt = await hochladen(await passwordPdf(), "gesperrt.pdf");

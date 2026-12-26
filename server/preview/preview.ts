@@ -15,38 +15,38 @@ import { isUnavailable, unavailable } from "../unavailable.ts";
  */
 
 /** Typ → Endung, an der LibreOffice im Dienst das Format erkennt */
-const ENDUNG: Record<string, string> = Object.fromEntries(
+const EXTENSION: Record<string, string> = Object.fromEntries(
   Object.entries({ ...OFFICE_MIME_TYPES, ...LEGACY_OFFICE_MIME_TYPES }).map(([endung, typ]) => [typ, endung]),
 );
-export const MIT_ANSICHT = Object.keys(ENDUNG);
+export const PREVIEW_TYPES = Object.keys(EXTENSION);
 
 /** Alte Formate liest Belegt selbst nicht; ihr Text für die Suche kommt aus der Ansicht */
-const ALT: string[] = Object.values(LEGACY_OFFICE_MIME_TYPES);
+const LEGACY_TYPES: string[] = Object.values(LEGACY_OFFICE_MIME_TYPES);
 
 /** Größer wird keine Ansicht gespeichert */
-export const MAX_ANSICHT = 50 * 1024 * 1024;
+export const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
 
-export type Abfragen = (url: string, init: RequestInit) => Promise<Response>;
+export type FetchRequest = (url: string, init: RequestInit) => Promise<Response>;
 
-async function begrenztLesen(res: Response): Promise<Uint8Array> {
-  if (Number(res.headers.get("content-length") ?? 0) > MAX_ANSICHT) throw new Error("Ansicht zu groß");
+async function readWithLimit(res: Response): Promise<Uint8Array> {
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_PREVIEW_BYTES) throw new Error("Ansicht zu groß");
   const teile: Uint8Array[] = [];
   let laenge = 0;
   for await (const teil of res.body ?? []) {
     laenge += teil.length;
-    if (laenge > MAX_ANSICHT) throw new Error("Ansicht zu groß");
+    if (laenge > MAX_PREVIEW_BYTES) throw new Error("Ansicht zu groß");
     teile.push(teil);
   }
   return new Uint8Array(Buffer.concat(teile));
 }
 
-export async function zuPdf(
+export async function convertToPdf(
   bytes: Uint8Array,
   mimeType: string,
   url: string,
-  { abfragen = fetch, zeitlimit = 120_000 }: { abfragen?: Abfragen; zeitlimit?: number } = {},
+  { abfragen = fetch, zeitlimit = 120_000 }: { abfragen?: FetchRequest; zeitlimit?: number } = {},
 ): Promise<Uint8Array> {
-  const endung = ENDUNG[mimeType];
+  const endung = EXTENSION[mimeType];
   if (!endung) throw new Error(`Keine Ansicht für ${mimeType}`);
   const form = new FormData();
   form.append("files", new File([new Uint8Array(bytes)], `dokument.${endung}`));
@@ -74,7 +74,7 @@ export async function zuPdf(
   if ([502, 503, 504].includes(res.status) && !(await gesund()))
     throw unavailable(`Vorschau-Dienst antwortet ${res.status}`);
   if (!res.ok) throw new Error(`Nicht umwandelbar (${res.status})`);
-  const pdf = await begrenztLesen(res);
+  const pdf = await readWithLimit(res);
   if (new TextDecoder().decode(pdf.subarray(0, 5)) !== "%PDF-") throw new Error("Antwort ist kein PDF");
   return pdf;
 }
@@ -83,13 +83,13 @@ export async function zuPdf(
  * Erzeugt Ansichten für Office-Dateien ohne Ansicht, die nicht gelöscht sind. Ein Fehler der Datei wird festgehalten,
  * damit sie nicht in jedem Lauf wieder scheitert; ist der Dienst nicht da, endet der Lauf ohne Eintrag.
  */
-export async function ansichtenErzeugen(
+export async function generatePreviews(
   { db, speicher }: DocumentEnvironment,
   url: string,
-  { stapel = 5, abfragen }: { stapel?: number; abfragen?: Abfragen } = {},
+  { stapel = 5, abfragen }: { stapel?: number; abfragen?: FetchRequest } = {},
 ) {
   const typen = sql`array[${sql.join(
-    MIT_ANSICHT.map((t) => sql`${t}`),
+    PREVIEW_TYPES.map((t) => sql`${t}`),
     sql`, `,
   )}]::text[]`;
   const offen = await db.execute<{ id: string; sha256: string; mime_type: string }>(sql`
@@ -105,7 +105,7 @@ export async function ansichtenErzeugen(
     try {
       // Fehlt der Speicher kurz (S3 nicht erreichbar), liegt es nicht an der Datei: Lauf beenden, nichts festhalten
       const bytes = await loadOriginal({ db, speicher }, d.sha256);
-      pdf = await zuPdf(bytes, d.mime_type, url, { abfragen });
+      pdf = await convertToPdf(bytes, d.mime_type, url, { abfragen });
     } catch (err) {
       if (isUnavailable(err)) return { erzeugt, fehler, meldung: err.message };
       const meldung = sanitizeStoredText(
@@ -117,7 +117,7 @@ export async function ansichtenErzeugen(
     }
     // Den Text erst lesen, dann Ansicht und Text zusammen speichern: Wer auf die Ansicht wartet (die Vorschläge des
     // Sprachmodells), findet dann auch den Text
-    const text = ALT.includes(d.mime_type)
+    const text = LEGACY_TYPES.includes(d.mime_type)
       ? ((await readContentInWorker(pdf, "application/pdf").catch(() => null))?.text ?? null)
       : null;
     await db.transaction(async (tx) => {
@@ -133,7 +133,7 @@ export async function ansichtenErzeugen(
 }
 
 /** Die Ansicht eines Dokuments als PDF, null ohne (noch nicht erzeugt, nicht umwandelbar, kein Office) */
-export async function ansichtZu(db: DocumentEnvironment["db"], dokumentId: string): Promise<Uint8Array | null> {
+export async function getPreview(db: DocumentEnvironment["db"], dokumentId: string): Promise<Uint8Array | null> {
   const [a] = await db
     .select({ pdf: archiveViewsTable.pdf })
     .from(archiveViewsTable)
@@ -141,7 +141,7 @@ export async function ansichtZu(db: DocumentEnvironment["db"], dokumentId: strin
   return a?.pdf ? new Uint8Array(a.pdf) : null;
 }
 
-export async function hatAnsicht(db: DocumentEnvironment["db"], dokumentId: string): Promise<boolean> {
+export async function hasPreview(db: DocumentEnvironment["db"], dokumentId: string): Promise<boolean> {
   const [a] = await db
     .select({ da: sql<boolean>`${archiveViewsTable.pdf} is not null` })
     .from(archiveViewsTable)
