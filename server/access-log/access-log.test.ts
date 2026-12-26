@@ -8,7 +8,7 @@ import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
 import { weitergeben } from "../weitergabe/weitergabe.ts";
-import { workflowsAusfuehren } from "../workflows/ausfuehren.ts";
+import { runWorkflows } from "../workflows/execute.ts";
 import { deleteExpiredAccesses, NOT_LOGGED } from "./access-log.ts";
 
 /*
@@ -329,7 +329,7 @@ describe.skipIf(!testDatenbankUrl)("Zugriffsprotokoll gegen Postgres", { timeout
     );
     expect(neu.status, await neu.text()).toBe(201);
     const id = await hoch("weiter.pdf");
-    await workflowsAusfuehren(t.db, { ocr: false });
+    await runWorkflows(t.db, { ocr: false });
     const lauf = () => weitergeben(t, { schluessel: t.schluessel, basisUrl: "https://belegt.example" });
     expect(await lauf()).toEqual({ gesendet: 0, fehler: 1 });
     await t.sql`update weitergaben set naechster_versuch = now() where stand = 'offen'`;
@@ -352,7 +352,7 @@ describe.skipIf(!testDatenbankUrl)("Zugriffsprotokoll gegen Postgres", { timeout
       inhaber,
     );
     const id = await hoch("unerreichbar.pdf");
-    await workflowsAusfuehren(t.db, { ocr: false });
+    await runWorkflows(t.db, { ocr: false });
     const lauf = (abfragen: () => Promise<Response>) =>
       weitergeben(t, { schluessel: t.schluessel, basisUrl: "https://belegt.example", abfragen });
     const liste = async () => (await (await t.anfrage(`/api/zugriffe?dokument=${id}`, {}, inhaber)).json()).eintraege;

@@ -23,6 +23,7 @@ noch nicht hat, gelten für diese.
 | --- | --- | --- |
 | Ähnliche Dokumente | `similar` | `similarDocuments`; Oberfläche: „Similar documents“. |
 | Ableitung, abgeleitetes Dokument | `derivation` | `Derivation`, `deriveDocuments`; Oberfläche: „Derivations“. |
+| Aktion (Workflow) | `action` | `WorkflowAction`. |
 | Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
@@ -59,6 +60,7 @@ noch nicht hat, gelten für diese.
 | Korrespondent | `correspondent` | Oberfläche: „Correspondent“. |
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
 | Maschinelles Lernen | `learning` | Aus eingeordneten Dokumenten lernt der `classifier`; das Ergebnis heißt `LearnedSuggestion`. |
+| Lauf (Workflow) | `run` | `WorkflowRun`; Oberfläche: „Run“. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
 | Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Oberfläche: „Tags und Felder“, „Tags and fields“. |

@@ -7,7 +7,7 @@ import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
 import { weitergeben } from "../weitergabe/weitergabe.ts";
-import { workflowsAusfuehren } from "../workflows/ausfuehren.ts";
+import { runWorkflows } from "../workflows/execute.ts";
 import { smtpServer } from "./smtp.ts";
 import { containedMail, journalReport, reportLines } from "./test-journal-report.ts";
 import { UNPARSABLE } from "./test-unreadable-mail.ts";
@@ -356,7 +356,7 @@ describe.skipIf(!testDatenbankUrl)("Journalberichte gegen Postgres", () => {
     expect(workflow.status, await workflow.clone().text()).toBe(201);
     const id = await send(exchange, report("Weitergeben"));
     const other = await send(exchange, containedMail("Weitergeben ohne Bericht"));
-    await workflowsAusfuehren(t.db, { ocr: false });
+    await runWorkflows(t.db, { ocr: false });
     const fetched: string[] = [];
     const fake = async (_url: unknown, init?: RequestInit) => {
       fetched.push(await ((init!.body as FormData).get("datei") as File).text());

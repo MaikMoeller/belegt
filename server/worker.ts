@@ -32,7 +32,7 @@ import { dateiTeilen } from "./trennen/trennen.ts";
 import { checkForUpdate } from "./version-check/version-check.ts";
 import { zustellen } from "./webhooks/webhooks.ts";
 import { weitergeben } from "./weitergabe/weitergabe.ts";
-import { workflowsAusfuehren } from "./workflows/ausfuehren.ts";
+import { runWorkflows } from "./workflows/execute.ts";
 import { zeitstempelSetzen } from "./zeitstempel/zeitstempel.ts";
 
 /*
@@ -106,12 +106,12 @@ async function contentProcessingLoop() {
 /** Workflows für neue und eingeordnete Dokumente, alle 5 Sekunden; bei vollem Stapel gleich weiter */
 async function workflowLoop() {
   for (;;) {
-    const r = await workflowsAusfuehren(db).catch((err) => {
+    const r = await runWorkflows(db).catch((err) => {
       console.error(`Workflows fehlgeschlagen: ${errorMessage(err)}`);
-      return { ausgefuehrt: 0, fehler: 0, wartet: 0 };
+      return { executed: 0, failed: 0, waiting: 0 };
     });
-    if (r.ausgefuehrt || r.fehler) console.log(`Workflows: ${r.ausgefuehrt} ausgeführt, ${r.fehler} fehlgeschlagen`);
-    if (r.ausgefuehrt + r.fehler < 50) await Bun.sleep(5_000);
+    if (r.executed || r.failed) console.log(`Workflows: ${r.executed} ausgeführt, ${r.failed} fehlgeschlagen`);
+    if (r.executed + r.failed < 50) await Bun.sleep(5_000);
   }
 }
 
