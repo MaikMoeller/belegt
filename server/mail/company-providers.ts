@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { CompanyAccess, CompanyAccessCheckReason } from "../../shared/api/operations.ts";
 import type { mailboxSourcesTable } from "../db/schema.ts";
-import { classifyMailboxError, imapPruefen, REASON_MESSAGES, sanitizeMailboxError } from "./check-connection.ts";
+import { checkImapMailbox, classifyMailboxError, REASON_MESSAGES, sanitizeMailboxError } from "./check-connection.ts";
 import { checkGmail, GMAIL_SERVER } from "./gmail.ts";
 import { directoryToken, listGoogleMailboxes } from "./google-directory.ts";
 import { GoogleAccessInput } from "./google-key.ts";
@@ -118,13 +118,13 @@ const microsoft: ProviderSteps = {
     const graph = await step("app", geheim, () => appToken("microsoft", app, GRAPH_SCOPE, abfragen));
     const liste = await step("verzeichnis", [...geheim, graph], () => listMicrosoftMailboxes(graph, abfragen));
     const imap = await step("app", geheim, () => microsoftMailToken(app, abfragen));
-    await step("postfach", [...geheim, imap], () => imapPruefen(microsoftLogin(postfach, imap), oeffnen, zeitMs));
+    await step("postfach", [...geheim, imap], () => checkImapMailbox(microsoftLogin(postfach, imap), oeffnen, zeitMs));
     return liste;
   },
   async ordner(app, adresse, { oeffnen, abfragen, zeitMs }, geheimnisse) {
     const token = await microsoftMailToken(app, abfragen);
     geheimnisse.push(token);
-    return imapPruefen(microsoftLogin(adresse, token), oeffnen, zeitMs);
+    return checkImapMailbox(microsoftLogin(adresse, token), oeffnen, zeitMs);
   },
 };
 

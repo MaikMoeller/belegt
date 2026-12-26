@@ -43,7 +43,7 @@ async function pollMailboxesOnce(
 /**
  * Zwei Schleifen nebeneinander: Ein erster Abruf kann Tage dauern, der Abgleich darf nicht auf ihn warten. Fällig ist er
  * einmal am Tag (syncCompanyMailboxes), nach einem Fehler stündlich wieder. Ein Abruf, der gerade läuft, endet mit der
- * nächsten Mail, wenn der Abgleich sein Postfach als verschwunden meldet (abruf.ts).
+ * nächsten Mail, wenn der Abgleich sein Postfach als verschwunden meldet (polling.ts).
  */
 export function mailboxLoops(
   umgebung: DocumentEnvironment,

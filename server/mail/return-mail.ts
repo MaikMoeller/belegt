@@ -108,7 +108,7 @@ type MailboxRow = typeof mailboxSourcesTable.$inferSelect;
 /**
  * Löscht oder verschiebt diese Quelle Mails aus dem Ordner? Holt sie alle Ordner ab, gilt das für jeden, auch einen, den
  * sie noch nicht kennt; frei sind dann der Zielordner ihrer Aktion und was sie auslässt. „Aus dem Archiv“ ist immer frei:
- * Dort läuft keine Aktion (abruf.ts, run-actions.ts)
+ * Dort läuft keine Aktion (polling.ts, run-actions.ts)
  */
 async function clearsFolder(db: Database, store: MailboxStore, c: MailboxRow, folder: Folder): Promise<boolean> {
   if (store.isReturnFolder(folder)) return false;

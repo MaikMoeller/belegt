@@ -136,7 +136,7 @@ async function fetchWithDeadline<T>(check: () => Promise<T>, timeoutMs: number):
  * schließt sich selbst, sobald es da ist (finally).
  * shortcut: IMAP hat kein Signal, imapflow läuft bis zu seinem socketTimeout weiter
  */
-export const imapPruefen = (
+export const checkImapMailbox = (
   connection: MailboxConnection,
   openMailbox: OpenImapMailbox,
   timeoutMs = MAILBOX_CHECK_TIMEOUT_MS,
@@ -176,7 +176,9 @@ export async function checkMailboxConnection(
       throw new Error(`JMAP: Ordner ${connection.folder} nicht gefunden`);
   };
   try {
-    await (input.art === "jmap" ? fetchWithDeadline(jmap, timeoutMs) : imapPruefen(connection, openMailbox, timeoutMs));
+    await (input.art === "jmap"
+      ? fetchWithDeadline(jmap, timeoutMs)
+      : checkImapMailbox(connection, openMailbox, timeoutMs));
     return { ok: true };
   } catch (err) {
     return { ok: false, grund: classifyMailboxError(err), details: sanitizeMailboxError(err, [input.passwort]) };

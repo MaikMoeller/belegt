@@ -18,7 +18,7 @@ import {
   splitStackInWorker,
 } from "./split.ts";
 
-describe("teilbereiche", () => {
+describe("partitionPages", () => {
   it("teilt an den Trennblättern und lässt sie weg", () => {
     expect(partitionPages(4, [1])).toEqual([[0], [2, 3]]);
     expect(partitionPages(6, [2, 4])).toEqual([[0, 1], [3], [5]]);
@@ -35,7 +35,7 @@ describe("teilbereiche", () => {
   });
 });
 
-describe("teilName", () => {
+describe("partFilename", () => {
   it("hängt die Nummer des Teils an", () => {
     expect(partFilename("scan.pdf", 1)).toBe("scan-1.pdf");
     expect(partFilename("Stapel.PDF", 2)).toBe("Stapel-2.pdf");
@@ -43,7 +43,7 @@ describe("teilName", () => {
   });
 });
 
-describe("begrenzt", () => {
+describe("createConcurrencyLimiter", () => {
   it("lässt höchstens max Arbeiten zugleich laufen, weitere warten, über die Warteschlange hinaus null", async () => {
     const limit = createConcurrencyLimiter(1, 1);
     let running = 0;

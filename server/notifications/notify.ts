@@ -9,7 +9,7 @@ import type { MailSender } from "./smtp.ts";
 /*
  * Benachrichtigungen per Mail, im Worker (docs/betrieb.md#benachrichtigungen): sammelt die Meldungen der eingeschalteten
  * Anlässe, entprellt sie und schickt sie an Inhaber und weitere Empfänger. Jeder Versuch steht im Protokoll
- * (benachrichtigungen, nur ergänzen), mit Betreff, nie mit dem Text. Ohne Versender (MAIL_SMTP_URL) geschieht nichts.
+ * (benachrichtigungen, nur ergänzen), mit Betreff, nie mit dem Text. Ohne SMTP-Versand (MAIL_SMTP_URL) geschieht nichts.
  */
 
 const ACTOR = "system:benachrichtigungen";

@@ -3,7 +3,7 @@ import { isTrashFolderName } from "./trash-folders.ts";
 
 /**
  * Verbindung über JMAP (RFC 8620, RFC 8621), etwa zu Stalwart, mit Basic (Benutzer und Passwort). Den Abruf macht
- * jmap-source.ts. Geschrieben wird nur für die Aktionen nach dem Abholen (jmapBearbeiten) und beim Zurücklegen einer
+ * jmap-source.ts. Geschrieben wird nur für die Aktionen nach dem Abholen (createJmapEditor) und beim Zurücklegen einer
  * Mail (jmap-store.ts).
  */
 

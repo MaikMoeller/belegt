@@ -171,9 +171,9 @@ describe.skipIf(!present || !testDatenbankUrl)("Abgebrochener PST-Import gegen P
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const partly = await script(
       "partly.ts",
-      `import { pstMails } from ${JSON.stringify(join(import.meta.dirname, "pst.ts"))};
+      `import { readPstMessages } from ${JSON.stringify(join(import.meta.dirname, "pst.ts"))};
        const bytes = new Uint8Array(await new Response(Bun.stdin.stream()).arrayBuffer());
-       for (const eml of [...pstMails(bytes)].slice(0, 3)) {
+       for (const eml of [...readPstMessages(bytes)].slice(0, 3)) {
          send(2, eml.length);
          for (let rest = eml; rest.length; ) rest = rest.subarray(writeSync(1, rest));
        }

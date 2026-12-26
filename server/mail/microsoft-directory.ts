@@ -2,7 +2,7 @@ import { OAUTH_ZEIT_MS, type OAuthFetch } from "./oauth.ts";
 
 /*
  * Die Konten eines Mandanten aus Microsoft Graph (GET /users, Anwendungsberechtigung User.Read.All). Nur Name und
- * Adresse, nie Mails: Die holt Belegt wie bei jedem anderen Postfach per IMAP (abruf.ts).
+ * Adresse, nie Mails: Die holt Belegt wie bei jedem anderen Postfach per IMAP (polling.ts).
  */
 
 export interface DirectoryMailbox {

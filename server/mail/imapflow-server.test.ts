@@ -13,8 +13,8 @@ import type { OpenImapMailbox } from "./polling.ts";
 
 /*
  * Echtes imapflow gegen einen lokalen TCP-Server:
- * 1) imapOeffnen erzwingt STARTTLS, sobald tls: false gesetzt ist (Angriffstest gegen Downgrade).
- * 2) Für die Prüfung der Geheimnis-Schwärzung (bereinigen/abrufFehler) nutzt der Test einen lokalen Klartext-Client
+ * 1) openImapMailbox erzwingt STARTTLS, sobald tls: false gesetzt ist (Angriffstest gegen Downgrade).
+ * 2) Für die Prüfung der Geheimnis-Schwärzung (sanitizeMailboxError/describePollError) nutzt der Test einen lokalen Klartext-Client
  *    (security: "none"), damit der Server jeden Befehl mit NO und Befehlstext beantworten kann.
  */
 const klartextOeffnen: OpenImapMailbox = async (connection) => {

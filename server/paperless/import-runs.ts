@@ -98,21 +98,21 @@ export async function createApiImportRun(db: Database, sourceId: string, actor: 
 }
 
 /**
- * Legt den Lauf für einen hochgeladenen Export an. ablegen legt die Datei unter exportPfad, bevor der Lauf sichtbar wird
+ * Legt den Lauf für einen hochgeladenen Export an. store legt die Datei ab, bevor der Lauf sichtbar wird
  * (in derselben Transaktion): Der Worker findet nie einen Lauf ohne seine Datei.
  */
 export async function createExportImportRun(
   db: Database,
-  dateiname: string | null,
+  filename: string | null,
   actor: string,
-  ablegen: (importId: string) => Promise<void>,
+  store: (importId: string) => Promise<void>,
 ) {
   return withActor(db, actor, async (tx) => {
     const [run] = await tx
       .insert(importRunsTable)
-      .values({ art: "export", dateiname: dateiname?.slice(0, 300) || null, gestartetVon: actor })
+      .values({ art: "export", dateiname: filename?.slice(0, 300) || null, gestartetVon: actor })
       .returning();
-    await ablegen(run!.id);
+    await store(run!.id);
     return run!;
   });
 }
