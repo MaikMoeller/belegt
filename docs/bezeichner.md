@@ -7,7 +7,7 @@ description: >-
 
 # Bezeichner im Code
 
-Exportierte Namen, Dateien und Ordner im Code sind englisch; mehrere Wörter in Dateinamen trennt ein Bindestrich
+Bezeichner, Dateien und Ordner im Code sind englisch; mehrere Wörter in Dateinamen trennt ein Bindestrich
 (`archive-view.ts`), React-Komponenten behalten ihren Namen in PascalCase. Tabellen, Spalten, String-Werte
 (etwa `"buecher"` oder `"inhaber"`), Kommentare und die Schlüssel der Texte (Paraglide) bleiben deutsch: Sie stehen in der
 Datenbank, in der Schnittstelle und in gespeicherten Ansichten.
@@ -25,6 +25,7 @@ noch nicht hat, gelten für diese.
 | Ableitung, abgeleitetes Dokument | `derivation` | `Derivation`, `deriveDocuments`; Oberfläche: „Derivations“. |
 | Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
+| Ansicht (Office-Dokument als PDF), Vorschau | `preview` | `generatePreviews`, `getPreview`; die Oberfläche sagt „Preview“. |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
 | App-Umgebung | `AppEnvironment` | Abhängigkeiten und Optionen des HTTP-Servers. Namen in HTTP- und Better-Auth-Verträgen bleiben bestehen. |
 | Archiv, Ablage | `archive` | „Ablage“ ist das Alltagswort, die Oberfläche sagt „Archive“. |
@@ -46,6 +47,7 @@ noch nicht hat, gelten für diese.
 | Export | `export` | `exportSelectedDocuments` für die Auswahl und `exportZ3` für den Z3-Export. Dateinamen und Spalten im Export bleiben mit bestehenden Exporten kompatibel. |
 | Farbe | `color` | `COLORS`; die Namen der Farben (`"grau"`, `"rot"`) bleiben, sie stehen in der Datenbank. |
 | Firmenpostfach, Firmenzugang | `companyMailbox`, `companyAccess` | Alle Postfächer einer Firma mit einem Zugang, je Anbieter (`CompanyProvider`: `microsoft`, `google`); Oberfläche: „Company access“. |
+| Frist (Zeitlimit für einen Auftrag) | `deadline` | Zeitpunkt, bis zu dem ein Auftrag fertig sein muss; die Dauer heißt `timeoutMs`. |
 | Frist | `retention` | Die Zeitspanne: `RetentionPeriod`. Oberfläche: „Retention“. |
 | Fristende | `retentionEnd` | Oberfläche: „End of retention“. |
 | Frist-Vorlage | `retentionTemplate` | Datei `retention-template.ts`. |
@@ -81,6 +83,7 @@ noch nicht hat, gelten für diese.
 | Umschlag (SMTP) | `envelope` | Absender und Empfänger aus `MAIL FROM` und `RCPT TO`: `Envelope`. |
 | Verfahrensdokumentation | `procedureDocumentation` | Oberfläche: „Procedure documentation“. |
 | Versionsprüfung (Hinweis auf neue Versionen) | `versionCheck` | `loadVersionCheck`, `checkForUpdate`. |
+| Vorschaubild | `thumbnail` | `generateThumbnails`; Oberfläche: „Thumbnail“. |
 | Workflow | `workflow` | Quellen eines Dokuments: `WORKFLOW_SOURCES`. |
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
 | Zeitraum (Datumsfilter) | `dateRange` | `DateRange`. Die Oberfläche sagt „Period“; der Code sagt „range“, damit es nicht mit der Frist (`RetentionPeriod`) verwechselt wird. |
@@ -100,3 +103,6 @@ Diese Namen bleiben, wie sie sind, weil sie Eigennamen sind und kein gutes engli
 - **§ 147 AO**, **Art. 97 § 19a EGAO**: die Vorschriften, die Fristen und Übergang festlegen. Sie stehen in
   Kommentaren und Fehlertexten.
 - **ASN**: die Abkürzung ist schon englisch (Archive Serial Number).
+- **Technische Schlüssel**: JSON- und URL-Schlüssel sowie Namen in SQL (einschließlich der Zuordnung von
+  Drizzle-Feldern) behalten ihre Schreibweise. Statusfelder wie `erzeugt`, `fehler` und `meldung` im Ergebnis der
+  Vorschau- und Bildverarbeitung bleiben für die vorhandenen Aufrufer erhalten.
