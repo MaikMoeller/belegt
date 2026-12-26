@@ -109,7 +109,7 @@ function withMailShortcuts(query: DocumentListQuery): DocumentListQuery {
   return { ...query, search: text, organization: ordnung };
 }
 
-/** Gruppen, deren Bedingung (gruppenBedingung) die Einordnung e nicht nennt */
+/** Gruppen, deren Bedingung (listGroupCondition) die Einordnung e nicht nennt */
 const GROUPS_WITHOUT_CLASSIFICATION: ListGroup[] = ["alle", "geloescht", "erechnung_ungueltig"];
 
 /**

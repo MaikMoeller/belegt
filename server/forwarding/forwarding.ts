@@ -179,7 +179,7 @@ async function loadHeaderValue(db: DocumentEnvironment["db"], key: Buffer, workf
 
 /**
  * Ein Lauf über die fälligen Weitergaben: senden, Ergebnis festhalten, bei einem vorübergehenden Fehler später wieder
- * (WARTEN_MINUTEN), sonst aufgeben. Gelöschte Dokumente, gelöschte Workflows und Journalberichte
+ * (RETRY_DELAYS_MINUTES), sonst aufgeben. Gelöschte Dokumente, gelöschte Workflows und Journalberichte
  * entfallen.
  */
 export async function sendPendingForwardings(

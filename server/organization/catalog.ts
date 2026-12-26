@@ -31,7 +31,8 @@ import { documentCounts } from "./document-counts.ts";
 
 /*
  * Tags, Dokumenttypen und eigene Felder anlegen, ändern und löschen. Löschen entfernt erst die Zuordnungen, Zeile für
- * Zeile, damit jede im Audit-Log steht, dann die Definition. Die Zuordnung zu Dokumenten steht in server/organization/assignments.ts.
+ * Zeile, damit jede im Audit-Log steht, dann die Definition. Die Zuordnung zu Dokumenten steht in
+ * server/organization/assignments.ts.
  */
 
 const Name = z.string().trim().min(1).max(100);
@@ -166,7 +167,7 @@ export function restrictSuggestionToScope<
   };
 }
 
-/** Tags mit der Zahl ihrer Dokumente; mit Sicht (Prüfer, Mitarbeiter) nur die daraus (imSichtbereich) */
+/** Tags mit der Zahl ihrer Dokumente; mit Sicht (Prüfer, Mitarbeiter) nur die daraus (filterToScope) */
 export async function listTags(db: Database, scope?: DocumentVisibility): Promise<(Tag & { anzahl: number })[]> {
   const rows = await db
     .select()
@@ -225,7 +226,7 @@ export async function documentTypeByName(tx: Transaction, name: string): Promise
   return t!;
 }
 
-/** Dokumenttypen mit der Zahl ihrer Dokumente; mit Sicht wie bei den Tags (tagsListen) */
+/** Dokumenttypen mit der Zahl ihrer Dokumente; mit Sicht wie bei den Tags (listTags) */
 export async function listDocumentTypes(
   db: Database,
   scope?: DocumentVisibility,

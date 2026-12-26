@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { classify } from "../classification/classification.ts";
+import { correspondentByName } from "../classification/set-correspondent.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
@@ -17,7 +18,7 @@ import {
   updateField,
   updateTag,
 } from "./catalog.ts";
-import { createCorrespondent, korrespondentMitNamen, updateCorrespondent } from "./correspondents.ts";
+import { createCorrespondent, updateCorrespondent } from "./correspondents.ts";
 
 /*
  * Ein Import (Paperless-ngx, Sammelbearbeitung) hält die Hash-Kette und legt Namen an. Legt jemand gleichzeitig denselben
@@ -39,7 +40,7 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
   });
 
   const byName = {
-    korrespondent: korrespondentMitNamen,
+    korrespondent: correspondentByName,
     tag: tagByName,
     dokumenttyp: documentTypeByName,
     feld: (tx: Transaction, name: string) => tx.execute(`insert into felder (name, typ) values ('${name}', 'text')`),

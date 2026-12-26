@@ -6,7 +6,7 @@ import { correspondentsTable, documentCorrespondentsTable } from "../db/schema.t
 
 /*
  * Korrespondent eines Dokuments setzen, ohne weitere Abhängigkeiten: Die Einordnung (server/classification/) nutzt das
- * auch, und ordnung.ts hängt selbst an der Einordnung.
+ * auch, und catalog.ts hängt selbst an der Einordnung.
  */
 
 export type Correspondent = typeof correspondentsTable.$inferSelect;
@@ -25,7 +25,7 @@ export async function correspondentByName(tx: Transaction, name: string): Promis
 
 /**
  * Der Korrespondent mit diesem Namen (ohne Groß- und Kleinschreibung), ohne ihn anzulegen; null, wenn er nicht in der
- * Liste steht, die der Mitarbeiter sieht (korrespondentenListen in server/organization/correspondents.ts). Den das Dokument
+ * Liste steht, die der Mitarbeiter sieht (listCorrespondents in server/organization/correspondents.ts). Den das Dokument
  * documentId schon hat, sieht er dort und darf ihn stehen lassen, auch wenn er nicht in der Liste steht
  */
 export async function listedCorrespondent(

@@ -16,11 +16,6 @@ import {
 } from "./catalog.ts";
 import { documentCounts } from "./document-counts.ts";
 
-export {
-  correspondentByName as korrespondentMitNamen,
-  setCorrespondent as korrespondentSetzen,
-} from "../classification/set-correspondent.ts";
-
 /*
  * Korrespondenten als Liste (docs/ordnung.md#korrespondenten): anlegen, umbenennen, zusammenführen, löschen. Die
  * Einordnung ist versiegelt und behält den Text, der beim Einordnen galt; umbenennen und zusammenführen ändern nur die
@@ -43,8 +38,6 @@ export const CorrespondentChange = z
   .refine(matchesRegexRequirements, INVALID_REGEX)
   .refine(isFuzzyShortEnough, FUZZY_TEXT_TOO_LONG);
 export const MergeCorrespondentsInput = z.object({ ziel: z.uuid() });
-
-export type { Correspondent as Korrespondent };
 
 /**
  * Korrespondenten mit der Zahl ihrer Dokumente (ohne gelöschte); mit Zeitraum (Prüfer) nur die mit Dokumenten darin,
