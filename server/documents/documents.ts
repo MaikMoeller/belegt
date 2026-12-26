@@ -13,7 +13,7 @@ import { archiveNumbersTable, documentsTable, documentTagsTable, documentUploads
 import { tagByName } from "../organization/catalog.ts";
 import { type OrganizationFilter, organizationFilterCondition } from "../organization/filters.ts";
 import { combineMailFilters } from "../organization/mail-filter.ts";
-import { keepFiles } from "../speicher/file-locks.ts";
+import { keepFiles } from "../storage/file-locks.ts";
 import { detectMimeType } from "./mime-type.ts";
 import { bestHits, idList, ids, latestClassification, rowsOf, searchHits } from "./search.ts";
 import { searchSnippet } from "./search-snippet.ts";
@@ -56,7 +56,7 @@ export async function ingestDocument(environment: DocumentEnvironment, intake: D
 
 /**
  * Die Zeile eines Dokuments, dessen Datei schon unter sha256 im Speicher liegt, in einer laufenden Transaktion mit
- * Akteur, die sie vorher mit keepFiles gesperrt hat (server/speicher/file-locks.ts); für mehrere Dokumente in einer Transaktion (server/page-editing/derivations.ts)
+ * Akteur, die sie vorher mit keepFiles gesperrt hat (server/storage/file-locks.ts); für mehrere Dokumente in einer Transaktion (server/page-editing/derivations.ts)
  */
 export async function insertDocument(
   tx: Transaction,

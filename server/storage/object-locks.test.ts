@@ -3,7 +3,7 @@ import { classify } from "../classification/classification.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { sperrenAbgleichen } from "./objektsperren.ts";
+import { syncObjectLocks } from "./object-locks.ts";
 
 describe.skipIf(!testDatenbankUrl)("Sperren im Bucket bei Dateien, die sich nicht sperren lassen", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
@@ -29,7 +29,7 @@ describe.skipIf(!testDatenbankUrl)("Sperren im Bucket bei Dateien, die sich nich
     const speicher = {
       ...t.speicher,
       auflisten: () => (async function* () {})(),
-      sperren: async (sha256: string) => {
+      lockUntil: async (sha256: string) => {
         if (broken.has(sha256)) throw new Error("S3 Sperre: 404 NoSuchKey");
         locked.add(sha256);
       },
@@ -39,7 +39,7 @@ describe.skipIf(!testDatenbankUrl)("Sperren im Bucket bei Dateien, die sich nich
       const position = { ab: "" };
       const runs: { gesetzt: number; fehler: string | null }[] = [];
       do {
-        const r = await sperrenAbgleichen(t.db, speicher, { stapel: 3, ...position });
+        const r = await syncObjectLocks(t.db, speicher, { stapel: 3, ...position });
         position.ab = r.weiter;
         runs.push(r);
       } while (position.ab && runs.length < 10);

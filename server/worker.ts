@@ -24,10 +24,10 @@ import { naechsterImport } from "./paperless/ausfuehren.ts";
 import { generatePreviews } from "./preview/preview.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { onShutdown } from "./shutdown.ts";
-import { speicherAusEnv } from "./speicher/auswahl.ts";
-import { sperrenAbgleichen } from "./speicher/objektsperren.ts";
-import type { SperrbarerSpeicher } from "./speicher/s3.ts";
-import { storageRetryLoop } from "./speicher/storage-retry-loop.ts";
+import { storageFromEnv } from "./storage/configuration.ts";
+import { syncObjectLocks } from "./storage/object-locks.ts";
+import type { LockableStorage } from "./storage/s3.ts";
+import { storageRetryLoop } from "./storage/storage-retry-loop.ts";
 import { generateThumbnails } from "./thumbnails/thumbnails.ts";
 import { recordTimestamp } from "./timestamps/timestamps.ts";
 import { dateiTeilen } from "./trennen/trennen.ts";
@@ -51,7 +51,7 @@ await assertNotNewer(sql);
 // Mehr Rechte als nötig: Warnung im Log, Betrieb wie bisher (docs/betrieb.md, „Getrennte Datenbankrollen“)
 const warning = databaseAccessWarning(await readDatabaseAccess(sql));
 if (warning) console.warn(`Worker: ${warning}`);
-const { speicher: storage, sperrbar: lockableStorage } = speicherAusEnv(env);
+const { storage, lockableStorage } = storageFromEnv(env);
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -139,10 +139,10 @@ async function learningLoop() {
 }
 
 /** Mit S3: Sperren im Bucket bis zum Fristende verlängern, jede Minute */
-async function objectLockLoop(storage: SperrbarerSpeicher) {
+async function objectLockLoop(storage: LockableStorage) {
   const position = { ab: "" };
   for (;;) {
-    const r = await sperrenAbgleichen(db, storage, position).catch((err) => ({
+    const r = await syncObjectLocks(db, storage, position).catch((err) => ({
       gesetzt: 0,
       fehler: errorMessage(err),
       weiter: "",

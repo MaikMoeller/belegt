@@ -10,7 +10,7 @@ import { withActor } from "../db/actor.ts";
 import { documentDerivationsTable } from "../db/schema.ts";
 import { fuerDokument as findDeletion } from "../deletion/deletion.ts";
 import { type DocumentEnvironment, insertDocument, loadDocument } from "../documents/documents.ts";
-import { keepFiles } from "../speicher/file-locks.ts";
+import { keepFiles } from "../storage/file-locks.ts";
 import { type DerivationOperation, derivedFilename, type PageOperation } from "./operations.ts";
 
 /*

@@ -5,7 +5,7 @@ import { invoiceXmlInWorker } from "../content/content.ts";
 import { sanitizeStoredText } from "../content/invoice.ts";
 import { eInvoiceValidationsTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import { loadOriginal } from "../speicher/original.ts";
+import { loadOriginal } from "../storage/original.ts";
 import { isUnavailable, unavailable } from "../unavailable.ts";
 
 /*

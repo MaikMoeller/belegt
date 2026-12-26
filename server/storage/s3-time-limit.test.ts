@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { sha256Of } from "@speicherstadt/gobd-kern/dateispeicher";
 import { afterEach, describe, expect, it } from "vitest";
 import { isUnavailable } from "../unavailable.ts";
-import { s3Speicher } from "./s3.ts";
+import { createS3Storage } from "./s3.ts";
 
 const BYTES = new TextEncoder().encode("%PDF-1.7");
 const SHA256 = sha256Of(BYTES);
@@ -26,16 +26,16 @@ describe("Zeitgrenze für kurze Anfragen an S3", { timeout: 5000 }, () => {
       server.close();
     });
     const config = {
-      endpunkt: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+      endpoint: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
       region: "test",
       bucket: "archiv",
-      zugangId: "a",
-      zugangGeheimnis: "b",
-      pfadStil: true,
-      sperreTage: 0,
+      accessKeyId: "a",
+      secretAccessKey: "b",
+      pathStyle: true,
+      retentionDays: 0,
       shortLimitMs: LIMIT_MS,
     };
-    return s3Speicher(config);
+    return createS3Storage(config);
   }
   const key = async () => (await storage(() => {})).pfad(SHA256).replace("s3://archiv/", "");
   const isDown = (err: unknown) => isUnavailable(err) && err.message === "Speicher nicht erreichbar";
@@ -44,7 +44,7 @@ describe("Zeitgrenze für kurze Anfragen an S3", { timeout: 5000 }, () => {
     const silent = await storage(() => {});
     await expect(silent.speichern(BYTES)).rejects.toSatisfy(isDown);
     await expect(silent.entfernen(SHA256)).rejects.toSatisfy(isDown);
-    await expect(silent.sperren(SHA256, new Date())).rejects.toSatisfy(isDown);
+    await expect(silent.lockUntil(SHA256, new Date())).rejects.toSatisfy(isDown);
     const halfList = await storage((_req, res) => res.write("<ListVersionsResult>"));
     await expect(halfList.entfernen(SHA256)).rejects.toSatisfy(isDown);
     const list = VERSIONS.replace("KEY", await key());

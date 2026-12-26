@@ -1,8 +1,8 @@
 import type { PdfReader } from "@speicherstadt/pdf";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ingestDocument } from "../documents/documents.ts";
-import { retryStorageErrors } from "../speicher/original.ts";
-import { type Abfragen, s3Speicher } from "../speicher/s3.ts";
+import { retryStorageErrors } from "../storage/original.ts";
+import { createS3Storage, type Fetch } from "../storage/s3.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { photoPdf } from "../test-pdf.ts";
@@ -31,17 +31,17 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
       ids.push(d.id);
     }
   });
-  const s3 = (request: Abfragen) => ({
+  const s3 = (request: Fetch) => ({
     db: t.db,
-    speicher: s3Speicher(
+    speicher: createS3Storage(
       {
-        endpunkt: "http://s3.test",
+        endpoint: "http://s3.test",
         bucket: "archiv",
         region: "x",
-        zugangId: "a",
-        zugangGeheimnis: "b",
-        pfadStil: true,
-        sperreTage: 0,
+        accessKeyId: "a",
+        secretAccessKey: "b",
+        pathStyle: true,
+        retentionDays: 0,
       },
       request,
     ),
@@ -51,7 +51,7 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
       (r) => r.fehler,
     );
 
-  it.each<[string, Abfragen]>([
+  it.each<[string, Fetch]>([
     ["antwortet mit 503", async () => new Response("<Error><Code>SlowDown</Code></Error>", { status: 503 })],
     ["ist nicht erreichbar", () => Promise.reject(Object.assign(new Error("weg"), { code: "ConnectionRefused" }))],
   ])("S3 %s: kein Eintrag, danach werden alle gelesen", async (_name, request) => {

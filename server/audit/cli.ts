@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { checkFiles } from "../documents/check-files.ts";
 import { listIntegrityFindings } from "../documents/documents.ts";
 import { readEnv } from "../env.ts";
-import { speicherAusEnv } from "../speicher/auswahl.ts";
+import { storageFromEnv } from "../storage/configuration.ts";
 import { auditReport } from "./report.ts";
 import { formatAuditText } from "./text.ts";
 
@@ -25,7 +25,7 @@ const sql = env.DATABASE_URL
   : postgres({ max: 2, onnotice: () => {} });
 try {
   const db = drizzle(sql);
-  const { speicher } = speicherAusEnv(env);
+  const { storage: speicher } = storageFromEnv(env);
   const report = await auditReport(db);
   const findings = await listIntegrityFindings(db);
   const files = await checkFiles({ db, speicher });

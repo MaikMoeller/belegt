@@ -4,7 +4,7 @@ import type { Deletion, ListedDeletion } from "../../shared/api/documents.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { classificationsTable, deletionsTable, documentsTable, pendingRemovalsTable } from "../db/schema.ts";
-import { hashSperren } from "../speicher/file-locks.ts";
+import { hashSperren } from "../storage/file-locks.ts";
 
 export type Loeschung = Deletion;
 
@@ -106,7 +106,7 @@ export async function listen(db: Database): Promise<ListedDeletion[]> {
     .orderBy(desc(deletionsTable.beantragtAm));
 }
 
-/** Sperrt die Datei des Dokuments, vor der Hash-Kette und der ersten Zeile (server/speicher/file-locks.ts) */
+/** Sperrt die Datei des Dokuments, vor der Hash-Kette und der ersten Zeile (server/storage/file-locks.ts) */
 async function dateiSperren(tx: Transaction, dokument: SQL): Promise<string | null> {
   const [d] = await tx.select({ sha256: documentsTable.sha256 }).from(documentsTable).where(dokument);
   if (d) await hashSperren(tx, d.sha256);

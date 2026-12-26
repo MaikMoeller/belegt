@@ -67,6 +67,7 @@ noch nicht hat, gelten für diese.
 | Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
 | Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. Oberfläche: „Open with“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Definitionen in `server/organization/`, die Zuweisung zu Dokumenten in `assignments`. Die Feldgrenzen `von` und `bis` entsprechen den Suffixen der URL-Filter. Oberfläche: „Tags und Felder“, „Tags and fields“. |
+| Objektsperre (S3) | `objectLock` | `syncObjectLocks`; betrifft die Speicherfrist eines S3-Objekts, im Unterschied zur Sperre `hold`. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
 | Recht | `permission` | Oberfläche: „Permission“. |
@@ -81,6 +82,7 @@ noch nicht hat, gelten für diese.
 | eigene Mails | `ownMail` | Mails mit einer Mailadresse aus dem Sichtbereich als Absender, „An“ oder „Cc“. |
 | Siegel | `seal` | Oberfläche: „Seal“. |
 | Sortierung | `SortOrder` | `SORT_ORDERS`. |
+| Speicher | `storage` | `storageFromEnv`, `LockableStorage`. Die Namen der Schnittstelle `Dateispeicher` aus dem GoBD-Kern und Werte gespeicherter Pfade bleiben bestehen. |
 | Sperre | `hold` | Ein gesperrtes Dokument: `held`. Oberfläche: „Hold“. |
 | Startseite | `start` | Oberfläche: „Start“. `startCounts` und `startRoutes`. |
 | Steuerpflichtiger | `taxpayer` | `Taxpayer`. |

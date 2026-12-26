@@ -8,7 +8,7 @@ import { isOcrAvailable, runProcess } from "../content/ocr.ts";
 import { archiveCopiesTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { isTransientPdfError, localizePdfError } from "../pdf/reader.ts";
-import { loadOriginal } from "../speicher/original.ts";
+import { loadOriginal } from "../storage/original.ts";
 import { isUnavailable } from "../unavailable.ts";
 import { bildAblegen, type Fassung, fassungsTyp, MAX_ARCHIVFASSUNG, pdfRastern } from "./erzeugen.ts";
 

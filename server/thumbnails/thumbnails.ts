@@ -3,7 +3,7 @@ import { sanitizeStoredText } from "../content/invoice.ts";
 import { thumbnailsTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { isTransientPdfError } from "../pdf/reader.ts";
-import { loadOriginal } from "../speicher/original.ts";
+import { loadOriginal } from "../storage/original.ts";
 import { isUnavailable } from "../unavailable.ts";
 import { IMAGE_TYPES, pageCount, renderThumbnail } from "./raster.ts";
 

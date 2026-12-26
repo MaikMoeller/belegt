@@ -15,7 +15,7 @@ import {
 } from "../db/schema.ts";
 import { type DocumentEnvironment, insertDocument } from "../documents/documents.ts";
 import { documentTypeByName, encodeFieldValue } from "../organization/catalog.ts";
-import { keepFiles } from "../speicher/file-locks.ts";
+import { keepFiles } from "../storage/file-locks.ts";
 import {
   type Feldabbildung,
   feldAbbilden,

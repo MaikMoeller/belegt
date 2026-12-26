@@ -5,7 +5,7 @@ import { archiveViewsTable, documentContentTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { LEGACY_OFFICE_MIME_TYPES } from "../documents/mime-type.ts";
 import { OFFICE_MIME_TYPES } from "../documents/office.ts";
-import { loadOriginal } from "../speicher/original.ts";
+import { loadOriginal } from "../storage/original.ts";
 import { isUnavailable, unavailable } from "../unavailable.ts";
 
 /*

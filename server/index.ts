@@ -15,7 +15,7 @@ import { imapOeffnen } from "./mail/imapflow.ts";
 import { oauthAusEnv } from "./mail/oauth.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { onShutdown } from "./shutdown.ts";
-import { speicherAusEnv } from "./speicher/auswahl.ts";
+import { storageFromEnv } from "./storage/configuration.ts";
 
 protectProcessMemory();
 const env = readEnv();
@@ -27,7 +27,7 @@ const access = await prepareDatabase({ appUrl: env.DATABASE_URL, migrationUrl: e
 const warning = databaseAccessWarning(access);
 if (warning) console.warn(warning);
 const { db } = connectDatabase(env.DATABASE_URL);
-const { speicher: storage, sperrbar: lockableStorage } = speicherAusEnv(env);
+const { storage, lockableStorage } = storageFromEnv(env);
 // Einrichtungscode für das erste Konto: bei jedem Start neu, nur im Log
 const setupCode = createSetupCode();
 if (!(await isSetupComplete(db))) console.log(`Belegt ist noch nicht eingerichtet. Einrichtungscode: ${setupCode}`);
