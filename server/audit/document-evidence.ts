@@ -12,7 +12,7 @@ import { documentHistory, loadDocument } from "../documents/documents.ts";
  * mehr. Als JSON für Programme und als PDF (nachweis-pdf.ts) für Menschen.
  */
 
-export interface Nachweis {
+export interface DocumentEvidence {
   dokument: {
     id: string;
     dateiname: string | null;
@@ -37,7 +37,7 @@ export interface Nachweis {
   pruefung: { ok: boolean; geprueftAm: string; befunde: number } | null;
 }
 
-async function deletionOf(db: Database, id: string): Promise<Nachweis["loeschung"]> {
+async function deletionOf(db: Database, id: string): Promise<DocumentEvidence["loeschung"]> {
   const l = await fuerDokument(db, id);
   if (!l?.bestaetigtAm || !l.bestaetigtVon) return null;
   const [entry] = await db.execute<{ seq: string }>(sql`
@@ -51,18 +51,18 @@ async function deletionOf(db: Database, id: string): Promise<Nachweis["loeschung
   };
 }
 
-export async function nachweisZu(
+export async function evidenceForDocument(
   db: Database,
   id: string,
   options: Parameters<typeof documentHistory>[2] = {},
-): Promise<Nachweis | null> {
+): Promise<DocumentEvidence | null> {
   const d = await loadDocument(db, id);
   if (!d) return null;
   const v = await documentHistory(db, id, options);
-  const eingang = v.ereignisse.find((e) => e.tabelle === "dokumente" && e.aktion === "INSERT");
-  const eingangSeq = eingang?.seq ?? 0;
+  const intakeEvent = v.ereignisse.find((e) => e.tabelle === "dokumente" && e.aktion === "INSERT");
+  const intakeSequence = intakeEvent?.seq ?? 0;
   const [z] = await db.execute<{ dienst: string; zeit: Date; seq: string; hash: string; seriennummer: string }>(
-    sql`select dienst, zeit, seq, hash, seriennummer from zeitstempel where seq >= ${eingangSeq}
+    sql`select dienst, zeit, seq, hash, seriennummer from zeitstempel where seq >= ${intakeSequence}
          order by seq limit 1`,
   );
   const [p] = await db.execute<{ ok: boolean; geprueft_am: Date; befunde: string }>(
@@ -77,7 +77,7 @@ export async function nachweisZu(
       asn: d.asn,
       eingegangenAm: new Date(d.eingegangenAm).toISOString(),
     },
-    eingangSeq,
+    eingangSeq: intakeSequence,
     siegel: v.siegel,
     ereignisse: v.ereignisse,
     loeschung: await deletionOf(db, id),

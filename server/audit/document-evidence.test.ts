@@ -5,9 +5,9 @@ import { beantragen } from "../deletion/deletion.ts";
 import { pdfText } from "../pdf/reader.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { wrapText } from "./nachweis-pdf.ts";
+import { wrapText } from "./evidence-pdf.ts";
 
-interface Nachweis {
+interface DocumentEvidence {
   dokument: { id: string; dateiname: string; sha256: string; asn: number; eingegangenAm: string };
   eingangSeq: number;
   siegel: string | null;
@@ -35,7 +35,7 @@ describe.skipIf(!testDatenbankUrl)("Nachweis eines Dokuments gegen Postgres", ()
   it("nennt Hash, Archivnummer, Eingang, Siegel und den Verlauf; ohne Zeitstempel und Prüfung bleiben die leer", async () => {
     const res = await anfrage(`/api/dokumente/${id}/nachweis`);
     expect(res.status).toBe(200);
-    const n = (await res.json()) as Nachweis;
+    const n = (await res.json()) as DocumentEvidence;
     expect(n.dokument).toMatchObject({ id, dateiname: "rechnung.txt", asn: 1 });
     expect(n.dokument.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(n.siegel).toMatch(/^[0-9a-f]{64}$/);
@@ -46,13 +46,13 @@ describe.skipIf(!testDatenbankUrl)("Nachweis eines Dokuments gegen Postgres", ()
   });
 
   it("nimmt den ersten Zeitstempel nach dem Eingang und die letzte Prüfung der Kette", async () => {
-    const { eingangSeq } = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as Nachweis;
+    const { eingangSeq } = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as DocumentEvidence;
     await t.sql`insert into zeitstempel (seq, hash, dienst, zeit, seriennummer, token)
                 values (${eingangSeq - 1}, ${"a".repeat(64)}, 'Vorher-TSA', now() - interval '1 day', '1', '\\x00'),
                        (${eingangSeq + 5}, ${"b".repeat(64)}, 'Danach-TSA', now(), '2', '\\x00')`;
     await t.sql`insert into kettenpruefungen (ok, befunde, eintraege, dauer_ms, ausgeloest_von)
                 values (true, 0, 10, 5, 'worker')`;
-    const n = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as Nachweis;
+    const n = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as DocumentEvidence;
     expect(n.zeitstempel).toMatchObject({ dienst: "Danach-TSA", seq: eingangSeq + 5 });
     expect(n.pruefung).toMatchObject({ ok: true });
   });
@@ -62,18 +62,18 @@ describe.skipIf(!testDatenbankUrl)("Nachweis eines Dokuments gegen Postgres", ()
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     const pdf = await PDFDocument.load(new Uint8Array(await res.arrayBuffer()));
-    const { dokument } = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as Nachweis;
+    const { dokument } = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as DocumentEvidence;
     expect(pdf.getPageCount()).toBeGreaterThanOrEqual(1);
     expect(pdf.getKeywords()).toContain(dokument.sha256);
     expect((await anfrage("/api/dokumente/00000000-0000-4000-8000-000000000000/nachweis")).status).toBe(404);
   });
 
   it("nennt eine Löschung mit Person, Zeitpunkt und Eintrag, im JSON und im PDF", async () => {
-    expect(((await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as Nachweis).loeschung).toBeNull();
+    expect(((await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as DocumentEvidence).loeschung).toBeNull();
     await classify(t.db, id, { art: "frei", entstanden: "2026-05-05" }, "nutzer:anna");
     const l = await beantragen(t.db, t.speicher, id, "nutzer:anna");
     const [entry] = await t.sql`select max(seq)::int as seq from audit_log where row_id = ${l.id}`;
-    const n = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as Nachweis;
+    const n = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as DocumentEvidence;
     expect(n.loeschung).toEqual({
       beantragtVon: "nutzer:anna",
       beantragtAm: l.beantragtAm.toISOString(),

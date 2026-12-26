@@ -6,6 +6,8 @@ import { TOO_MANY_MAIL_FILTERS } from "../../shared/mail-search.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, isDocumentScopeError } from "../access/document-visibility.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
+import { evidenceForDocument } from "../audit/document-evidence.ts";
+import { renderEvidencePdf } from "../audit/evidence-pdf.ts";
 import type { AuthenticatedUser } from "../auth.ts";
 import {
   ClassificationInput,
@@ -38,8 +40,6 @@ import { findExistingDocument, ingestDocumentOnce, sha256Of } from "../documents
 import { MAIL_ARCHIVE_UPLOAD } from "../documents/mail-archive.ts";
 import { invoiceCheck } from "../e-invoice/validation.ts";
 import { exportSelectedDocuments, ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
-import { nachweisZu } from "../nachweis/nachweis.ts";
-import { nachweisPdf } from "../nachweis/nachweis-pdf.ts";
 import { organizationForDocument } from "../organization/assignments.ts";
 import { listFields } from "../organization/catalog.ts";
 import { parseOrganizationFilter } from "../organization/filters.ts";
@@ -385,15 +385,15 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
   // Nachweis über das Original (docs/pruefung.md#nachweis): JSON für Programme, PDF für Menschen
   app.get("/api/dokumente/:id/nachweis", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const n = id.success ? await nachweisZu(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
+    const n = id.success ? await evidenceForDocument(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
     return n ? c.json(n) : c.json({ fehler: "Nicht gefunden" }, 404);
   });
 
   app.get("/api/dokumente/:id/nachweis.pdf", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const n = id.success ? await nachweisZu(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
+    const n = id.success ? await evidenceForDocument(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
     if (!n) return c.json({ fehler: "Nicht gefunden" }, 404);
-    return c.body(Buffer.from(await nachweisPdf(n)), 200, {
+    return c.body(Buffer.from(await renderEvidencePdf(n)), 200, {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="nachweis-asn-${n.dokument.asn}.pdf"`,
     });

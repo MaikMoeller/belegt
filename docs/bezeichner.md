@@ -70,6 +70,7 @@ noch nicht hat, gelten für diese.
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
 | Recht | `permission` | Oberfläche: „Permission“. |
+| Prüfung, Nachweis | `audit`, `evidence` | `checkChain` für die Prüfung der Kette, `DocumentEvidence` für den Nachweis zum Original. |
 | Regel (Vorschlag beim Einordnen) | `rule` | `Rule`; der Vorschlag heißt `Suggestion`, vorschlagen `suggest`. |
 | Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter) für Variablen und Funktionen; die Werte (`"inhaber"`, `"pruefer"` …) bleiben. |
 | Seitenbearbeitung | `page-editing` | `PageOperation`, `editPages`, Ordner `page-editing/`. Operationswerte wie `"drehen"`, JSON-Felder wie `drehungen` und der Auftrag und die Rückmeldung des Hilfsprozesses bleiben kompatibel. |

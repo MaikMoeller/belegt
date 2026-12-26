@@ -1,6 +1,7 @@
 import { deleteExpiredAccesses } from "./access-log/access-log.ts";
 import { createAiSuggestions } from "./ai/suggestions.ts";
 import { archivfassungenErzeugen } from "./archivfassung/archivfassung.ts";
+import { checkChain } from "./audit/chain.ts";
 import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
 import { mailAusEnv, type Versender } from "./benachrichtigungen/versand.ts";
 import { extractPendingContent, removeBccFromTexts } from "./content/content.ts";
@@ -22,7 +23,6 @@ import { ordnerEinlesen, type Zustand } from "./ordner/ordner.ts";
 import { naechsterImport } from "./paperless/ausfuehren.ts";
 import { generatePreviews } from "./preview/preview.ts";
 import { protectProcessMemory } from "./process-memory.ts";
-import { kettePruefen } from "./pruefung/kette.ts";
 import { onShutdown } from "./shutdown.ts";
 import { speicherAusEnv } from "./speicher/auswahl.ts";
 import { sperrenAbgleichen } from "./speicher/objektsperren.ts";
@@ -304,11 +304,11 @@ async function paperlessImportLoop() {
 
 /**
  * Prüfung von Kette, Kopf und Siegeln einmal am Tag, gespeichert für Startseite und Benachrichtigungen
- * (server/pruefung/kette.ts); ob sie fällig ist, steht in der Datenbank und übersteht einen Neustart
+ * (server/audit/chain.ts); ob sie fällig ist, steht in der Datenbank und übersteht einen Neustart
  */
 async function chainCheckLoop() {
   for (;;) {
-    await kettePruefen(db, "system:worker", { faelligAm: new Date() })
+    await checkChain(db, "system:worker", { dueAt: new Date() })
       .then((run) => {
         if (run)
           console.log(

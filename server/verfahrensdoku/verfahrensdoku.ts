@@ -11,6 +11,8 @@ import { sql } from "drizzle-orm";
 import { countLabel } from "../../shared/count.ts";
 import { type RetentionKind, statutoryYears } from "../../shared/retention.ts";
 import { listTokens } from "../access/tokens.ts";
+import { latestChainCheck } from "../audit/chain.ts";
+import { sharedCheck } from "../audit/shared-check.ts";
 import { listHolds } from "../classification/classification.ts";
 import type { Database } from "../db/client.ts";
 import { readDatabaseAccess } from "../db/permissions.ts";
@@ -20,8 +22,6 @@ import { listen as regelnListen } from "../mail/regeln.ts";
 import { describeMatchingRules } from "../matching/suggestions.ts";
 import { backupState } from "../operations/backup.ts";
 import { laeufeFuerVerfahrensdoku } from "../paperless/laeufe.ts";
-import { letztePruefung } from "../pruefung/kette.ts";
-import { sharedCheck } from "../pruefung/shared-check.ts";
 import { loadSettings as einstellungenLaden } from "../settings/settings.ts";
 import { countSharedLinks } from "../sharing/shared-links.ts";
 import { describeWorkflows } from "../workflows/description.ts";
@@ -175,7 +175,7 @@ export async function verfahrensdoku(
     backupState(db, jetzt),
     zugriffBeschreiben(db),
     describeNotices(db, mail),
-    letztePruefung(db),
+    latestChainCheck(db),
   ]);
   const rechte = rechteBeschreiben(zugriff);
   const allgemein = angabenAbsaetze(e, ["rechtsform", "anschrift", "verantwortlich", "aufbewahrungsort"]);
