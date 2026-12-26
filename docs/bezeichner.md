@@ -38,6 +38,7 @@ noch nicht hat, gelten für diese.
 | Dokument aufnehmen | `ingestDocument` | `ingestDocumentOnce` prüft auch auf ein vorhandenes Original. |
 | Dokumenttyp | `documentType` | Oberfläche: „Document type“. |
 | Drizzle-Tabellenbindung | `Table` | `documentTypesTable`, `mailboxActionsTable`, `documentsTable`, `classificationsTable`. SQL-Tabellen und -Spalten behalten ihre Namen. Schlüssel von Drizzle-Zeilen, die direkt in HTTP-Antworten oder JSON-Daten stehen, behalten ihre bisherige Schreibweise. |
+| E-Rechnung | `eInvoice` | `EInvoiceCheck`, `EInvoiceMessage`; Ordner `e-invoice/`. XRechnung, ZUGFeRD und Factur-X sind Namen von Formaten. |
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |
@@ -108,7 +109,10 @@ Eigennamen und Schreibweisen aus bestehenden Verträgen bleiben erhalten.
 - **§ 147 AO**, **Art. 97 § 19a EGAO**: die Vorschriften, die Fristen und Übergang festlegen. Sie stehen in
   Kommentaren und Fehlertexten.
 - **Gelernter Klassifikator**: Die JSON-Schlüssel des gespeicherten Modells bleiben erhalten, damit bestehende Modelle geladen werden können. Auch die Antwortfelder für gelernte Vorschläge bleiben Teil des API-Vertrags.
+- **Ergebnis der E-Rechnungsprüfung**: Die JSON-Felder wie `gueltig` und `meldungen` sind Teil der API und der
+  gespeicherten Prüfergebnisse. Die Statusfelder `geprueft`, `ungueltig` und `meldung` bleiben im Ergebnis für
+  den Worker erhalten.
 - **ASN**: die Abkürzung ist schon englisch (Archive Serial Number).
 - **Technische Schlüssel**: JSON- und URL-Schlüssel sowie Namen in SQL (einschließlich der Zuordnung von
-  Drizzle-Feldern) behalten ihre Schreibweise. Statusfelder wie `erzeugt`, `fehler` und `meldung` im Ergebnis der
-  Vorschau- und Bildverarbeitung bleiben für die vorhandenen Aufrufer erhalten.
+  Drizzle-Feldern) behalten ihre Schreibweise. Statusfelder wie `erzeugt`, `geprueft` und `meldung` im Ergebnis der
+  Vorschau-, Bild- und Rechnungsverarbeitung bleiben für die vorhandenen Aufrufer erhalten.

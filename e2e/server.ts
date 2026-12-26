@@ -14,7 +14,7 @@ import { smtpVersender } from "../server/benachrichtigungen/versand.ts";
 import { extractPendingContent } from "../server/content/content.ts";
 import { connectDatabase } from "../server/db/client.ts";
 import { migrateAndGrantPermissions } from "../server/db/migrations.ts";
-import { erechnungenPruefen } from "../server/erechnung/pruefung.ts";
+import { validateInvoices } from "../server/e-invoice/validation.ts";
 import type { Oeffnen } from "../server/mail/abruf.ts";
 import { imapOeffnen } from "../server/mail/imapflow.ts";
 import { smtpServer } from "../server/mail/smtp.ts";
@@ -233,7 +233,7 @@ const validatorAbfragen = async (_url: string, init: RequestInit) => {
     { status: ungueltig ? 406 : 200 },
   );
 };
-immerWieder(() => erechnungenPruefen({ db, speicher }, "http://validator.invalid", { abfragen: validatorAbfragen }));
+immerWieder(() => validateInvoices({ db, speicher }, "http://validator.invalid", { fetchRequest: validatorAbfragen }));
 immerWieder(() => generatePreviews({ db, speicher }, "http://vorschau.invalid", { abfragen: vorschauAbfragen }));
 // Ein nachgebautes Sprachmodell: schlägt für Dateien mit „ki-“ im Namen einen Geschäftsbrief vor, sonst nichts Brauchbares
 const kiAbfragen = async (_url: string, init: RequestInit) => {

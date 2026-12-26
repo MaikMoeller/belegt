@@ -9,8 +9,8 @@ import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
 import { assertNotNewer } from "./db/migrations.ts";
 import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
+import { validateInvoices } from "./e-invoice/validation.ts";
 import { readEnv } from "./env.ts";
-import { erechnungenPruefen } from "./erechnung/pruefung.ts";
 import { trainClassifier } from "./learning/learning.ts";
 import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
@@ -208,7 +208,7 @@ async function previewLoop(url: string) {
 /** Mit VALIDATOR_URL: E-Rechnungen mit dem Validator der KoSIT prüfen, alle 30 Sekunden; bei vollem Stapel gleich weiter */
 async function invoiceValidationLoop(url: string) {
   for (;;) {
-    const r = await erechnungenPruefen({ db, speicher: storage }, url).catch((err) => ({
+    const r = await validateInvoices({ db, speicher: storage }, url).catch((err) => ({
       geprueft: 0,
       ungueltig: 0,
       meldung: errorMessage(err),

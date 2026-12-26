@@ -28,7 +28,7 @@ import {
 } from "../documents/documents.ts";
 import { findExistingDocument, ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
 import { MAIL_ARCHIVE_UPLOAD } from "../documents/mail-archive.ts";
-import { pruefungZu } from "../erechnung/pruefung.ts";
+import { invoiceCheck } from "../e-invoice/validation.ts";
 import { exportSelectedDocuments, ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
 import {
   beantragen,
@@ -377,9 +377,9 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     const dokument = id.success ? await loadDocument(umgebung.db, id.data) : null;
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     // null, solange der Worker die Datei noch nicht gelesen hat oder es nichts zu lesen gibt (Bilder); pruefung ist
-    // das Ergebnis des KoSIT-Validators für eine E-Rechnung, null ohne (server/erechnung/pruefung.ts)
+    // das Ergebnis des KoSIT-Validators für eine E-Rechnung, null ohne (server/e-invoice/validation.ts)
     const inhalt = await contentForDocument(umgebung.db, dokument.id);
-    return c.json(inhalt && ({ ...inhalt, pruefung: await pruefungZu(umgebung.db, dokument.id) } satisfies Content));
+    return c.json(inhalt && ({ ...inhalt, pruefung: await invoiceCheck(umgebung.db, dokument.id) } satisfies Content));
   });
 
   // Nachweis über das Original (docs/pruefung.md#nachweis): JSON für Programme, PDF für Menschen
