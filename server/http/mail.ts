@@ -12,8 +12,8 @@ import { learnedSuggestionFor, restrictLearnedSuggestionToScope } from "../learn
 import { excludePreviouslySuggested } from "../learning/suggestion-order.ts";
 import { journalReportOf, listDeliveries } from "../mail/deliveries.ts";
 import { isEmptyMail } from "../mail/empty-mail.ts";
-import { importieren, mailZuDokument } from "../mail/import.ts";
 import { readJournalReport } from "../mail/journal-report.ts";
+import { importMail, loadDocumentMail } from "../mail/mail-import.ts";
 import { mailWithheld, WITHHELD } from "../mail/original-access.ts";
 import {
   aktivSetzen,
@@ -39,7 +39,7 @@ function mailImportRoute(app: App, umgebung: AppEnvironment) {
       if (!(datei instanceof File)) return c.json({ fehler: "Feld „datei“ fehlt (.eml oder MBOX)" }, 400);
       const bytes = new Uint8Array(await datei.arrayBuffer());
       if (isEmptyMail(bytes)) return c.json({ fehler: "Die Datei ist leer, sie enthält keine Mail" }, 400);
-      const ergebnis = await importieren(umgebung, bytes, akteur(c.get("nutzer")), datei.name || null);
+      const ergebnis = await importMail(umgebung, bytes, akteur(c.get("nutzer")), datei.name || null);
       return c.json(ergebnis, 201);
     },
   );
@@ -50,7 +50,7 @@ export function mailRouten(app: App, umgebung: AppEnvironment) {
 
   app.get("/api/dokumente/:id/mail", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const mail = id.success ? await mailZuDokument(umgebung.db, id.data) : null;
+    const mail = id.success ? await loadDocumentMail(umgebung.db, id.data) : null;
     if (!mail) return c.json({ fehler: "Keine Mail" }, 404);
     const sicht = documentVisibilityFor(c.get("nutzer"));
     if (!sicht) return c.json(mail);

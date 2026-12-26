@@ -60,6 +60,7 @@ noch nicht hat, gelten für diese.
 | Journalbericht (Exchange) | `journalReport` | `readJournalReport`; die Mail darin heißt `contained`. Oberfläche: „journal report“. |
 | KI, Sprachmodell | `ai` | `askAi`, `AiConfig`. Die Oberfläche sagt „language model“; der Code sagt kurz `ai`, wie schon `AiSuggestion` in `shared/api`. |
 | Korrespondent | `correspondent` | Oberfläche: „Correspondent“. |
+| Mailanhang | `attachment` | `MailAttachment`; die Mail-API behält den Schlüssel `anhaenge`. |
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
 | Lauf (Workflow) | `run` | `WorkflowRun`; Oberfläche: „Run“. |
 | Maschinelles Lernen | `learning` | Aus eingeordneten Dokumenten lernt der `classifier`; das Ergebnis heißt `LearnedSuggestion`. |

@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { isRunning } from "../test-process.ts";
-import { importieren } from "./import.ts";
-import { pstMails } from "./pst.ts";
+import { importMail } from "./mail-import.ts";
+import { readPstMessages } from "./pst.ts";
 import { type PstReading, pstMailsInChild } from "./pst-process.ts";
 
 const EXAMPLES = new URL("../../node_modules/pst-extractor/example/testdata/", import.meta.url);
@@ -56,7 +56,7 @@ describe("Outlook-Datei im eigenen Prozess", { timeout: 60_000 }, () => {
     for (const name of ["enron.pst", "pstextractortest@outlook.com.ost", "pstextractortestpdf@outlook.com.ost"]) {
       const bytes = read(new URL(name, EXAMPLES));
       const { mails, aborted, unread } = await collect(bytes);
-      expect(mails.map((m) => sha256(Buffer.from(m, "latin1")))).toEqual([...pstMails(bytes)].map(sha256));
+      expect(mails.map((m) => sha256(Buffer.from(m, "latin1")))).toEqual([...readPstMessages(bytes)].map(sha256));
       expect({ aborted, unread }).toEqual({ aborted: [], unread: [] });
     }
   });
@@ -167,7 +167,7 @@ describe.skipIf(!present || !testDatenbankUrl)("Abgebrochener PST-Import gegen P
   afterAll(() => t?.aufraeumen());
 
   it("behält Original und Mails bis zum Abbruch, nennt ihn und holt den Rest beim nächsten Import", async () => {
-    const all = [...pstMails(read(EXAMPLE))];
+    const all = [...readPstMessages(read(EXAMPLE))];
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const partly = await script(
       "partly.ts",
@@ -179,7 +179,7 @@ describe.skipIf(!present || !testDatenbankUrl)("Abgebrochener PST-Import gegen P
        }
        ${HANG}`,
     );
-    const first = await importieren(t, read(EXAMPLE), "test", "postfach.ost", (bytes, reading) =>
+    const first = await importMail(t, read(EXAMPLE), "test", "postfach.ost", (bytes, reading) =>
       pstMailsInChild(bytes, { ...reading, script: partly, stallMs: 8_000 }),
     );
     expect(first.unvollstaendig).toBe(true);
@@ -189,7 +189,7 @@ describe.skipIf(!present || !testDatenbankUrl)("Abgebrochener PST-Import gegen P
     const stored = await t.sql`select sha256 from dokumente where id in ${t.sql([first.pst!, ...first.neu])}`;
     expect(stored.map((d) => d.sha256).sort()).toEqual([sha256(read(EXAMPLE)), ...all.slice(0, 3).map(sha256)].sort());
 
-    const second = await importieren(t, read(EXAMPLE), "test", "postfach.ost");
+    const second = await importMail(t, read(EXAMPLE), "test", "postfach.ost");
     expect(second).not.toHaveProperty("unvollstaendig");
     expect(second.pst).toBe(first.pst);
     expect(second.neu).toHaveLength(all.length - 3);

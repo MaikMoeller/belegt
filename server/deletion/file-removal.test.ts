@@ -9,7 +9,7 @@ import { lockAuditLog, withActor } from "../db/actor.ts";
 import { checkFiles } from "../documents/check-files.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
-import { mailAufnehmen } from "../mail/import.ts";
+import { ingestMail } from "../mail/mail-import.ts";
 import { deriveDocuments } from "../page-editing/derivations.ts";
 import { dokumentUebernehmen } from "../paperless/kern.ts";
 import { testApp } from "../test-app.ts";
@@ -83,7 +83,7 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
   ].join("\r\n");
   const paths: [string, (e: DocumentEnvironment) => Promise<unknown>][] = [
     ["beim Hochladen", (e) => upload(bytesOf("kommt gleich wieder"), e)],
-    ["als Mail mit Anhang", (e) => mailAufnehmen(e, bytesOf(eml), "mail", "a")],
+    ["als Mail mit Anhang", (e) => ingestMail(e, bytesOf(eml), "mail", "a")],
     [
       "aus Paperless-ngx",
       async (e) => {

@@ -16,10 +16,10 @@ import { CompanyAccessError, NO_COMPANY_ACCESS } from "./company-access-error.ts
 import { microsoftMailToken } from "./company-providers.ts";
 import { fetchFolder } from "./fetch-folder.ts";
 import { fetchGmailSource, GMAIL_READ_ONLY } from "./gmail-source.ts";
-import { mailAufnehmen } from "./import.ts";
 import type { Abfragen } from "./jmap.ts";
 import { fetchJmapSource } from "./jmap-source.ts";
 import type { MailFolder } from "./mail-folders.ts";
+import { ingestMail } from "./mail-import.ts";
 import { assertActive, MailboxInactiveError } from "./mailbox-active.ts";
 import type { ImapStore } from "./mailbox-store.ts";
 import { missingMails } from "./missing-mails.ts";
@@ -310,9 +310,9 @@ async function abrufDurchfuehren(
     // Aus dem Archiv zurückgelegt: Der Mailserver kann sie umgeschrieben haben, und keine Aktion darf sie wieder wegräumen
     const returned = await returnedMail(db, q, roh, adresse);
     if (returned?.archived) return void ergebnis.doppelt++;
-    const { id, neu, anhaengeVorhanden } = await mailAufnehmen(umgebung, roh, "mail", akteur);
-    ergebnis.anhaengeVorhanden += anhaengeVorhanden;
-    ergebnis[neu ? "neu" : "doppelt"]++;
+    const { id, created, existingAttachments } = await ingestMail(umgebung, roh, "mail", akteur);
+    ergebnis.anhaengeVorhanden += existingAttachments;
+    ergebnis[created ? "neu" : "doppelt"]++;
     if (q.aktion === "keine" || returned || isReturnFolder(adresse.folder, postfach?.praefix)) return;
     // Was schon im Zielordner liegt, bekäme dort bei jedem Verschieben eine neue UID und käme endlos wieder
     if (q.aktion === "verschieben" && adresse.folder === q.aktionZiel) return;
