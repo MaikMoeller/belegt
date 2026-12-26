@@ -24,18 +24,17 @@ noch nicht hat, gelten für diese.
 | Ähnliche Dokumente | `similar` | `similarDocuments`; Oberfläche: „Similar documents“. |
 | Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
-| Archiv, Ablage | `archive` | „Ablage“ ist das Alltagswort, die Oberfläche sagt „Archive“. |
-| App-Umgebung | `AppEnvironment` | Abhängigkeiten und Optionen des HTTP-Servers. Namen in HTTP- und Better-Auth-Verträgen bleiben bestehen. |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
+| App-Umgebung | `AppEnvironment` | Abhängigkeiten und Optionen des HTTP-Servers. Namen in HTTP- und Better-Auth-Verträgen bleiben bestehen. |
+| Archiv, Ablage | `archive` | „Ablage“ ist das Alltagswort, die Oberfläche sagt „Archive“. |
 | Auslöser (Workflow) | `trigger` | `WorkflowTrigger`. |
 | Bedingung | `condition` | `Condition` (Regel), `WorkflowConditions` (Workflow). |
 | Betrag | `amount` | Immer ganze Cent: `parseAmount`, `formatAmount`. |
 | Betrieb | `operations`, `company` | `operations` für die Sicherung (`server/operations/backup.ts`), `company` für die Angaben zum Betrieb (`CompanySettings`). |
-| Datenbankzugriff | `databaseAccess` | `readDatabaseAccess`, `grantAppPermissions`. Spaltennamen und SQL-Aliase sowie die Antwortschlüssel von `/api/betrieb` bleiben erhalten. |
 | Dateityp | `mimeType` | Bezeichnet das Dateiformat, etwa `application/pdf`. `detectMimeType` erkennt es aus dem Inhalt. Die Oberfläche sagt „File type“; der Code sagt `mimeType` wie das Datenbankfeld `mime_type`. Die Workflow-Bedingung heißt in API und JSON weiter `mimeTyp`. |
+| Datenbankzugriff | `DatabaseAccess` | `readDatabaseAccess`, `databaseAccessWarning`, `grantAppPermissions`. Spaltennamen und SQL-Aliase sowie die Antwortschlüssel von `/api/betrieb` bleiben erhalten. |
 | Dokumenttyp | `documentType` | Oberfläche: „Document type“. |
-| Drizzle-Tabellenbindung | `Table` | `documentTypesTable`, `mailboxActionsTable`. SQL-Tabellen und -Spalten behalten ihre Namen. Schlüssel von Drizzle-Zeilen, die direkt in HTTP-Antworten oder JSON-Daten stehen, behalten ihre bisherige Schreibweise. |
-| Drizzle-Tabellenbindung | `Table` | `documentsTable`, `classificationsTable`. SQL-Tabellen, SQL-Spalten und bestehende API-Schlüssel behalten ihre Namen. |
+| Drizzle-Tabellenbindung | `Table` | `documentTypesTable`, `mailboxActionsTable`, `documentsTable`, `classificationsTable`. SQL-Tabellen und -Spalten behalten ihre Namen. Schlüssel von Drizzle-Zeilen, die direkt in HTTP-Antworten oder JSON-Daten stehen, behalten ihre bisherige Schreibweise. |
 | Eigenes Feld | `field` | `FieldType`, `FieldValue`; Oberfläche: „Custom fields“. |
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |

@@ -8,7 +8,7 @@ export function registeredRoutes(): string[] {
     speicher: {},
     auth: { options: { baseURL: "http://localhost:3000" }, handler: () => new Response() },
     // Mit Oberfläche, damit auch die Routen der statischen Auslieferung (server/http/static.ts) hier stehen
-    oberflaeche: "/gibt-es-nicht",
+    frontendDirectory: "/gibt-es-nicht",
   } as unknown as AppEnvironment;
   const app = createApp(environment);
   return [...new Set(app.routes.filter((r) => r.method !== "ALL").map((r) => `${r.method} ${r.path}`))];
