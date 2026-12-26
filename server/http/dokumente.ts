@@ -40,10 +40,10 @@ import {
 } from "../loeschung/loeschung.ts";
 import { nachweisZu } from "../nachweis/nachweis.ts";
 import { nachweisPdf } from "../nachweis/nachweis-pdf.ts";
-import { filterAus } from "../ordnung/filter.ts";
-import { isTooManyMailFilters } from "../ordnung/mail-filter.ts";
-import { ordnungZu } from "../ordnung/zuordnung.ts";
+import { organizationForDocument } from "../organization/assignments.ts";
 import { listFields } from "../organization/catalog.ts";
+import { parseOrganizationFilter } from "../organization/filters.ts";
+import { isTooManyMailFilters } from "../organization/mail-filter.ts";
 import { getPreview, hasPreview } from "../preview/preview.ts";
 import { thumbnailMimeType } from "../thumbnails/raster.ts";
 import { getThumbnail } from "../thumbnails/thumbnails.ts";
@@ -207,7 +207,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     if (!sortierung.success) return c.json({ fehler: "Ungültige Sortierung" }, 400);
     const parameter = c.req.queries();
     const felder = Object.keys(parameter).some((k) => k.startsWith("feld.")) ? await listFields(umgebung.db) : [];
-    const ordnung = filterAus(parameter, felder);
+    const ordnung = parseOrganizationFilter(parameter, felder);
     if (!ordnung) return c.json({ fehler: "Ungültiger Filter" }, 400);
     const abfrage = {
       search: c.req.query("suche"),
@@ -240,7 +240,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
       loeschung: await fuerDokument(umgebung.db, dokument.id),
       ansicht: await hasPreview(umgebung.db, dokument.id),
       archivfassung: await hatArchivfassung(umgebung.db, dokument.id),
-      ...(await ordnungZu(umgebung.db, dokument.id)),
+      ...(await organizationForDocument(umgebung.db, dokument.id)),
     } satisfies DocumentDetail);
   });
 

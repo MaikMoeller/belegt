@@ -10,9 +10,9 @@ import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
 import { archiveNumbersTable, documentsTable, documentTagsTable, documentUploadsTable } from "../db/schema.ts";
 import { type Gruppe, gruppenBedingung } from "../einordnung/einordnung.ts";
-import { filterBedingung, type OrdnungFilter } from "../ordnung/filter.ts";
-import { combineMailFilters } from "../ordnung/mail-filter.ts";
 import { tagByName } from "../organization/catalog.ts";
+import { type OrganizationFilter, organizationFilterCondition } from "../organization/filters.ts";
+import { combineMailFilters } from "../organization/mail-filter.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
 import { detectMimeType } from "./mime-type.ts";
 import { bestHits, idList, ids, latestClassification, rowsOf, searchHits } from "./search.ts";
@@ -94,8 +94,8 @@ export interface DocumentListQuery {
   today: string;
   /** Was der Zugang sieht (server/access/document-visibility.ts) */
   scope?: DocumentVisibility;
-  /** Tags, Dokumenttyp, eigene Felder, Mail (server/ordnung/filter.ts) */
-  organization?: OrdnungFilter;
+  /** Tags, Dokumenttyp, eigene Felder, Mail (server/organization/filters.ts) */
+  organization?: OrganizationFilter;
   /** Auch in Notizen suchen; nicht für Prüfer, die Notizen nicht sehen */
   includeNotes?: boolean;
   /** „An“ trifft auch Empfänger, die nur im SMTP-Umschlag stehen (BCC); nur mit canSeeEnvelopes (shared/roles.ts) */
@@ -134,7 +134,7 @@ function documentListSource(
   const grouped = GROUPS_WITHOUT_CLASSIFICATION.includes(group) ? sql`` : latestClassification;
   const sorted = sort === "titel" || sort === "frist" ? latestClassification : sql``;
   const conditions = sql`${gruppenBedingung(group, today)}
-       and ${filterBedingung(organization, includeEnvelopes)}
+       and ${organizationFilterCondition(organization, includeEnvelopes)}
        and ${visibleDocumentCondition("d.id", scope)}`;
   const text = search.trim();
   if (!text) {

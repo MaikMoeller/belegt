@@ -27,11 +27,11 @@ import {
   fieldValuesTable,
   tags,
 } from "../db/schema.ts";
-import { documentCounts } from "../ordnung/document-counts.ts";
+import { documentCounts } from "./document-counts.ts";
 
 /*
  * Tags, Dokumenttypen und eigene Felder anlegen, ändern und löschen. Löschen entfernt erst die Zuordnungen, Zeile für
- * Zeile, damit jede im Audit-Log steht, dann die Definition. Die Zuordnung zu Dokumenten steht in server/ordnung/zuordnung.ts.
+ * Zeile, damit jede im Audit-Log steht, dann die Definition. Die Zuordnung zu Dokumenten steht in server/organization/assignments.ts.
  */
 
 const Name = z.string().trim().min(1).max(100);

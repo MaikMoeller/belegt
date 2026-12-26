@@ -8,7 +8,7 @@ import { mailBody } from "../db/mail-body.ts";
 import { forwardingsTable, notesTable, webhookEventsTable, workflowRunsTable } from "../db/schema.ts";
 import { aktuelle, einordnenIn } from "../einordnung/einordnung.ts";
 import { mailZuDokument } from "../mail/import.ts";
-import { aenderungAnwenden } from "../ordnung/zuordnung.ts";
+import { applyOrganizationChange } from "../organization/assignments.ts";
 import { type Aktion, type Workflow, workflowsListen } from "./workflows.ts";
 
 /*
@@ -128,19 +128,19 @@ async function aktionAusfuehren(
 ): Promise<Record<string, unknown>> {
   switch (a.art) {
     case "tagsHinzu":
-      await aenderungAnwenden(tx, dokumentId, { ...leer, tagsHinzu: a.tags });
+      await applyOrganizationChange(tx, dokumentId, { ...leer, tagsHinzu: a.tags });
       return { art: a.art, tags: a.tags };
     case "tagsWeg":
-      await aenderungAnwenden(tx, dokumentId, { ...leer, tagsWeg: a.tags });
+      await applyOrganizationChange(tx, dokumentId, { ...leer, tagsWeg: a.tags });
       return { art: a.art, tags: a.tags };
     case "dokumenttyp":
-      await aenderungAnwenden(tx, dokumentId, { ...leer, dokumenttyp: a.dokumenttyp });
+      await applyOrganizationChange(tx, dokumentId, { ...leer, dokumenttyp: a.dokumenttyp });
       return { art: a.art, dokumenttyp: a.dokumenttyp };
     case "korrespondent":
-      await aenderungAnwenden(tx, dokumentId, { ...leer, korrespondent: a.korrespondent });
+      await applyOrganizationChange(tx, dokumentId, { ...leer, korrespondent: a.korrespondent });
       return { art: a.art, korrespondent: a.korrespondent };
     case "feld":
-      await aenderungAnwenden(tx, dokumentId, { ...leer, felder: [{ feldId: a.feldId, wert: a.wert }] });
+      await applyOrganizationChange(tx, dokumentId, { ...leer, felder: [{ feldId: a.feldId, wert: a.wert }] });
       return { art: a.art, feldId: a.feldId };
     case "einordnen": {
       // Nur im Eingang: eine Einordnung durch einen Menschen ersetzt kein Workflow

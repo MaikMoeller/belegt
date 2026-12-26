@@ -5,6 +5,8 @@ import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
+import { testApp } from "../test-app.ts";
+import { testDatenbankUrl } from "../test-db.ts";
 import {
   createDocumentType,
   createField,
@@ -14,10 +16,8 @@ import {
   updateDocumentType,
   updateField,
   updateTag,
-} from "../organization/catalog.ts";
-import { createCorrespondent, korrespondentMitNamen, updateCorrespondent } from "../organization/correspondents.ts";
-import { testApp } from "../test-app.ts";
-import { testDatenbankUrl } from "../test-db.ts";
+} from "./catalog.ts";
+import { createCorrespondent, korrespondentMitNamen, updateCorrespondent } from "./correspondents.ts";
 
 /*
  * Ein Import (Paperless-ngx, Sammelbearbeitung) hält die Hash-Kette und legt Namen an. Legt jemand gleichzeitig denselben

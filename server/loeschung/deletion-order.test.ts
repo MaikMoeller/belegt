@@ -9,7 +9,7 @@ import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { aktuelle, einordnen, sperreAnlegen, sperreAufheben } from "../einordnung/einordnung.ts";
 import { extendRetention } from "../einordnung/retention-extension.ts";
 import { createNote } from "../notes/notes.ts";
-import { sammeln } from "../ordnung/zuordnung.ts";
+import { applyBulkOrganizationChange } from "../organization/assignments.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { beantragen, bestaetigen, zurueckziehen } from "./loeschung.ts";
@@ -189,8 +189,8 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
           () => (i % 2 ? einordnen(db, d.id, { art: "beleg", entstanden: "2026-02-02" }, "a") : upload(i)),
           () => (i % 3 ? extendRetention(db, d.id, { art: "unbefristet" }, "a") : createNote(db, d.id, "Hallo", "a")),
         ]),
-        () => sammeln(db, ids, note as never, "a"),
-        () => sammeln(db, [...ids].reverse(), note as never, "a"),
+        () => applyBulkOrganizationChange(db, ids, note as never, "a"),
+        () => applyBulkOrganizationChange(db, [...ids].reverse(), note as never, "a"),
         async () => {
           const s = await sperreAnlegen(db, { grund: "Prüfung", von: "2012-01-01", bis: "2012-12-31" }, "a");
           await sperreAufheben(db, s.id, "a");

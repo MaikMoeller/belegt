@@ -8,10 +8,10 @@ import { aktuelle, EinordnungEingabe, einordnen, Gruppe } from "../einordnung/ei
 import { fuerDokument, regelVerletzt } from "../loeschung/loeschung.ts";
 import { mailZuDokument } from "../mail/import.ts";
 import { createNote, NoteInput, notesFor } from "../notes/notes.ts";
-import { isTooManyMailFilters, MailFilterInput, toMailFilter } from "../ordnung/mail-filter.ts";
-import { ordnungZu, sammeln } from "../ordnung/zuordnung.ts";
+import { applyBulkOrganizationChange, organizationForDocument } from "../organization/assignments.ts";
 import { isConflictError, listDocumentTypes, listFields, listTags } from "../organization/catalog.ts";
 import { listCorrespondents } from "../organization/correspondents.ts";
+import { isTooManyMailFilters, MailFilterInput, toMailFilter } from "../organization/mail-filter.ts";
 import { auditActorFor, MAX_UPLOAD, todayInBerlin } from "../runtime.ts";
 
 /**
@@ -119,7 +119,7 @@ export const WERKZEUGE: Werkzeug[] = [
         fuerDokument(umgebung.db, d.id),
         mailZuDokument(umgebung.db, d.id),
         contentForDocument(umgebung.db, d.id),
-        ordnungZu(umgebung.db, d.id),
+        organizationForDocument(umgebung.db, d.id),
       ]);
       return {
         ...d,
@@ -297,14 +297,14 @@ export const WERKZEUGE: Werkzeug[] = [
         throw toolError("Keine Änderung: tagsHinzu, tagsWeg, dokumenttyp, korrespondent oder felder angeben");
       const d = await dokumentOderFehler(umgebung, id);
       try {
-        const r = await sammeln(umgebung.db, [d.id], aenderung, auditActorFor(nutzer));
+        const r = await applyBulkOrganizationChange(umgebung.db, [d.id], aenderung, auditActorFor(nutzer));
         const ergebnis = r.ergebnisse[0];
         if (!r.ok) throw toolError(ergebnis?.ok === false ? ergebnis.fehler : "Nicht möglich");
       } catch (err) {
         if (isConflictError(err)) throw toolError(err.message);
         throw err;
       }
-      return ordnungZu(umgebung.db, d.id);
+      return organizationForDocument(umgebung.db, d.id);
     },
   },
 ];

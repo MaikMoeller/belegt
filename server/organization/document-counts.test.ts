@@ -3,10 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
 import { type DocumentVisibility, listVisibleDocumentIds } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
-import { listDocumentTypes, listTags } from "../organization/catalog.ts";
-import { listCorrespondents } from "../organization/correspondents.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
+import { listDocumentTypes, listTags } from "./catalog.ts";
+import { listCorrespondents } from "./correspondents.ts";
 
 /* Die Zahlen an Tags, Dokumenttypen und Korrespondenten: je Eintrag die Dokumente, die der Zugang sieht */
 describe.skipIf(!testDatenbankUrl)("Zahlen der Listen in jeder Sicht", () => {

@@ -6,7 +6,6 @@ import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { correspondentsTable, documentCorrespondentsTable, mailRulesTable, workflows } from "../db/schema.ts";
 import type { Korrespondent } from "../einordnung/korrespondent-setzen.ts";
-import { documentCounts } from "../ordnung/document-counts.ts";
 import {
   changesMatching,
   conflictError,
@@ -15,6 +14,7 @@ import {
   MatchingInput,
   withUniqueConstraint,
 } from "./catalog.ts";
+import { documentCounts } from "./document-counts.ts";
 
 export { korrespondentMitNamen, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
 

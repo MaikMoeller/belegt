@@ -13,7 +13,7 @@ import {
   saveAccessLogSettings,
 } from "../access-log/access-log.ts";
 import { ROUTE_RULES } from "../access-log/routes.ts";
-import { gibtEs } from "../ordnung/zuordnung.ts";
+import { documentExists } from "../organization/assignments.ts";
 import { type App, type AppContext, type AppEnvironment, akteur, Id, isOwner } from "./common.ts";
 
 /** Ohne die fertige Antwort: Ihre Kopfzeilen (Dateiname) gehen nicht mit hinaus, ihr Strom endet */
@@ -51,7 +51,7 @@ export function accessLogMiddleware(app: App, { db }: AppEnvironment) {
     }
     // Gilt für jede Route zu einem Dokument, auch eine, die selbst nicht nachsieht: Was es nicht gibt, ist 404
     const id = Id.safeParse(/^\/api\/dokumente\/([^/]+)/.exec(c.req.path)?.[1]);
-    if (!id.success || !(await gibtEs(db, id.data))) return replaceResponse(c, "Nicht gefunden", 404);
+    if (!id.success || !(await documentExists(db, id.data))) return replaceResponse(c, "Nicht gefunden", 404);
     const kind = rule.kind === "original" && shownInline(c) ? "geoeffnet" : rule.kind;
     await recordAccesses(db, accessorOf(c.get("nutzer")), kind, [id.data]).catch(() => withhold(c, rule.saves));
   });

@@ -5,7 +5,13 @@ import {
   documentVisibilityFor,
   listVisibleDocumentIds,
 } from "../access/document-visibility.ts";
-import { Aenderung, gibtEs, ordnungZu, Sammlung, sammeln } from "../ordnung/zuordnung.ts";
+import {
+  applyBulkOrganizationChange,
+  BulkOrganizationInput,
+  documentExists,
+  OrganizationChangeInput,
+  organizationForDocument,
+} from "../organization/assignments.ts";
 import {
   createDocumentType,
   createField,
@@ -147,14 +153,20 @@ export function ordnungRouten(app: App, { db }: AppEnvironment) {
   /** Tags, Dokumenttyp und Feldwerte eines Dokuments ändern; Antwort: der neue Stand */
   app.post("/api/dokumente/:id/ordnung", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    if (!id.success || !(await gibtEs(db, id.data))) return c.json({ fehler: "Nicht gefunden" }, 404);
-    const e = await parseInput(c, Aenderung);
+    if (!id.success || !(await documentExists(db, id.data))) return c.json({ fehler: "Nicht gefunden" }, 404);
+    const e = await parseInput(c, OrganizationChangeInput);
     if (!e) return c.json({ fehler: "Ungültige Änderung" }, 400);
     try {
-      const r = await sammeln(db, [id.data], e, akteur(c.get("nutzer")), documentVisibilityFor(c.get("nutzer")));
+      const r = await applyBulkOrganizationChange(
+        db,
+        [id.data],
+        e,
+        akteur(c.get("nutzer")),
+        documentVisibilityFor(c.get("nutzer")),
+      );
       if (!r.ok)
         return c.json({ fehler: r.ergebnisse[0]?.ok === false ? r.ergebnisse[0].fehler : "Nicht möglich" }, 409);
-      return c.json(await ordnungZu(db, id.data));
+      return c.json(await organizationForDocument(db, id.data));
     } catch (err) {
       return conflictResponse(c, err);
     }
@@ -162,7 +174,7 @@ export function ordnungRouten(app: App, { db }: AppEnvironment) {
 
   /** Sammelbearbeitung: eine Änderung für viele Dokumente, alles oder nichts, Ergebnis je Dokument */
   app.post("/api/dokumente/sammeln", async (c) => {
-    const e = await parseInput(c, Sammlung);
+    const e = await parseInput(c, BulkOrganizationInput);
     if (!e) return c.json({ fehler: "Ungültige Sammelbearbeitung" }, 400);
     const { ids, ...aenderung } = e;
     // Dokumente außerhalb der Sicht gibt es für diesen Zugang nicht, auch nicht in einer Sammelbearbeitung
@@ -172,7 +184,7 @@ export function ordnungRouten(app: App, { db }: AppEnvironment) {
       if (ids.some((id) => !sichtbar.has(id))) return c.json({ fehler: "Nicht gefunden" }, 404);
     }
     try {
-      const r = await sammeln(db, ids, aenderung, akteur(c.get("nutzer")), sicht);
+      const r = await applyBulkOrganizationChange(db, ids, aenderung, akteur(c.get("nutzer")), sicht);
       return c.json(r, r.ok ? 200 : 409);
     } catch (err) {
       return conflictResponse(c, err);

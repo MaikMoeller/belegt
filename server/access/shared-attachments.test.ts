@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { sammeln } from "../ordnung/zuordnung.ts";
+import { applyBulkOrganizationChange } from "../organization/assignments.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { zugangAnlegen } from "../test-zugaenge.ts";
@@ -136,7 +136,7 @@ describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeo
     );
     const pending = await withActor(t.db, "inhaber", async (tx) => {
       await tx.execute(sql`delete from dokument_tags where dokument_id = ${own.files[0]!}`);
-      const change1 = sammeln(db, [own.files[0]!], change, "mia", { scope: bereich, userId: "x" });
+      const change1 = applyBulkOrganizationChange(db, [own.files[0]!], change, "mia", { scope: bereich, userId: "x" });
       await new Promise((ok) => setTimeout(ok, 500));
       return { change1 };
     });

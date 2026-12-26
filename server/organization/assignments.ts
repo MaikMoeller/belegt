@@ -21,7 +21,7 @@ import {
 } from "../db/schema.ts";
 import { aktuelle, EinordnungEingabe, einordnenIn } from "../einordnung/einordnung.ts";
 import { isListed, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
-import { conflictError, decodeFieldValue, encodeFieldValue, type Field, listFields } from "../organization/catalog.ts";
+import { conflictError, decodeFieldValue, encodeFieldValue, type Field, listFields } from "./catalog.ts";
 
 /*
  * Tags, Dokumenttyp, Korrespondent und Feldwerte an Dokumenten, einzeln und als Sammelbearbeitung. Alles in einer Transaktion mit
@@ -32,13 +32,13 @@ import { conflictError, decodeFieldValue, encodeFieldValue, type Field, listFiel
 const Id = z.uuid();
 
 /** Einordnung in der Sammelbearbeitung: entstanden „eingang“ nimmt den Tag des Eingangs jedes Dokuments */
-const SammelEinordnung = EinordnungEingabe.extend({
+const BulkClassificationInput = EinordnungEingabe.extend({
   entstanden: z.union([EinordnungEingabe.shape.entstanden, z.literal("eingang")]),
   /** Nur Dokumente im Eingang; schon eingeordnete werden übersprungen. false ordnet alle neu ein (neue Version) */
   nurOffene: z.boolean().default(true),
 });
 
-export const Aenderung = z
+export const OrganizationChangeInput = z
   .object({
     tagsHinzu: z.array(Id).max(50).default([]),
     tagsWeg: z.array(Id).max(50).default([]),
@@ -51,7 +51,7 @@ export const Aenderung = z
       .array(z.object({ feldId: Id, wert: z.unknown() }))
       .max(50)
       .default([]),
-    einordnung: SammelEinordnung.optional(),
+    einordnung: BulkClassificationInput.optional(),
   })
   .refine(
     (a) =>
@@ -61,60 +61,61 @@ export const Aenderung = z
       a.einordnung !== undefined,
     { message: "Keine Änderung" },
   );
-export type Aenderung = z.infer<typeof Aenderung>;
+export type OrganizationChangeInput = z.infer<typeof OrganizationChangeInput>;
 
-export const Sammlung = z.intersection(z.object({ ids: z.array(Id).min(1).max(500) }), Aenderung);
-
-export type Ordnung = Organization;
+export const BulkOrganizationInput = z.intersection(
+  z.object({ ids: z.array(Id).min(1).max(500) }),
+  OrganizationChangeInput,
+);
 
 /** Tags, Dokumenttyp, Korrespondent und Feldwerte eines Dokuments */
-export async function ordnungZu(db: Database, dokumentId: string): Promise<Ordnung> {
-  const [t, typ, korr, werte, alleFelder] = await Promise.all([
+export async function organizationForDocument(db: Database, documentId: string): Promise<Organization> {
+  const [t, documentType, correspondents, values, fields] = await Promise.all([
     db
       .select({ id: tags.id, name: tags.name, farbe: tags.farbe })
       .from(documentTagsTable)
       .innerJoin(tags, eq(tags.id, documentTagsTable.tagId))
-      .where(eq(documentTagsTable.dokumentId, dokumentId))
+      .where(eq(documentTagsTable.dokumentId, documentId))
       .orderBy(sql`lower(${tags.name})`),
     db
       .select({ id: documentTypesTable.id, name: documentTypesTable.name, vorgabeArt: documentTypesTable.vorgabeArt })
       .from(documentDocumentTypesTable)
       .innerJoin(documentTypesTable, eq(documentTypesTable.id, documentDocumentTypesTable.dokumenttypId))
-      .where(eq(documentDocumentTypesTable.dokumentId, dokumentId)),
+      .where(eq(documentDocumentTypesTable.dokumentId, documentId)),
     db
       .select({ id: correspondentsTable.id, name: correspondentsTable.name })
       .from(documentCorrespondentsTable)
       .innerJoin(correspondentsTable, eq(correspondentsTable.id, documentCorrespondentsTable.korrespondentId))
-      .where(eq(documentCorrespondentsTable.dokumentId, dokumentId)),
-    db.select().from(fieldValuesTable).where(eq(fieldValuesTable.dokumentId, dokumentId)),
+      .where(eq(documentCorrespondentsTable.dokumentId, documentId)),
+    db.select().from(fieldValuesTable).where(eq(fieldValuesTable.dokumentId, documentId)),
     listFields(db),
   ]);
-  const wertJeFeld = new Map(werte.map((w) => [w.feldId, w]));
+  const valuesByField = new Map(values.map((w) => [w.feldId, w]));
   return {
     tags: t,
-    dokumenttyp: typ[0] ?? null,
-    korrespondent: korr[0] ?? null,
-    felder: alleFelder.flatMap((f) => {
-      const w = wertJeFeld.get(f.id);
-      const wert = w ? decodeFieldValue(w) : null;
-      return wert === null ? [] : [{ feldId: f.id, name: f.name, typ: f.typ, wert }];
+    dokumenttyp: documentType[0] ?? null,
+    korrespondent: correspondents[0] ?? null,
+    felder: fields.flatMap((f) => {
+      const w = valuesByField.get(f.id);
+      const value = w ? decodeFieldValue(w) : null;
+      return value === null ? [] : [{ feldId: f.id, name: f.name, typ: f.typ, wert: value }];
     }),
   };
 }
 
 /** Prüft eine Änderung vorab: Tags, Typ und Felder gibt es, jeder Wert passt zu seinem Feld */
-async function vorbereiten(tx: Transaction, a: Aenderung) {
+async function prepareChange(tx: Transaction, a: OrganizationChangeInput) {
   const ids = [...new Set([...a.tagsHinzu, ...a.tagsWeg])];
   if (ids.length) {
-    const da = await tx.select({ id: tags.id }).from(tags).where(inArray(tags.id, ids));
-    if (da.length !== ids.length) throw conflictError("Unbekannter Tag");
+    const existing = await tx.select({ id: tags.id }).from(tags).where(inArray(tags.id, ids));
+    if (existing.length !== ids.length) throw conflictError("Unbekannter Tag");
   }
   if (a.dokumenttyp) {
-    const [typ] = await tx
+    const [documentType] = await tx
       .select({ id: documentTypesTable.id })
       .from(documentTypesTable)
       .where(eq(documentTypesTable.id, a.dokumenttyp));
-    if (!typ) throw conflictError("Unbekannter Dokumenttyp");
+    if (!documentType) throw conflictError("Unbekannter Dokumenttyp");
   }
   if (a.korrespondent) {
     const [k] = await tx
@@ -123,34 +124,32 @@ async function vorbereiten(tx: Transaction, a: Aenderung) {
       .where(eq(correspondentsTable.id, a.korrespondent));
     if (!k) throw conflictError("Unbekannter Korrespondent");
   }
-  const jeId = new Map<string, Field>((await listFields(tx)).map((f) => [f.id, f]));
-  return a.felder.map(({ feldId, wert }) => {
-    const feld = jeId.get(feldId);
-    if (!feld) throw conflictError("Unbekanntes Feld");
-    if (wert === null || wert === undefined || wert === "") return { feldId, spalten: null };
-    const geprueft = (() => {
+  const fieldsById = new Map<string, Field>((await listFields(tx)).map((f) => [f.id, f]));
+  return a.felder.map(({ feldId, wert: value }) => {
+    const field = fieldsById.get(feldId);
+    if (!field) throw conflictError("Unbekanntes Feld");
+    if (value === null || value === undefined || value === "") return { feldId, spalten: null };
+    const validated = (() => {
       try {
-        return encodeFieldValue(feld, wert);
+        return encodeFieldValue(field, value);
       } catch {
-        throw Object.assign(conflictError(`Ungültiger Wert für „${feld.name}“`), { ungueltig: true });
+        throw Object.assign(conflictError(`Ungültiger Wert für „${field.name}“`), { ungueltig: true });
       }
     })();
-    return { feldId, spalten: geprueft };
+    return { feldId, spalten: validated };
   });
 }
 
-export type Ergebnis = BulkResult;
-
 /** Fehler eines Dokuments als Text: Meldungen der Trigger (check_violation) und von retentionEnd, nie SQL */
-function meldung(err: unknown): string {
+function errorMessage(err: unknown): string {
   const e = err as { code?: string; message?: string; cause?: { code?: string; message?: string } };
-  const quelle = e?.code ? e : e?.cause;
-  if (quelle?.code === "23514") return quelle.message ?? "Nicht erlaubt";
+  const errorSource = e?.code ? e : e?.cause;
+  if (errorSource?.code === "23514") return errorSource.message ?? "Nicht erlaubt";
   if (err instanceof Error && !("code" in err) && !("cause" in err && err.cause)) return err.message;
   return "Nicht möglich";
 }
 
-async function eingangstag(tx: Transaction, id: string): Promise<string | null> {
+async function documentReceivedDate(tx: Transaction, id: string): Promise<string | null> {
   const [d] = await tx.execute<{ tag: string }>(
     sql`select (eingegangen_am at time zone 'Europe/Berlin')::date::text as tag from dokumente where id = ${id}`,
   );
@@ -158,15 +157,15 @@ async function eingangstag(tx: Transaction, id: string): Promise<string | null> 
 }
 
 /** Wendet eine geprüfte Änderung auf ein Dokument an */
-async function anwenden(
+async function applyChange(
   tx: Transaction,
   id: string,
-  a: Aenderung,
-  werte: Awaited<ReturnType<typeof vorbereiten>>,
-  sicht?: DocumentVisibility,
+  a: OrganizationChangeInput,
+  values: Awaited<ReturnType<typeof prepareChange>>,
+  scope?: DocumentVisibility,
 ): Promise<{ eingeordnet: boolean }> {
-  const tag = await eingangstag(tx, id);
-  if (!tag) throw new Error("Nicht gefunden");
+  const receivedDate = await documentReceivedDate(tx, id);
+  if (!receivedDate) throw new Error("Nicht gefunden");
   if (a.tagsWeg.length)
     await tx
       .delete(documentTagsTable)
@@ -185,12 +184,12 @@ async function anwenden(
         // Gleicher Typ: keine Änderung, kein Eintrag im Audit-Log
         setWhere: sql`${documentDocumentTypesTable.dokumenttypId} is distinct from excluded.dokumenttyp_id`,
       });
-  if (a.korrespondent && !(await isListed(tx, a.korrespondent, sicht, id)))
+  if (a.korrespondent && !(await isListed(tx, a.korrespondent, scope, id)))
     throw ownerRequired(CORRESPONDENT_REQUIRES_OWNER);
   if (a.korrespondent !== undefined) await korrespondentSetzen(tx, id, a.korrespondent);
-  for (const { feldId, spalten } of werte) {
-    const wo = and(eq(fieldValuesTable.dokumentId, id), eq(fieldValuesTable.feldId, feldId));
-    if (!spalten) await tx.delete(fieldValuesTable).where(wo);
+  for (const { feldId, spalten } of values) {
+    const fieldCondition = and(eq(fieldValuesTable.dokumentId, id), eq(fieldValuesTable.feldId, feldId));
+    if (!spalten) await tx.delete(fieldValuesTable).where(fieldCondition);
     else
       await tx
         .insert(fieldValuesTable)
@@ -203,13 +202,16 @@ async function anwenden(
         });
   }
   if (!a.einordnung) return { eingeordnet: false };
-  const { nurOffene, ...einordnung } = a.einordnung;
+  const { nurOffene, ...classification } = a.einordnung;
   if (nurOffene && (await aktuelle(tx, id))) return { eingeordnet: false };
   await einordnenIn(
     tx,
     id,
-    { ...einordnung, entstanden: einordnung.entstanden === "eingang" ? tag : einordnung.entstanden },
-    sicht,
+    {
+      ...classification,
+      entstanden: classification.entstanden === "eingang" ? receivedDate : classification.entstanden,
+    },
+    scope,
   );
   return { eingeordnet: true };
 }
@@ -219,49 +221,53 @@ async function anwenden(
  * im Ergebnis steht; scheitert eines, wird am Ende alles zurückgerollt (ok: false), sonst gilt alles (ok: true).
  * Eine ungültige Änderung (unbekannter Tag, falscher Wert) wirft vorab einen Konflikt.
  */
-export async function sammeln(
+export async function applyBulkOrganizationChange(
   db: Database,
   ids: string[],
-  a: Aenderung,
-  akteur: string,
+  a: OrganizationChangeInput,
+  actor: string,
   /** Die Sicht eines Mitarbeiters: Jedes Dokument muss danach noch darin liegen (server/access/document-visibility.ts) */
-  sicht?: DocumentVisibility,
-): Promise<{ ok: boolean; ergebnisse: Ergebnis[] }> {
-  const ergebnisse: Ergebnis[] = [];
-  const zurueck = Symbol("zurück");
+  scope?: DocumentVisibility,
+): Promise<{ ok: boolean; ergebnisse: BulkResult[] }> {
+  const results: BulkResult[] = [];
+  const rollback = Symbol("zurück");
   try {
-    await withActor(db, akteur, async (tx) => {
-      const werte = await vorbereiten(tx, a);
+    await withActor(db, actor, async (tx) => {
+      const values = await prepareChange(tx, a);
       for (const id of [...new Set(ids)]) {
         try {
           const r = await tx.transaction((sp) =>
-            changeWithinScope(sp as Transaction, id, sicht, () => anwenden(sp as Transaction, id, a, werte, sicht)),
+            changeWithinScope(sp as Transaction, id, scope, () => applyChange(sp as Transaction, id, a, values, scope)),
           );
-          ergebnisse.push({ id, ok: true, eingeordnet: r.eingeordnet });
+          results.push({ id, ok: true, eingeordnet: r.eingeordnet });
         } catch (err) {
-          ergebnisse.push({ id, ok: false, fehler: meldung(err) });
+          results.push({ id, ok: false, fehler: errorMessage(err) });
         }
       }
-      if (ergebnisse.some((e) => !e.ok)) throw zurueck;
+      if (results.some((e) => !e.ok)) throw rollback;
     });
   } catch (err) {
-    if (err !== zurueck) throw err;
-    return { ok: false, ergebnisse };
+    if (err !== rollback) throw err;
+    return { ok: false, ergebnisse: results };
   }
-  return { ok: true, ergebnisse };
+  return { ok: true, ergebnisse: results };
 }
 
 /** Prüft eine Änderung, ohne sie anzuwenden (Aktionen eines Workflows beim Anlegen); wirft einen Konflikt */
-export async function aenderungPruefen(tx: Transaction, a: Aenderung): Promise<void> {
-  await vorbereiten(tx, a);
+export async function validateOrganizationChange(tx: Transaction, a: OrganizationChangeInput): Promise<void> {
+  await prepareChange(tx, a);
 }
 
 /** Wendet eine Änderung in einer laufenden Transaktion mit Akteur auf ein Dokument an (Aktionen eines Workflows) */
-export async function aenderungAnwenden(tx: Transaction, id: string, a: Aenderung): Promise<{ eingeordnet: boolean }> {
-  return anwenden(tx, id, a, await vorbereiten(tx, a));
+export async function applyOrganizationChange(
+  tx: Transaction,
+  id: string,
+  a: OrganizationChangeInput,
+): Promise<{ eingeordnet: boolean }> {
+  return applyChange(tx, id, a, await prepareChange(tx, a));
 }
 
 /** Ob ein Dokument existiert (für 404 vor einer Änderung) */
-export async function gibtEs(db: Database, id: string): Promise<boolean> {
+export async function documentExists(db: Database, id: string): Promise<boolean> {
   return (await db.select({ id: documentsTable.id }).from(documentsTable).where(eq(documentsTable.id, id))).length > 0;
 }
