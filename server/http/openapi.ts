@@ -1,9 +1,9 @@
 import { RETENTION_KINDS } from "../../shared/retention.ts";
 import { VERSION } from "./common.ts";
-import { fristenPfade } from "./openapi-fristen.ts";
 import { mailPaths } from "./openapi-mail.ts";
-import { feldwert, listenParameter, ordnungPfade, ordnungsFelder } from "./openapi-ordnung.ts";
-import { paperlessPfade } from "./openapi-paperless.ts";
+import { fieldValue, listParameters, organizationPaths, organizationProperties } from "./openapi-organization.ts";
+import { paperlessPaths } from "./openapi-paperless.ts";
+import { retentionPaths } from "./openapi-retention.ts";
 
 /**
  * OpenAPI 3.1 für die Aufrufe, die Programme mit einem API-Token erreichen. Von Hand geschrieben, damit es kurz und
@@ -44,7 +44,7 @@ const dokument = {
       type: ["integer", "null"],
       description: "Nur in der Liste: Seitenzahl, wenn bekannt (PDF und Office mit Ansicht, nach dem Vorschaubild)",
     },
-    ...ordnungsFelder,
+    ...organizationProperties,
   },
 } as const;
 
@@ -67,7 +67,7 @@ export const openapi = {
   },
   components: {
     securitySchemes: { token: { type: "http", scheme: "bearer" } },
-    schemas: { Dokument: dokument, Feldwert: feldwert, Vorhanden: vorhanden },
+    schemas: { Dokument: dokument, Feldwert: fieldValue, Vorhanden: vorhanden },
   },
   security: [{ token: [] }],
   paths: {
@@ -113,7 +113,7 @@ export const openapi = {
             schema: { type: "integer", minimum: 1, maximum: 200 },
             description: "Anderer Name für proSeite",
           },
-          ...listenParameter,
+          ...listParameters,
         ],
         responses: {
           "200": {
@@ -407,9 +407,9 @@ export const openapi = {
         responses: { "200": { description: "Verlauf" }, "404": fehler },
       },
     },
-    ...fristenPfade,
+    ...retentionPaths,
     ...mailPaths,
-    ...ordnungPfade,
-    ...paperlessPfade,
+    ...organizationPaths,
+    ...paperlessPaths,
   },
 } as const;
