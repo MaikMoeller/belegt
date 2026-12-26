@@ -239,7 +239,7 @@ async function archiveCopyLoop() {
     const r = await createPendingArchiveCopies({ db, speicher: storage }).catch((err) => ({
       created: 0,
       failed: 0,
-      meldung: errorMessage(err),
+      message: errorMessage(err),
     }));
     if (r.created || r.failed) console.log(`Archivfassungen: ${r.created} erzeugt, ${r.failed} nicht möglich`);
     if ("message" in r) console.error(`Archivfassungen: ${r.message}`);
