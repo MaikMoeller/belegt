@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { classify } from "../classification/classification.ts";
-import { beantragen } from "../loeschung/loeschung.ts";
+import { beantragen } from "../deletion/deletion.ts";
 import { pdfText } from "../pdf/reader.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";

@@ -14,7 +14,7 @@ import { deriveDocuments } from "../page-editing/derivations.ts";
 import { dokumentUebernehmen } from "../paperless/kern.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { beantragen, entfernenNachholen } from "./loeschung.ts";
+import { beantragen, entfernenNachholen } from "./deletion.ts";
 
 const bytesOf = (text: string) => new TextEncoder().encode(text);
 

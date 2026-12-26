@@ -172,7 +172,7 @@ function sortedIds(sort: SortOrder, { text, source }: ReturnType<typeof document
   return sql`select d.id ${source} order by ${SORT_SQL[sort === "treffer" ? "neu" : sort]}`;
 }
 
-/** Ob das Dokument je anders als „frei“ eingeordnet war; dann entsteht beim Löschen ein Antrag (server/loeschung/loeschung.ts) */
+/** Ob das Dokument je anders als „frei“ eingeordnet war; dann entsteht beim Löschen ein Antrag (server/deletion/deletion.ts) */
 export async function wasEverNonFree(db: Database, id: string): Promise<boolean> {
   const [z] = await db.execute<{ anders: boolean }>(
     sql`select exists (select 1 from einordnungen where dokument_id = ${id}::uuid and art <> 'frei') as anders`,

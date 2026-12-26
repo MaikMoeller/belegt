@@ -20,6 +20,14 @@ import {
 import { retentionState } from "../classification/retention-extension.ts";
 import { contentForDocument } from "../content/content.ts";
 import {
+  beantragen,
+  bestaetigen,
+  fuerDokument,
+  listen as loeschungenListen,
+  zurueckziehen as loeschungZurueckziehen,
+  regelVerletzt,
+} from "../deletion/deletion.ts";
+import {
   countDocuments,
   documentHistory,
   listDocuments,
@@ -30,14 +38,6 @@ import { findExistingDocument, ingestDocumentOnce, sha256Of } from "../documents
 import { MAIL_ARCHIVE_UPLOAD } from "../documents/mail-archive.ts";
 import { invoiceCheck } from "../e-invoice/validation.ts";
 import { exportSelectedDocuments, ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
-import {
-  beantragen,
-  bestaetigen,
-  fuerDokument,
-  listen as loeschungenListen,
-  zurueckziehen as loeschungZurueckziehen,
-  regelVerletzt,
-} from "../loeschung/loeschung.ts";
 import { nachweisZu } from "../nachweis/nachweis.ts";
 import { nachweisPdf } from "../nachweis/nachweis-pdf.ts";
 import { organizationForDocument } from "../organization/assignments.ts";

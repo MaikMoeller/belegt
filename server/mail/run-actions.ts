@@ -101,7 +101,7 @@ async function loadDueMessages({ db }: DocumentEnvironment, q: MailboxSourceRow,
 /**
  * Liegt die Mail nachweislich im Archiv? Dokument als Mail mit diesem Hash, nicht gelöscht, Datei gelesen und Hash
  * gleich. Nach einer bestätigten Löschung bleibt die Zeile in dokumente als Nachweis, und die Datei kann noch im
- * Speicher liegen (Entfernen gescheitert oder nachgeholt, server/loeschung/loeschung.ts); im Archiv ist die Mail nicht.
+ * Speicher liegen (Entfernen gescheitert oder nachgeholt, server/deletion/deletion.ts); im Archiv ist die Mail nicht.
  */
 async function verifyArchivedMail({ db, speicher }: DocumentEnvironment, e: QueuedMail): Promise<Uint8Array> {
   const [d] = await db

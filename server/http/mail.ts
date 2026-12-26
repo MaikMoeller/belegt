@@ -6,10 +6,10 @@ import { documentVisibilityFor, hasHiddenMail, listVisibleDocumentIds } from "..
 import { aiSuggestionFor } from "../ai/suggestions.ts";
 import { listedCorrespondent } from "../classification/set-correspondent.ts";
 import { contentForDocument } from "../content/content.ts";
+import { fuerDokument } from "../deletion/deletion.ts";
 import { loadDocument } from "../documents/documents.ts";
 import { learnedSuggestionFor, restrictLearnedSuggestionToScope } from "../learning/learning.ts";
 import { excludePreviouslySuggested } from "../learning/suggestion-order.ts";
-import { fuerDokument } from "../loeschung/loeschung.ts";
 import { journalReportOf, listDeliveries } from "../mail/deliveries.ts";
 import { isEmptyMail } from "../mail/empty-mail.ts";
 import { importieren, mailZuDokument } from "../mail/import.ts";

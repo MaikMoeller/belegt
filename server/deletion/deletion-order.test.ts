@@ -12,7 +12,7 @@ import { createNote } from "../notes/notes.ts";
 import { applyBulkOrganizationChange } from "../organization/assignments.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { beantragen, bestaetigen, zurueckziehen } from "./loeschung.ts";
+import { beantragen, bestaetigen, zurueckziehen } from "./deletion.ts";
 
 /*
  * Was über das Löschen entscheidet, läuft nacheinander (drizzle/0073_loeschung_reihenfolge.sql): Eine Sperre, Einordnung

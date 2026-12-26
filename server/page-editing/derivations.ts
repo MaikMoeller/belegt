@@ -8,8 +8,8 @@ import { type DocumentVisibility, visibleDocumentCondition } from "../access/doc
 import { runProcess } from "../content/ocr.ts";
 import { withActor } from "../db/actor.ts";
 import { documentDerivationsTable } from "../db/schema.ts";
+import { fuerDokument as findDeletion } from "../deletion/deletion.ts";
 import { type DocumentEnvironment, insertDocument, loadDocument } from "../documents/documents.ts";
-import { fuerDokument as findDeletion } from "../loeschung/loeschung.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
 import { type DerivationOperation, derivedFilename, type PageOperation } from "./operations.ts";
 

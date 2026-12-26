@@ -62,6 +62,7 @@ noch nicht hat, gelten für diese.
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
 | Lauf (Workflow) | `run` | `WorkflowRun`; Oberfläche: „Run“. |
 | Maschinelles Lernen | `learning` | Aus eingeordneten Dokumenten lernt der `classifier`; das Ergebnis heißt `LearnedSuggestion`. |
+| Löschung | `deletion` | `requestDeletion` für den Antrag, `confirmDeletion` für die Bestätigung. Das Löschen der Datei im Speicher heißt `removeOriginal`. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
 | Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
 | Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. Oberfläche: „Open with“. |

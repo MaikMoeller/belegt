@@ -1,5 +1,5 @@
+import { regelVerletzt } from "../deletion/deletion.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { regelVerletzt } from "../loeschung/loeschung.ts";
 import { createNote, NoteInput, notesFor, withdrawNote } from "../notes/notes.ts";
 import { type App, type AppEnvironment, akteur, Id } from "./common.ts";
 

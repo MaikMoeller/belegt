@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { NewSharedLink } from "../../shared/api/documents.ts";
+import { fuerDokument } from "../deletion/deletion.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { fuerDokument } from "../loeschung/loeschung.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
 import {
   createSharedLink,

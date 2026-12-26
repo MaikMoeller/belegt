@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { Event } from "../../shared/api/documents.ts";
 import type { Database } from "../db/client.ts";
+import { fuerDokument } from "../deletion/deletion.ts";
 import { documentHistory, loadDocument } from "../documents/documents.ts";
-import { fuerDokument } from "../loeschung/loeschung.ts";
 
 /*
  * Nachweis eines Dokuments (docs/pruefung.md#nachweis): was Belegt über ein Original belegen kann, an einer Stelle.

@@ -7,8 +7,8 @@ import {
 } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
+import { nichtGeloescht } from "../deletion/deletion.ts";
 import { foreignFiles, idList, ids, latestClassification, ownText, rowsOf } from "../documents/search.ts";
-import { nichtGeloescht } from "../loeschung/loeschung.ts";
 
 /*
  * Ähnliche Dokumente aus dem Volltext, ohne Erweiterung wie pg_trgm: Aus dem Suchtext des Dokuments (suchtexte, deutsch
