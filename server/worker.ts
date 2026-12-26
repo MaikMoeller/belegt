@@ -4,14 +4,14 @@ import { ansichtenErzeugen } from "./ansicht/ansicht.ts";
 import { archivfassungenErzeugen } from "./archivfassung/archivfassung.ts";
 import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
 import { mailAusEnv, type Versender } from "./benachrichtigungen/versand.ts";
+import { extractPendingContent, removeBccFromTexts } from "./content/content.ts";
+import { isOcrAvailable } from "./content/ocr.ts";
 import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
 import { assertNotNewer } from "./db/migrations.ts";
 import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
 import { readEnv } from "./env.ts";
 import { erechnungenPruefen } from "./erechnung/pruefung.ts";
-import { inhalteErzeugen, removeBccFromTexts } from "./inhalt/inhalt.ts";
-import { ocrVerfuegbar } from "./inhalt/ocr.ts";
 import { klassifikatorLernen } from "./lernen/lernen.ts";
 import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
@@ -92,14 +92,14 @@ async function contentProcessingLoop() {
     (err) => console.error(`Blindkopien im Suchtext nicht entfernt: ${errorMessage(err)}`),
   );
   for (;;) {
-    const r = await inhalteErzeugen({ db, speicher: storage }).catch((err) => ({
-      gelesen: 0,
-      fehler: 0,
+    const r = await extractPendingContent({ db, speicher: storage }).catch((err) => ({
+      processed: 0,
+      failed: 0,
       meldung: errorMessage(err),
     }));
-    if (r.gelesen || r.fehler) console.log(`Inhalte: ${r.gelesen} gelesen, ${r.fehler} nicht lesbar`);
+    if (r.processed || r.failed) console.log(`Inhalte: ${r.processed} gelesen, ${r.failed} nicht lesbar`);
     if ("meldung" in r) console.error(`Inhalte: ${r.meldung}`);
-    if (r.gelesen + r.fehler < 20) await Bun.sleep(15_000);
+    if (r.processed + r.failed < 20) await Bun.sleep(15_000);
   }
 }
 
@@ -384,7 +384,7 @@ await Promise.all([
   accessLogCleanupLoop(),
   versionCheckLoop(),
   thumbnailLoop(),
-  ...(env.ARCHIVFASSUNG && ocrVerfuegbar() ? [archiveCopyLoop()] : []),
+  ...(env.ARCHIVFASSUNG && isOcrAvailable() ? [archiveCopyLoop()] : []),
   ...(lockableStorage ? [objectLockLoop(lockableStorage)] : []),
   ...(env.EINGANG_ORDNER ? [inboxFolderLoop(env.EINGANG_ORDNER)] : []),
   ...(env.TSA_URL ? [timestampLoop(env.TSA_URL)] : []),

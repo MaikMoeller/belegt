@@ -54,6 +54,7 @@ noch nicht hat, gelten für diese.
 | Kachel (Startseite) | `tile` | `listTiles`, `setTiles`; Oberfläche: „tile“. |
 | Journalbericht (Exchange) | `journalReport` | `readJournalReport`; die Mail darin heißt `contained`. Oberfläche: „journal report“. |
 | KI, Sprachmodell | `ai` | `askAi`, `AiConfig`. Die Oberfläche sagt „language model“; der Code sagt kurz `ai`, wie schon `AiSuggestion` in `shared/api`. |
+| Inhalt (aus einer Datei) | `content` | Auslesen: `readContent`; offene Dateien verarbeitet `extractPendingContent`. |
 | Korrespondent | `correspondent` | Oberfläche: „Correspondent“. |
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { isRunning } from "../test-process.ts";
-import { lesenImKind } from "./inhalt.ts";
+import { readContentInWorker } from "./content.ts";
 
 /** Mit einem Programm namens tesseract, das sich verhält, wie der Test es braucht */
 describe("Lesen mit Texterkennung im eigenen Prozess", { timeout: 30_000 }, () => {
@@ -21,7 +21,8 @@ describe("Lesen mit Texterkennung im eigenen Prozess", { timeout: 30_000 }, () =
     vi.unstubAllEnvs();
     await rm(folder, { recursive: true, force: true });
   });
-  const read = (timeout?: number) => lesenImKind(new Uint8Array([1]), "image/png", { ocr: true, zeitlimit: timeout });
+  const read = (timeout?: number) =>
+    readContentInWorker(new Uint8Array([1]), "image/png", { ocr: true, timeoutMs: timeout });
 
   it("nennt, woran Tesseract scheiterte, aber nicht dessen Ausgabe", async () => {
     await fakeTesseract("echo 'Kontonummer 4711' >&2; exit 5");

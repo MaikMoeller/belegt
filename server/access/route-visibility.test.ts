@@ -3,7 +3,7 @@ import { unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
-import { inhalteErzeugen } from "../inhalt/inhalt.ts";
+import { extractPendingContent } from "../content/content.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { registeredRoutes } from "../test-routes.ts";
@@ -126,7 +126,7 @@ describe.skipIf(!testDatenbankUrl)("Routen und Sicht", { timeout: 60_000 }, () =
     const open = (await upload("/api/dokumente", "ein offenes Dokument", "offen.txt")).id;
     await send(`/api/dokumente/${open}/einordnung`, { art: "beleg", entstanden: "2024-02-02" });
     await send(`/api/dokumente/${open}/ordnung`, { tagsHinzu: [openTag] });
-    await inhalteErzeugen(t);
+    await extractPendingContent(t);
 
     const employee = (name: string, recht: "lesen" | "bearbeiten", sichtbereich: Partial<Scope>) =>
       zugangAnlegen(t, owner, `${name}@example.org`, { rolle: "mitarbeiter", recht, sichtbereich });

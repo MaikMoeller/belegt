@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
+import { sanitizeStoredText } from "../content/invoice.ts";
 import { thumbnailsTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import { speicherbar } from "../inhalt/erechnung.ts";
 import { voruebergehend } from "../pdf/leser.ts";
 import { loadOriginal } from "../speicher/original.ts";
 import { isUnavailable } from "../unavailable.ts";
@@ -56,7 +56,7 @@ export async function vorschaubilderErzeugen(
     } catch (err) {
       if (isUnavailable(err) || (err instanceof Error && voruebergehend(err)))
         return { erzeugt, fehler, meldung: err.message };
-      const meldung = speicherbar(
+      const meldung = sanitizeStoredText(
         (err instanceof Error ? err.message : "Kein Vorschaubild").split("\n")[0]!.slice(0, 300),
       );
       await db.insert(thumbnailsTable).values({ dokumentId: d.id, fehler: meldung }).onConflictDoNothing();

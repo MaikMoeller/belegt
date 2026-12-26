@@ -4,9 +4,9 @@ import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, hasHiddenMail, listVisibleDocumentIds } from "../access/document-visibility.ts";
 import { aiSuggestionFor } from "../ai/suggestions.ts";
+import { contentForDocument } from "../content/content.ts";
 import { loadDocument } from "../documents/documents.ts";
 import { listedCorrespondent } from "../einordnung/korrespondent-setzen.ts";
-import { inhaltZu } from "../inhalt/inhalt.ts";
 import { gelerntInSicht, gelerntVorschlagZu } from "../lernen/lernen.ts";
 import { gelerntOhneDoppelte } from "../lernen/reihenfolge.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
@@ -143,7 +143,7 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
       vorschlag(umgebung.db, id.data),
       matchingSuggestionFor(umgebung.db, id.data),
       gelerntVorschlagZu(umgebung.db, id.data),
-      inhaltZu(umgebung.db, id.data),
+      contentForDocument(umgebung.db, id.data),
       aiSuggestionFor(umgebung.db, id.data),
       importVorschlagZu(umgebung.db, id.data),
     ]);

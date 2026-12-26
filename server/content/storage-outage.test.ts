@@ -6,7 +6,7 @@ import { type Abfragen, s3Speicher } from "../speicher/s3.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { photoPdf } from "../test-pdf.ts";
-import { inhalteErzeugen } from "./inhalt.ts";
+import { extractPendingContent } from "./content.ts";
 
 /** Ein Ausfall des Speichers liegt nicht am Dokument: Der Text kommt, sobald der Speicher wieder antwortet */
 describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout: 30_000 }, () => {
@@ -18,7 +18,7 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
   });
   afterAll(() => t?.aufraeumen());
   beforeEach(async () => {
-    await inhalteErzeugen(t, { ocr: false });
+    await extractPendingContent(t, { ocr: false });
     ids = [];
     for (let i = 0; i < 3; i++) {
       const bytes = new TextEncoder().encode(`Quittung ${++number}`);
@@ -55,13 +55,13 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
     ["antwortet mit 503", async () => new Response("<Error><Code>SlowDown</Code></Error>", { status: 503 })],
     ["ist nicht erreichbar", () => Promise.reject(Object.assign(new Error("weg"), { code: "ConnectionRefused" }))],
   ])("S3 %s: kein Eintrag, danach werden alle gelesen", async (_name, request) => {
-    expect(await inhalteErzeugen(s3(request), { ocr: false })).toEqual({
-      gelesen: 0,
-      fehler: 0,
+    expect(await extractPendingContent(s3(request), { ocr: false })).toEqual({
+      processed: 0,
+      failed: 0,
       meldung: "Speicher nicht erreichbar",
     });
     expect(await errors()).toEqual([]);
-    expect(await inhalteErzeugen(t, { ocr: false })).toEqual({ gelesen: 3, fehler: 0 });
+    expect(await extractPendingContent(t, { ocr: false })).toEqual({ processed: 3, failed: 0 });
   });
 
   it("gibt frei, was früher als Fehler von S3 am Dokument stand, und nichts anderes", async () => {
@@ -71,20 +71,20 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
       (${ids[0]!}, 'ENOSPC: no space left on device, write'), (${ids[1]!}, 'Archivfassung zu groß')`;
     expect(await retryStorageErrors(t.db)).toBe(3);
     expect(await t.sql`select fehler from archivfassungen`).toEqual([{ fehler: "Archivfassung zu groß" }]);
-    expect(await inhalteErzeugen(t, { ocr: false })).toEqual({ gelesen: 2, fehler: 0 });
+    expect(await extractPendingContent(t, { ocr: false })).toEqual({ processed: 2, failed: 0 });
     expect(await errors()).toEqual(["Nicht lesbar"]);
     expect(await retryStorageErrors(t.db)).toBe(0);
   });
 
   it("meldet einen vollen Datenträger, ohne ihn am Dokument festzuhalten", async () => {
-    await inhalteErzeugen(t, { ocr: false });
+    await extractPendingContent(t, { ocr: false });
     const bytes = await photoPdf({ text: "Voll" });
     const d = await ingestDocument(t, { bytes, fileName: "voll.pdf", source: "upload", actor: "system:test" });
     const full = () => Promise.reject(Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" }));
-    const leser = new Proxy({} as PdfReader, { get: () => full });
-    expect(await inhalteErzeugen(t, { ocr: false, leser })).toEqual({
-      gelesen: 0,
-      fehler: 0,
+    const reader = new Proxy({} as PdfReader, { get: () => full });
+    expect(await extractPendingContent(t, { ocr: false, reader })).toEqual({
+      processed: 0,
+      failed: 0,
       meldung: "ENOSPC: no space left on device",
     });
     expect(await t.sql`select 1 from inhalte where dokument_id = ${d.id}`).toHaveLength(0);

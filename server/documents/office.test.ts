@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { inhalteErzeugen, lesen } from "../inhalt/inhalt.ts";
+import { extractPendingContent, readContent } from "../content/content.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { detectMimeType } from "./mime-type.ts";
@@ -102,7 +102,7 @@ describe("Text aus Office-Dateien", () => {
     expect(detectMimeType(strToU8("Name;Betrag\nMiete;1250,50\n"))).toBe("text/plain");
     expect(detectMimeType(new Uint8Array([0x00, 0x01, 0xff, 0xfe]))).toBe("application/octet-stream");
     expect(detectMimeType(docx("x"))).toBe(OFFICE_MIME_TYPES.docx);
-    expect((await lesen(docx("Altbestand"), "application/octet-stream")).text).toContain("Altbestand");
+    expect((await readContent(docx("Altbestand"), "application/octet-stream")).text).toContain("Altbestand");
   });
 });
 
@@ -132,9 +132,9 @@ describe.skipIf(!testDatenbankUrl)("Office-Dateien im Archiv gegen Postgres", ()
 
     const shortText = await upload(strToU8("ok"), "kurz.txt");
     expect(shortText.mimeType).toBe("text/plain");
-    expect(await inhalteErzeugen(t, { ocr: false })).toEqual({ gelesen: 3, fehler: 0 });
+    expect(await extractPendingContent(t, { ocr: false })).toEqual({ processed: 3, failed: 0 });
     // Wenig Text ist bei Textdateien kein Scan: auch mit OCR nicht in jedem Lauf neu lesen
-    expect(await inhalteErzeugen(t, { ocr: true })).toEqual({ gelesen: 0, fehler: 0 });
+    expect(await extractPendingContent(t, { ocr: true })).toEqual({ processed: 0, failed: 0 });
     const search = async (q: string) =>
       (await (await t.anfrage(`/api/dokumente?suche=${encodeURIComponent(q)}`, {}, cookie)).json()).map(
         (d: { id: string }) => d.id,

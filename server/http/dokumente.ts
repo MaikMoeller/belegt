@@ -8,6 +8,7 @@ import { documentVisibilityFor, isDocumentScopeError } from "../access/document-
 import { ansichtZu, hatAnsicht } from "../ansicht/ansicht.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
 import type { AuthenticatedUser } from "../auth.ts";
+import { contentForDocument } from "../content/content.ts";
 import {
   countDocuments,
   documentHistory,
@@ -30,7 +31,6 @@ import {
 import { retentionState } from "../einordnung/retention-extension.ts";
 import { pruefungZu } from "../erechnung/pruefung.ts";
 import { exportSelectedDocuments, ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
-import { inhaltZu } from "../inhalt/inhalt.ts";
 import {
   beantragen,
   bestaetigen,
@@ -378,7 +378,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     // null, solange der Worker die Datei noch nicht gelesen hat oder es nichts zu lesen gibt (Bilder); pruefung ist
     // das Ergebnis des KoSIT-Validators für eine E-Rechnung, null ohne (server/erechnung/pruefung.ts)
-    const inhalt = await inhaltZu(umgebung.db, dokument.id);
+    const inhalt = await contentForDocument(umgebung.db, dokument.id);
     return c.json(inhalt && ({ ...inhalt, pruefung: await pruefungZu(umgebung.db, dokument.id) } satisfies Content));
   });
 

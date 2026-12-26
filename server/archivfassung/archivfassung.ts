@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { eq, sql } from "drizzle-orm";
+import { sanitizeStoredText } from "../content/invoice.ts";
+import { isOcrAvailable, runProcess } from "../content/ocr.ts";
 import { archiveCopiesTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import { speicherbar } from "../inhalt/erechnung.ts";
-import { ausfuehren, ocrVerfuegbar } from "../inhalt/ocr.ts";
 import { eingedeutscht, voruebergehend } from "../pdf/leser.ts";
 import { loadOriginal } from "../speicher/original.ts";
 import { isUnavailable } from "../unavailable.ts";
@@ -14,7 +14,7 @@ import { bildAblegen, type Fassung, fassungsTyp, MAX_ARCHIVFASSUNG, pdfRastern }
 
 /*
  * Durchsuchbare Fassung (PDF/A-2b) für Scans, erzeugt im Worker: für jedes Dokument, dessen Text aus der Texterkennung
- * kommt (Bilder und PDFs ohne Textebene, server/inhalt/) und die dabei Text hatten; ein Foto ohne Text bekommt keine,
+ * kommt (Bilder und PDFs ohne Textebene, server/content/) und die dabei Text hatten; ein Foto ohne Text bekommt keine,
  * durchsuchbar wäre daran nichts. Abgeleitet wie die Ansicht; maßgeblich bleibt das Original,
  * das unverändert im Speicher liegt. Mit ARCHIVFASSUNG=false oder ohne Tesseract gibt es keine.
  */
@@ -53,7 +53,7 @@ export async function archivfassungImKind(
       : await bildAblegen(bytes, mimeType, ordner);
     const rest = Math.max(1, frist - Date.now());
     const argumente = [KIND, seiten ? "seiten" : "bild", String(rest), ordner, ...bilder];
-    return fassungAus(await ausfuehren("bun", argumente, undefined, rest, { gruppe: true }));
+    return fassungAus(await runProcess("bun", argumente, undefined, rest, { processGroup: true }));
   } finally {
     await rm(ordner, { recursive: true, force: true });
   }
@@ -67,7 +67,7 @@ export async function archivfassungenErzeugen(
   { db, speicher }: DocumentEnvironment,
   { stapel = 3, zeitlimit }: { stapel?: number; zeitlimit?: number } = {},
 ) {
-  if (!ocrVerfuegbar()) return { erzeugt: 0, fehler: 0 };
+  if (!isOcrAvailable()) return { erzeugt: 0, fehler: 0 };
   const offen = await db.execute<{ id: string; sha256: string; mime_type: string }>(sql`
     select d.id, d.sha256, d.mime_type from dokumente d
       join inhalte i on i.dokument_id = d.id and i.ocr and i.text ~ '[^[:space:]]'
@@ -84,7 +84,7 @@ export async function archivfassungenErzeugen(
     } catch (err) {
       if (isUnavailable(err) || (err instanceof Error && voruebergehend(err)))
         return { erzeugt, fehler, meldung: err.message };
-      const meldung = speicherbar(
+      const meldung = sanitizeStoredText(
         (err instanceof Error ? err.message : "Keine Archivfassung").split("\n")[0]!.slice(0, 300),
       );
       await db.insert(archiveCopiesTable).values({ dokumentId: d.id, fehler: meldung }).onConflictDoNothing();

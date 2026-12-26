@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { XMLParser } from "fast-xml-parser";
 import type { EInvoiceCheck, EInvoiceMessage } from "../../shared/api/documents.ts";
+import { invoiceXmlInWorker } from "../content/content.ts";
+import { sanitizeStoredText } from "../content/invoice.ts";
 import { eInvoiceValidationsTable } from "../db/schema.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
-import { speicherbar } from "../inhalt/erechnung.ts";
-import { eRechnungXmlImKind } from "../inhalt/inhalt.ts";
 import { loadOriginal } from "../speicher/original.ts";
 import { isUnavailable, unavailable } from "../unavailable.ts";
 
@@ -45,7 +45,7 @@ const parser = new XMLParser({
 type Knoten = Record<string, unknown>;
 const knoten = (k: unknown): Knoten => (k && typeof k === "object" ? (k as Knoten) : {});
 const kurz = (t: unknown) =>
-  speicherbar(
+  sanitizeStoredText(
     String(t ?? "")
       .replace(/\s+/g, " ")
       .trim(),
@@ -195,7 +195,7 @@ export async function erechnungenPruefen(
     let pruefung: Pruefung;
     try {
       const bytes = await loadOriginal({ db, speicher }, d.sha256);
-      const xml = await eRechnungXmlImKind(bytes, d.mime_type).catch(() => null);
+      const xml = await invoiceXmlInWorker(bytes, d.mime_type).catch(() => null);
       pruefung = xml
         ? await beimDienstPruefen(xml, url, { abfragen })
         : {

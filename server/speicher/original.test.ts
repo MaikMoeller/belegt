@@ -4,10 +4,10 @@ import { strToU8, zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ansichtenErzeugen } from "../ansicht/ansicht.ts";
 import { archivfassungenErzeugen } from "../archivfassung/archivfassung.ts";
+import { extractPendingContent } from "../content/content.ts";
+import { isOcrAvailable } from "../content/ocr.ts";
 import { type DocumentEnvironment, ingestDocument } from "../documents/documents.ts";
 import { erechnungenPruefen } from "../erechnung/pruefung.ts";
-import { inhalteErzeugen } from "../inhalt/inhalt.ts";
-import { ocrVerfuegbar } from "../inhalt/ocr.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { photoPdf } from "../test-pdf.ts";
@@ -37,7 +37,12 @@ const xml = (n: number) =>
   `<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>${n}</ID></Invoice>`;
 
 const STEPS: Record<string, Step> = {
-  Text: { table: "inhalte", done: "fehler is null", file: text, run: (env) => inhalteErzeugen(env, { ocr: false }) },
+  Text: {
+    table: "inhalte",
+    done: "fehler is null",
+    file: text,
+    run: (env) => extractPendingContent(env, { ocr: false }),
+  },
   Vorschaubild: {
     table: "vorschaubilder",
     done: "bild is not null",
@@ -57,7 +62,7 @@ const STEPS: Record<string, Step> = {
     prepare: (t, id) => t.sql`insert into inhalte (dokument_id, erechnung) values (${id}, '{}')`,
     run: (env) => erechnungenPruefen(env, "http://v", { abfragen: async () => new Response(REPORT) }),
   },
-  ...(ocrVerfuegbar() && {
+  ...(isOcrAvailable() && {
     Archivfassung: {
       table: "archivfassungen",
       done: "pdf is not null",
@@ -136,9 +141,9 @@ it.skipIf(!testDatenbankUrl)("viele unlesbare Dateien stehen nicht dauerhaft vor
       await mkdir(path);
     }
     const last = await add(99);
-    for (let i = 0; i < 2; i++) await inhalteErzeugen(t, { ocr: false });
+    for (let i = 0; i < 2; i++) await extractPendingContent(t, { ocr: false });
     expect(await t.sql`select fehler from inhalte where dokument_id = ${last.id}`).toEqual([{ fehler: null }]);
-    expect(await inhalteErzeugen(t, { ocr: false })).toEqual({ gelesen: 0, fehler: 0 });
+    expect(await extractPendingContent(t, { ocr: false })).toEqual({ processed: 0, failed: 0 });
   } finally {
     await t.aufraeumen();
   }
@@ -154,7 +159,7 @@ it.skipIf(!testDatenbankUrl)("ein Speicher, der drosselt, steht nicht am Dokumen
     const laden = (sha256: string) =>
       calls.n++ % 3 ? Promise.reject(new Error("S3 Lesen: 503 SlowDown")) : t.speicher.laden(sha256);
     const pruefen = () => Promise.reject(new Error("S3 Prüfen: 503 SlowDown"));
-    await inhalteErzeugen({ ...t, speicher: { ...t.speicher, laden, pruefen } }, { ocr: false });
+    await extractPendingContent({ ...t, speicher: { ...t.speicher, laden, pruefen } }, { ocr: false });
     expect(await t.sql`select count(*)::int as n from inhalte where fehler is null`).toEqual([{ n: 12 }]);
   } finally {
     await t.aufraeumen();

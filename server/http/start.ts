@@ -1,6 +1,6 @@
 import { statfs } from "node:fs/promises";
 import type { StartTiles } from "../../shared/api/start.ts";
-import { verarbeitungsstand } from "../inhalt/verarbeitung.ts";
+import { processingStatus } from "../content/processing.ts";
 import { listTiles, setTiles, startCounts, TilesInput } from "../start/start.ts";
 import { type App, type AppEnvironment, akteur as actorOf, heute as todayInBerlin } from "./common.ts";
 
@@ -20,7 +20,7 @@ export function startRoutes(app: App, environment: AppEnvironment) {
   );
 
   // Wie viel der Worker noch zu lesen hat; Inhaber und Steuerberatung (Mitarbeiter und Prüfer lehnt die Middleware ab)
-  app.get("/api/verarbeitung", async (c) => c.json(await verarbeitungsstand(environment.db)));
+  app.get("/api/verarbeitung", async (c) => c.json(await processingStatus(environment.db)));
 
   app.get("/api/start/kacheln", async (c) =>
     c.json({ ansichten: await listTiles(environment.db, c.get("nutzer")) } satisfies StartTiles),
