@@ -2,11 +2,11 @@ import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { buildProcedureDocumentation } from "../procedure-documentation/procedure-documentation.ts";
 import { VERSION } from "../runtime.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { zugangAnlegen } from "../test-zugaenge.ts";
-import { verfahrensdoku } from "../verfahrensdoku/verfahrensdoku.ts";
 import { checkForUpdate, fetchNewestVersion, isNewer, newestStable, RELEASES_URL } from "./version-check.ts";
 
 /* Hinweis auf neue Versionen (docs/betrieb.md#neue-version). GitHub ist hier immer nachgebaut, höchstens auf localhost. */
@@ -154,7 +154,7 @@ describe.skipIf(!testDatenbankUrl)("Hinweis auf neue Versionen", { timeout: 30_0
   };
   const oneDayLater = () => t.db.execute(sql`update versionspruefung set versucht_am = versucht_am - interval '1 day'`);
   const operation = async () =>
-    (await verfahrensdoku(t.db, { abrufMinuten: 5, version: "test" })).abschnitte
+    (await buildProcedureDocumentation(t.db, { pollIntervalMinutes: 5, version: "test" })).abschnitte
       .find((a) => a.titel.startsWith("7."))!
       .absaetze.join("\n");
 

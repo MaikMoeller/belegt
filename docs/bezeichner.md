@@ -106,7 +106,7 @@ noch nicht hat, gelten für diese.
 
 ## Ausnahmen
 
-Diese Namen bleiben, wie sie sind, weil sie Eigennamen sind und kein gutes englisches Gegenstück haben:
+Diese Namen bleiben, wie sie sind, weil sie Eigennamen oder Bestandteile einer bestehenden Schnittstelle sind:
 
 - **GoBD**, **Z1** und **Z3**: die Grundsätze des Bundesfinanzministeriums und ihre Zugriffsarten. Die Oberfläche übersetzt
   sie auch nicht.

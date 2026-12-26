@@ -5,13 +5,13 @@ import { auditReport } from "../audit/report.ts";
 import { sharedCheck } from "../audit/shared-check.ts";
 import { checkFiles } from "../documents/check-files.ts";
 import { exportZ3 } from "../export/z3.ts";
+import { buildProcedureDocumentation } from "../procedure-documentation/procedure-documentation.ts";
 import {
   loadSettings as einstellungenLaden,
   saveSettings as einstellungenSpeichern,
   SettingsInput,
 } from "../settings/settings.ts";
 import { listTimestamps, loadTimestampToken } from "../timestamps/timestamps.ts";
-import { verfahrensdoku } from "../verfahrensdoku/verfahrensdoku.ts";
 import { accessReporter } from "./access-log.ts";
 
 import { type App, type AppEnvironment, akteur, DateRangeInput, Id, isOwner, VERSION } from "./common.ts";
@@ -28,16 +28,16 @@ export function auditRoutes(app: App, environment: AppEnvironment) {
 
   app.get("/api/verfahrensdoku", async (c) =>
     c.json(
-      await verfahrensdoku(environment.db, {
-        abrufMinuten: environment.pollIntervalMinutes ?? 5,
+      await buildProcedureDocumentation(environment.db, {
+        pollIntervalMinutes: environment.pollIntervalMinutes ?? 5,
         version: VERSION,
-        objektsperre: environment.objectLock ?? false,
-        s3Verschluesselt: environment.s3Encrypted ?? false,
-        kiModell: environment.aiModel && { modell: environment.aiModel.model, host: environment.aiModel.host },
-        eingangsordner: environment.inboxFolder ?? false,
-        trennblattCode: environment.separatorSheetCode,
-        erechnungPruefung: environment.invoiceValidation ?? false,
-        mail: !!environment.mail,
+        objectLock: environment.objectLock ?? false,
+        s3Encrypted: environment.s3Encrypted ?? false,
+        aiModel: environment.aiModel && { model: environment.aiModel.model, host: environment.aiModel.host },
+        inboxFolder: environment.inboxFolder ?? false,
+        separatorSheetCode: environment.separatorSheetCode,
+        invoiceValidation: environment.invoiceValidation ?? false,
+        emailNotifications: !!environment.mail,
       }),
     ),
   );

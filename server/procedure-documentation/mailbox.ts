@@ -8,31 +8,34 @@ import { ANBIETER } from "../mail/oauth.ts";
 
 /* Postfächer in der Verfahrensdokumentation: Abruf, Aktionen nach dem Abholen (server/mail/actions.ts), Firmenzugang */
 
-const tagUndZeit = (d: Date) =>
+const formatDateTime = (d: Date) =>
   new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" }).format(d);
 
 /** Wartezeit, Sperre und Bestätigung beim Löschen oder Verschieben in einen Papierkorb */
-const wieLoeschen = (q: QuelleOhneGeheimnis) =>
-  `frühestens ${q.loeschenWarteStunden === 1 ? "1 Stunde" : `${q.loeschenWarteStunden} Stunden`} nach der Archivierung${q.loeschenNachSperre ? " und erst mit Sperre im Bucket" : ""}; ausdrücklich bestätigt von ${q.loeschenBestaetigtVon ?? "?"} am ${q.loeschenBestaetigtAm ? tagUndZeit(q.loeschenBestaetigtAm) : "?"}`;
+const describeDeletion = (source: QuelleOhneGeheimnis) =>
+  `frühestens ${source.loeschenWarteStunden === 1 ? "1 Stunde" : `${source.loeschenWarteStunden} Stunden`} nach der Archivierung${source.loeschenNachSperre ? " und erst mit Sperre im Bucket" : ""}; ausdrücklich bestätigt von ${source.loeschenBestaetigtVon ?? "?"} am ${source.loeschenBestaetigtAm ? formatDateTime(source.loeschenBestaetigtAm) : "?"}`;
 
 /** Die Aktion eines Postfachs in Worten; bei Löschen mit Wartezeit, Sperre und Bestätigung */
-function postfachAktion(q: QuelleOhneGeheimnis): string {
-  if (q.aktion === "gelesen") return "als gelesen markieren";
-  if (q.aktion === "markieren") return "markieren (Flagge)";
-  if (q.aktion === "verschieben" && q.aktionZielPapierkorb)
-    return `in den Papierkorb „${q.aktionZielPfad ?? q.aktionZiel}“ verschieben, wie Löschen ${wieLoeschen(q)}`;
-  if (q.aktion === "verschieben") return `in den Ordner „${q.aktionZielPfad ?? q.aktionZiel}“ verschieben`;
-  if (q.aktion === "loeschen") return `löschen, ${wieLoeschen(q)}`;
+function describeMailboxAction(source: QuelleOhneGeheimnis): string {
+  if (source.aktion === "gelesen") return "als gelesen markieren";
+  if (source.aktion === "markieren") return "markieren (Flagge)";
+  if (source.aktion === "verschieben" && source.aktionZielPapierkorb)
+    return `in den Papierkorb „${source.aktionZielPfad ?? source.aktionZiel}“ verschieben, wie Löschen ${describeDeletion(source)}`;
+  if (source.aktion === "verschieben")
+    return `in den Ordner „${source.aktionZielPfad ?? source.aktionZiel}“ verschieben`;
+  if (source.aktion === "loeschen") return `löschen, ${describeDeletion(source)}`;
   return "keine Aktion, nur lesend";
 }
 
 /** Absatz zur Erfassung: wie Aktionen im Postfach abgesichert sind, nur wenn eine eingestellt ist */
-function postfachAktionenAbsatz(quellen: QuelleOhneGeheimnis[]): string {
-  if (quellen.every((q) => q.aktion === "keine"))
+function describeMailboxActions(sources: QuelleOhneGeheimnis[]): string {
+  if (sources.every((source) => source.aktion === "keine"))
     return "Belegt ruft die Postfächer nur lesend ab; es markiert, verschiebt und löscht dort nichts.";
   return [
     "Für einzelne Postfächer ist eine Aktion nach dem Abholen eingestellt (Liste unten). Sie läuft erst, wenn die Mail vollständig archiviert ist: Die Datenbank hat die Aufnahme festgeschrieben, und vor jeder Aktion liest Belegt das Original aus dem Speicher und vergleicht seinen SHA-256.",
-    quellen.some((q) => q.aktion === "loeschen" || (q.aktion === "verschieben" && q.aktionZielPapierkorb))
+    sources.some(
+      (source) => source.aktion === "loeschen" || (source.aktion === "verschieben" && source.aktionZielPapierkorb),
+    )
       ? "Löschen im Postfach, auch Verschieben in einen Papierkorb, muss der Inhaber ausdrücklich bestätigen; es geschieht frühestens nach der eingestellten Wartezeit ab der Archivierung, damit eine Sicherung des Archivs dazwischen liegt, und nur, wenn die Mail im Postfach Byte für Byte dem Original im Archiv gleicht."
       : "",
     "Jede Aktion steht mit Mail, Postfach, Ordner, UID oder Email-ID, Zeit und Ergebnis in einem Protokoll, das nur anwächst; Fehler werden festgehalten und höchstens fünfmal wiederholt.",
@@ -82,21 +85,21 @@ export async function describeMailboxes(
   db: Database,
   abrufMinuten: number,
 ): Promise<{ absaetze: string[]; liste: string[] }> {
-  const [quellen, firma] = await Promise.all([
+  const [sources, firma] = await Promise.all([
     quellenListen(db),
     Promise.all(ANBIETER.map((anbieter) => loadCompanyMailboxes(db, anbieter))),
   ]);
   return {
     absaetze: [
-      quellen.length
+      sources.length
         ? `Postfächer werden ${abrufMinuten === 1 ? "jede Minute" : `alle ${abrufMinuten} Minuten`} abgerufen (IMAP, JMAP oder Gmail API). Die Zugangsdaten liegen verschlüsselt (AES-256-GCM).`
         : "Es ist kein Postfach für den automatischen Abruf eingerichtet.",
-      quellen.length ? `${postfachAktionenAbsatz(quellen)} ${RETURN_PARAGRAPH}` : "",
+      sources.length ? `${describeMailboxActions(sources)} ${RETURN_PARAGRAPH}` : "",
       ...firma.map(companyMailboxParagraph),
     ],
-    liste: quellen.map(
-      (q) =>
-        `Postfach „${q.name}“: ${q.benutzer} auf ${q.host}, ${q.alleOrdner ? "alle Ordner" : `Ordner ${q.ordner}`}${q.aktiv ? "" : " (deaktiviert)"}; nach dem Abholen: ${postfachAktion(q)}`,
+    liste: sources.map(
+      (source) =>
+        `Postfach „${source.name}“: ${source.benutzer} auf ${source.host}, ${source.alleOrdner ? "alle Ordner" : `Ordner ${source.ordner}`}${source.aktiv ? "" : " (deaktiviert)"}; nach dem Abholen: ${describeMailboxAction(source)}`,
     ),
   };
 }
