@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
+import type { Event } from "../../shared/api/documents.ts";
 import type { Database } from "../db/client.ts";
-import { type Ereignis, laden, verlauf } from "../dokumente/dokumente.ts";
+import { documentHistory, loadDocument } from "../documents/documents.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 
 /*
@@ -23,7 +24,7 @@ export interface Nachweis {
   /** Nummer des Eingangs im Audit-Log */
   eingangSeq: number;
   siegel: string | null;
-  ereignisse: Ereignis[];
+  ereignisse: Event[];
   /** Die bestätigte Löschung mit der Nummer ihrer Bestätigung im Audit-Log; null, solange es das Original gibt */
   loeschung: {
     beantragtVon: string;
@@ -53,11 +54,11 @@ async function deletionOf(db: Database, id: string): Promise<Nachweis["loeschung
 export async function nachweisZu(
   db: Database,
   id: string,
-  options: Parameters<typeof verlauf>[2] = {},
+  options: Parameters<typeof documentHistory>[2] = {},
 ): Promise<Nachweis | null> {
-  const d = await laden(db, id);
+  const d = await loadDocument(db, id);
   if (!d) return null;
-  const v = await verlauf(db, id, options);
+  const v = await documentHistory(db, id, options);
   const eingang = v.ereignisse.find((e) => e.tabelle === "dokumente" && e.aktion === "INSERT");
   const eingangSeq = eingang?.seq ?? 0;
   const [z] = await db.execute<{ dienst: string; zeit: Date; seq: string; hash: string; seriennummer: string }>(

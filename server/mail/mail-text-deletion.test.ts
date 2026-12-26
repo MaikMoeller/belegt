@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { pruefen } from "../dokumente/dokumente.ts";
+import { listIntegrityFindings } from "../documents/documents.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { zugangAnlegen } from "../test-zugaenge.ts";
@@ -51,13 +51,13 @@ describe.skipIf(!testDatenbankUrl)("Text einer Mail und ihre Löschung", { timeo
     const [salt] = await t.sql<{ hex: string }[]>`
       select encode(salt, 'hex') as hex from mail_texts where dokument_id = ${id}`;
     expect(await tablesContaining(t.sql, salt!.hex)).toEqual(["mail_texts"]);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
 
     await remove(id);
 
     expect(await tablesContaining(t.sql, "zitronenfal")).toEqual([]);
     expect(await tablesContaining(t.sql, salt!.hex)).toEqual([]);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
     // Der Kopf bleibt als Löschnachweis, mit der Prüfsumme
     expect(await mail(id)).toMatchObject({ betreff: "Frei", text: "" });
     const [row] = await t.sql`select text, text_sha256 from mails where dokument_id = ${id}`;
@@ -75,7 +75,7 @@ describe.skipIf(!testDatenbankUrl)("Text einer Mail und ihre Löschung", { timeo
     const { id: deletion } = (await request.json()) as { id: string };
     expect((await post(`/api/loeschungen/${deletion}/bestaetigen`, {}, advisor)).status).toBe(200);
     expect(await tablesContaining(t.sql, "schwalbenschw")).toEqual([]);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   it("nimmt dieselbe Mail nach der Löschung mit ihrem Text neu auf und hat sie vorher nur einmal", async () => {
@@ -92,7 +92,7 @@ describe.skipIf(!testDatenbankUrl)("Text einer Mail und ihre Löschung", { timeo
     expect(sums).toHaveLength(2);
     await remove(second);
     expect(await tablesContaining(t.sql, "trauermant")).toEqual([]);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   it("entfernt auch den Text einer Mail, die ohne eigene Datei in der Mail steckt", async () => {
@@ -107,7 +107,7 @@ describe.skipIf(!testDatenbankUrl)("Text einer Mail und ihre Löschung", { timeo
     expect((await mail(id)).text).toMatch(/Siehe unten[\s\S]*Tagpfauenauge/);
     await remove(id);
     expect(await tablesContaining(t.sql, "tagpfauen")).toEqual([]);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   it("führt keine Statistik über Texte: Nach ANALYZE und Löschung steht nichts daraus in pg_stats", async () => {
@@ -128,10 +128,10 @@ describe.skipIf(!testDatenbankUrl)("Text einer Mail und ihre Löschung", { timeo
     const id = (await add("From: a@x.org\r\nTo: b@x.org\r\nSubject: Leer\r\n\r\n")).neu[0]!;
     expect(await t.sql`select text from mail_texts where dokument_id = ${id}`).toEqual([{ text: "" }]);
     expect((await mail(id)).text).toBe("");
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
     await remove(id);
     expect(await t.sql`select 1 from mail_texts where dokument_id = ${id}`).toHaveLength(0);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   it("lässt den Text einer schon archivierten Mail in Zeile, Siegel und Audit-Log, ohne Befund", async () => {
@@ -141,6 +141,6 @@ describe.skipIf(!testDatenbankUrl)("Text einer Mail und ihre Löschung", { timeo
     // Die Grenze aus docs/fristen.md: angezeigt und gefunden wird er nicht mehr
     expect(await tablesContaining(t.sql, "aurorafal")).toEqual(["audit_log", "mails", "seal_documents"]);
     expect((await mail(id)).text).toBe("");
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import { type Rule, type Suggestion, suggest } from "../../shared/rules.ts";
 import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { mailRulesTable } from "../db/schema.ts";
-import { laden } from "../dokumente/dokumente.ts";
+import { loadDocument } from "../documents/documents.ts";
 import { ARTEN } from "../einordnung/einordnung.ts";
 import {
   type AufgeloesterVorschlag,
@@ -86,7 +86,7 @@ export async function vorschlag(
   db: Database,
   dokumentId: string,
 ): Promise<(Suggestion & { ordnung: AufgeloesterVorschlag | null }) | null> {
-  const dokument = await laden(db, dokumentId);
+  const dokument = await loadDocument(db, dokumentId);
   if (!dokument) return null;
   const mail = await mailZuDokument(db, dokumentId);
   const zeilen = (await listen(db)).filter((r) => r.aktiv);

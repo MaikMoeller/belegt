@@ -1,4 +1,4 @@
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { type AbrufOptionen, alleAbrufen } from "./abruf.ts";
 import { syncCompanyMailboxes } from "./company-mailboxes.ts";
 import { imapOeffnen } from "./imapflow.ts";
@@ -16,7 +16,11 @@ export interface MailboxLoopOptions extends AbrufOptionen {
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Ruft einmal ab; wahr, wenn ein Postfach noch nicht fertig ist */
-async function pollMailboxesOnce(umgebung: Umgebung, schluessel: Buffer, optionen: AbrufOptionen): Promise<boolean> {
+async function pollMailboxesOnce(
+  umgebung: DocumentEnvironment,
+  schluessel: Buffer,
+  optionen: AbrufOptionen,
+): Promise<boolean> {
   const results = await alleAbrufen(umgebung, schluessel, imapOeffnen, optionen);
   for (const [name, e] of Object.entries(results)) {
     if (e.laeuft) {
@@ -42,7 +46,7 @@ async function pollMailboxesOnce(umgebung: Umgebung, schluessel: Buffer, optione
  * nächsten Mail, wenn der Abgleich sein Postfach als verschwunden meldet (abruf.ts).
  */
 export function mailboxLoops(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   schluessel: Buffer,
   { minuten, schlafen = Bun.sleep, ...optionen }: MailboxLoopOptions,
 ): Promise<never>[] {

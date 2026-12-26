@@ -5,11 +5,11 @@ import { mailBody } from "../db/mail-body.ts";
 import { noteMatchIds } from "../notes/notes.ts";
 
 /*
- * Die Suche der Liste (server/dokumente/dokumente.ts): welche Dokumente ein Suchtext trifft und welche davon zuerst
+ * Die Suche der Liste (server/documents/documents.ts): welche Dokumente ein Suchtext trifft und welche davon zuerst
  * kommen. Postgres geht immer von den Treffern zu den Dokumenten: Jede Zwischenmenge, zuletzt die sichtbaren Treffer,
  * rechnet es einmal aus (idList), und erst zu denen holt es Nummer und Einordnung. In einer einzigen Abfrage ging es
  * die Treffer für jedes Dokument neu durch, sobald es ihre Zahl falsch schätzte, etwa ohne Statistik zu leeren Tabellen
- * (Test in server/dokumente/search-speed.test.ts).
+ * (Test in server/documents/search-speed.test.ts).
  * d ist die Zeile aus dokumente, e ihre neueste Einordnung.
  */
 

@@ -3,11 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
-import type { Derivation } from "../../shared/api/documents.ts";
+import type { Derivation, Document } from "../../shared/api/documents.ts";
 import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
 import { withActor } from "../db/actor.ts";
 import { documentDerivationsTable } from "../db/schema.ts";
-import { type Dokument, laden, type Umgebung, zeileAnlegen } from "../dokumente/dokumente.ts";
+import { type DocumentEnvironment, insertDocument, loadDocument } from "../documents/documents.ts";
 import { ausfuehren } from "../inhalt/ocr.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
@@ -51,8 +51,11 @@ export async function bearbeitenImKind(pdfs: Uint8Array[], auftrag: Auftrag, zei
 }
 
 /** Eine Quelle: vorhanden, ein PDF, nicht gelöscht, Datei passt zu ihrem Hash */
-async function quelleLaden({ db, speicher }: Umgebung, id: string): Promise<{ dokument: Dokument; pdf: Uint8Array }> {
-  const dokument = await laden(db, id);
+async function quelleLaden(
+  { db, speicher }: DocumentEnvironment,
+  id: string,
+): Promise<{ dokument: Document; pdf: Uint8Array }> {
+  const dokument = await loadDocument(db, id);
   if (!dokument) throw ableitungsFehler(404, "Nicht gefunden");
   if (dokument.mimeType !== "application/pdf") throw ableitungsFehler(400, "Nur PDFs lassen sich bearbeiten");
   if ((await fuerDokument(db, id))?.bestaetigtAm) throw ableitungsFehler(410, "Das Dokument ist gelöscht");
@@ -72,9 +75,9 @@ function parameter(auftrag: Auftrag, teil: number): Record<string, unknown> {
  * Original in den Eingang; Tags, Dokumenttyp und Felder der Quelle übernehmen sie nicht von selbst.
  */
 export async function ableiten(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   { quellen, auftrag, akteur }: { quellen: string[]; auftrag: Auftrag; akteur: string },
-): Promise<Dokument[]> {
+): Promise<Document[]> {
   const geladen: Awaited<ReturnType<typeof quelleLaden>>[] = [];
   for (const id of quellen) geladen.push(await quelleLaden(umgebung, id));
   const neu = await bearbeitenImKind(
@@ -87,12 +90,12 @@ export async function ableiten(
   for (const bytes of neu) dateien.push({ bytes, sha256: await umgebung.speicher.speichern(bytes) });
   return withActor(umgebung.db, akteur, async (tx) => {
     await keepFiles(tx, umgebung.speicher, dateien);
-    const dokumente: Dokument[] = [];
+    const dokumente: Document[] = [];
     for (const [i, datei] of dateien.entries()) {
-      const dokument = await zeileAnlegen(tx, datei.sha256, {
+      const dokument = await insertDocument(tx, datei.sha256, {
         bytes: datei.bytes,
-        dateiname: neuerName(erste.dateiname, operation, i + 1),
-        quelle: "abgeleitet",
+        fileName: neuerName(erste.dateiname, operation, i + 1),
+        source: "abgeleitet",
       });
       await tx.insert(documentDerivationsTable).values(
         geladen.map((q, position) => ({
@@ -117,7 +120,7 @@ export type Verknuepfung = Derivation;
  * die anderen Dokumente, die darin liegen
  */
 export async function ableitungenZu(
-  db: Umgebung["db"],
+  db: DocumentEnvironment["db"],
   id: string,
   sicht?: DocumentVisibility,
 ): Promise<{ aus: Verknuepfung[]; daraus: Verknuepfung[] }> {

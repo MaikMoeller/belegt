@@ -132,8 +132,8 @@ describe.skipIf(!testDatenbankUrl)("Migration der Archivnummern", () => {
       const mitte = await neu("mitte", "2024-06-01T10:00:00Z");
 
       await runMigrations(ziel);
-      const nummern = await sql`select dokument_id, nummer::int from archivnummern order by nummer`;
-      expect(nummern).toEqual([
+      const numbers = await sql`select dokument_id, nummer::int from archivnummern order by nummer`;
+      expect(numbers).toEqual([
         { dokument_id: frueh, nummer: 1 },
         { dokument_id: mitte, nummer: 2 },
         { dokument_id: spaet, nummer: 3 },

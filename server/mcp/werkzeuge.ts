@@ -1,8 +1,8 @@
 import { toolError } from "@speicherstadt/mcp";
 import { z } from "zod";
 import type { AuthenticatedUser } from "../auth.ts";
-import { laden, listen, type Umgebung } from "../dokumente/dokumente.ts";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import { type DocumentEnvironment, listDocuments, loadDocument } from "../documents/documents.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { aktuelle, EinordnungEingabe, einordnen, Gruppe } from "../einordnung/einordnung.ts";
 import { inhaltZu, textZu } from "../inhalt/inhalt.ts";
 import { fuerDokument, regelVerletzt } from "../loeschung/loeschung.ts";
@@ -30,13 +30,13 @@ export interface Werkzeug {
   /** Gibt etwas aus dem Dokument id heraus, das nicht gerade geschrieben wurde, und zählt im Zugriffsprotokoll (docs/zugaenge.md#zugriffsprotokoll) */
   accesses: boolean;
   eingabe: z.ZodObject<z.ZodRawShape>;
-  ausfuehren: (umgebung: Umgebung, nutzer: AuthenticatedUser, eingabe: never) => Promise<unknown>;
+  ausfuehren: (umgebung: DocumentEnvironment, nutzer: AuthenticatedUser, eingabe: never) => Promise<unknown>;
 }
 
 const Id = z.uuid();
 
-async function dokumentOderFehler(umgebung: Umgebung, id: string) {
-  const d = await laden(umgebung.db, id);
+async function dokumentOderFehler(umgebung: DocumentEnvironment, id: string) {
+  const d = await loadDocument(umgebung.db, id);
   if (!d) throw toolError("Kein Dokument mit dieser ID");
   return d;
 }
@@ -79,13 +79,13 @@ export const WERKZEUGE: Werkzeug[] = [
       e: { suche?: string; gruppe?: z.infer<typeof Gruppe>; limit: number } & z.infer<typeof MailFilterInput>,
     ) => ({
       ergebnis: (
-        await listen(db, {
-          suche: e.suche,
-          gruppe: e.gruppe,
+        await listDocuments(db, {
+          search: e.suche,
+          group: e.gruppe,
           limit: e.limit,
-          heute: todayInBerlin(),
-          ordnung: { mail: toMailFilter(e) },
-          notizen: true,
+          today: todayInBerlin(),
+          organization: { mail: toMailFilter(e) },
+          includeNotes: true,
         }).catch((err) => {
           throw isTooManyMailFilters(err) ? toolError(err.message) : err;
         })
@@ -216,17 +216,17 @@ export const WERKZEUGE: Werkzeug[] = [
     ausfuehren: async (umgebung, nutzer, e: { dateiname: string; inhalt: string }) => {
       const bytes = new Uint8Array(Buffer.from(e.inhalt, "base64"));
       if (!bytes.byteLength) throw toolError("Die Datei ist leer");
-      const r = await aufnehmenEinmal(umgebung, {
+      const r = await ingestDocumentOnce(umgebung, {
         bytes,
-        dateiname: e.dateiname,
-        quelle: "api",
-        akteur: auditActorFor(nutzer),
+        fileName: e.dateiname,
+        source: "api",
+        actor: auditActorFor(nutzer),
       });
-      if (r.vorhanden)
+      if (r.existing)
         throw toolError(
-          `Diese Datei liegt schon im Archiv: ASN ${r.vorhanden.asn}, Dokument ${r.vorhanden.id}; nichts Neues angelegt`,
+          `Diese Datei liegt schon im Archiv: ASN ${r.existing.asn}, Dokument ${r.existing.id}; nichts Neues angelegt`,
         );
-      return r.dokument;
+      return r.document;
     },
   },
   {

@@ -5,7 +5,7 @@ import type { DocumentVisibility } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { verlauf } from "./dokumente.ts";
+import { documentHistory } from "./documents.ts";
 
 /*
  * Der Verlauf steht auf jeder Dokumentseite, das Audit-Log eines großen Archivs hat Hunderttausende Einträge. Der Test
@@ -46,7 +46,7 @@ describe.skipIf(!testDatenbankUrl)("Verlauf in einem großen Audit-Log", () => {
       },
       transaction: (run: (tx: unknown) => unknown) => run(recording),
     };
-    const { ereignisse } = await verlauf(recording as unknown as Database, uuid(7), { sicht });
+    const { ereignisse } = await documentHistory(recording as unknown as Database, uuid(7), { sicht });
     expect(ereignisse.map((e) => e.tabelle)).toEqual(["dokumente", "dokument_tags", "seals"]);
     const plans = await Promise.all(
       queries

@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { thumbnailsTable } from "../db/schema.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { speicherbar } from "../inhalt/erechnung.ts";
 import { voruebergehend } from "../pdf/leser.ts";
 import { loadOriginal } from "../speicher/original.ts";
@@ -22,7 +22,7 @@ export const MAX_VORSCHAUBILD = 1024 * 1024;
  * der Lauf ohne Eintrag.
  */
 export async function vorschaubilderErzeugen(
-  { db, speicher }: Umgebung,
+  { db, speicher }: DocumentEnvironment,
   { stapel = 10, zeitlimit }: { stapel?: number; zeitlimit?: number } = {},
 ) {
   const typen = sql`array[${sql.join(
@@ -73,7 +73,7 @@ export async function vorschaubilderErzeugen(
 }
 
 /** Das Vorschaubild eines Dokuments (PNG oder JPEG, siehe bildTyp), null ohne (noch nicht erzeugt, nicht möglich) */
-export async function vorschaubildZu(db: Umgebung["db"], dokumentId: string): Promise<Uint8Array | null> {
+export async function vorschaubildZu(db: DocumentEnvironment["db"], dokumentId: string): Promise<Uint8Array | null> {
   const [v] = await db
     .select({ bild: thumbnailsTable.bild })
     .from(thumbnailsTable)

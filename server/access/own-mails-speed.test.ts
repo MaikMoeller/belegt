@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
 import type { Database } from "../db/client.ts";
-import { listen } from "../dokumente/dokumente.ts";
+import { listDocuments } from "../documents/documents.ts";
 import { tagsListen } from "../ordnung/ordnung.ts";
 import { startCounts } from "../start/start.ts";
 import { testApp } from "../test-app.ts";
@@ -65,7 +65,7 @@ describe.skipIf(!testDatenbankUrl)("Eigene Mails in einem großen Archiv", { tim
     const user = { id: "x", role: "mitarbeiter" as const, sichtbereich: bereich };
     const steps: [string, () => Promise<unknown>][] = [
       ["Tags", () => tagsListen(db, sicht)],
-      ["Liste", () => listen(db, { heute: "2026-12-24", sicht })],
+      ["Liste", () => listDocuments(db, { today: "2026-12-24", scope: sicht })],
       ["Startseite", () => startCounts(db, user, { today: "2026-12-24" })],
       // Eine Seite der Liste fragt für jedes Vorschaubild einzeln
       [
@@ -88,6 +88,6 @@ describe.skipIf(!testDatenbankUrl)("Eigene Mails in einem großen Archiv", { tim
     ["letzte Seite", { versatz: 59_950 }],
   ])("zeigt einem Prüfer die Liste zügig: %s", async (_name, filter) => {
     const sicht = { dateRange: { von: "2020-01-01", bis: "2099-12-31" } };
-    expect(await listen(db, { heute: "2026-12-24", sicht, ...filter })).toHaveLength(50);
+    expect(await listDocuments(db, { today: "2026-12-24", scope: sicht, ...filter })).toHaveLength(50);
   });
 });

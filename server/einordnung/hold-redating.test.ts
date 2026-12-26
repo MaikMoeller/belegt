@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { beantragen, bestaetigen } from "../loeschung/loeschung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -20,11 +20,11 @@ describe.skipIf(!testDatenbankUrl)("Sperre nach einer Datumsänderung", () => {
   afterAll(() => t?.aufraeumen());
 
   const document = async (...days: string[]) => {
-    const { dokument } = await aufnehmenEinmal(t, {
+    const { document: dokument } = await ingestDocumentOnce(t, {
       bytes: new TextEncoder().encode(`Umdatiert ${++n}`),
-      dateiname: `u${n}.txt`,
-      quelle: "upload",
-      akteur: "a",
+      fileName: `u${n}.txt`,
+      source: "upload",
+      actor: "a",
     });
     for (const entstanden of days) await einordnen(t.db, dokument!.id, { art: "beleg", entstanden }, "a");
     return dokument!.id;

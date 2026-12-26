@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { archiveViewsTable, documentContentTable } from "../db/schema.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { LEGACY_OFFICE_MIME_TYPES } from "../documents/mime-type.ts";
 import { OFFICE_MIME_TYPES } from "../documents/office.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
 import { speicherbar } from "../inhalt/erechnung.ts";
 import { lesenImKind } from "../inhalt/inhalt.ts";
 import { loadOriginal } from "../speicher/original.ts";
@@ -84,7 +84,7 @@ export async function zuPdf(
  * damit sie nicht in jedem Lauf wieder scheitert; ist der Dienst nicht da, endet der Lauf ohne Eintrag.
  */
 export async function ansichtenErzeugen(
-  { db, speicher }: Umgebung,
+  { db, speicher }: DocumentEnvironment,
   url: string,
   { stapel = 5, abfragen }: { stapel?: number; abfragen?: Abfragen } = {},
 ) {
@@ -133,7 +133,7 @@ export async function ansichtenErzeugen(
 }
 
 /** Die Ansicht eines Dokuments als PDF, null ohne (noch nicht erzeugt, nicht umwandelbar, kein Office) */
-export async function ansichtZu(db: Umgebung["db"], dokumentId: string): Promise<Uint8Array | null> {
+export async function ansichtZu(db: DocumentEnvironment["db"], dokumentId: string): Promise<Uint8Array | null> {
   const [a] = await db
     .select({ pdf: archiveViewsTable.pdf })
     .from(archiveViewsTable)
@@ -141,7 +141,7 @@ export async function ansichtZu(db: Umgebung["db"], dokumentId: string): Promise
   return a?.pdf ? new Uint8Array(a.pdf) : null;
 }
 
-export async function hatAnsicht(db: Umgebung["db"], dokumentId: string): Promise<boolean> {
+export async function hatAnsicht(db: DocumentEnvironment["db"], dokumentId: string): Promise<boolean> {
   const [a] = await db
     .select({ da: sql<boolean>`${archiveViewsTable.pdf} is not null` })
     .from(archiveViewsTable)

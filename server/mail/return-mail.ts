@@ -8,7 +8,7 @@ import { withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { emailsTable, mailboxSourcesTable } from "../db/schema.ts";
 import { returnedMails } from "../db/schema-mail.ts";
-import { laden, type Umgebung } from "../dokumente/dokumente.ts";
+import { type DocumentEnvironment, loadDocument } from "../documents/documents.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { type AbrufOptionen, type Oeffnen, type Ordner, type Zugang, zugangZu } from "./abruf.ts";
 import { listFetchedFolders } from "./all-folders.ts";
@@ -59,8 +59,8 @@ interface MailToReturn extends Omit<MailToPlace, "knownAddresses"> {
 }
 
 /** Die Mail aus dem Archiv, ihr Hash geprüft; aus einem Journalbericht die enthaltene, denn der Bericht nennt BCC */
-async function loadMail({ db, speicher }: Umgebung, documentId: string): Promise<MailToReturn> {
-  const document = await laden(db, documentId);
+async function loadMail({ db, speicher }: DocumentEnvironment, documentId: string): Promise<MailToReturn> {
+  const document = await loadDocument(db, documentId);
   const [mail] = await db
     .select({ sentAt: emailsTable.gesendetAm })
     .from(emailsTable)
@@ -207,7 +207,7 @@ type OnSend = (documentIds: string[]) => Promise<void>;
 /** Alles, was die offene Verbindung braucht: Ziel prüfen, Versuch festhalten, ablegen, Ergebnis festhalten */
 async function returnTo(
   store: MailboxStore,
-  { db }: Umgebung,
+  { db }: DocumentEnvironment,
   {
     mail,
     q,
@@ -279,7 +279,7 @@ const RUNNING =
 
 /** Legt die Mail eines Dokuments in ein Postfach zurück; wirft MailReturnError mit dem Grund */
 export async function returnMail(
-  environment: Umgebung,
+  environment: DocumentEnvironment,
   key: Buffer,
   documentId: string,
   input: z.infer<typeof MailReturnInput>,

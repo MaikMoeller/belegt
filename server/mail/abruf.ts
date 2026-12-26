@@ -7,7 +7,7 @@ import { decrypt, encrypt } from "../crypto.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { mailboxSourcesTable } from "../db/schema.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { freigeben, herzschlag, sperren, TAKT_MS } from "./abruf-sperre.ts";
 import { type MailboxMessageAddress, queueMailboxAction } from "./actions.ts";
 import { fetchAllFolders } from "./all-folders.ts";
@@ -244,7 +244,7 @@ export const quellenAkteur = (q: Pick<QuelleZeile, "art" | "name">) => `system:$
  * tut dieser Aufruf nichts und meldet laeuft. Ein deaktiviertes Postfach ruft er nicht ab (MailboxInactiveError). Die Sperre wird auch nach einem Fehler freigegeben.
  */
 export async function abrufen(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   schluessel: Buffer,
   quelleId: string,
   oeffnen: Oeffnen,
@@ -276,7 +276,7 @@ export async function abrufen(
  * das Passwort nirgends im Klartext. Eine Aktion wird erst nach der Aufnahme vorgemerkt (queueMailboxAction).
  */
 async function abrufDurchfuehren(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   schluessel: Buffer,
   quelleId: string,
   oeffnen: Oeffnen,
@@ -387,7 +387,7 @@ async function abrufDurchfuehren(
  * weil sie inzwischen entfernt ist), kommen die übrigen trotzdem dran; eine inzwischen deaktivierte lässt er aus.
  */
 export async function alleAbrufen(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   schluessel: Buffer,
   oeffnen: Oeffnen,
   optionen: AbrufOptionen = {},

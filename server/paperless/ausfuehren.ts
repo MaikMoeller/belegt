@@ -3,7 +3,7 @@ import { countLabel } from "../../shared/count.ts";
 import { decrypt } from "../crypto.ts";
 import { withActor } from "../db/actor.ts";
 import { importRunsTable, paperlessSourcesTable } from "../db/schema.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { MAX_UPLOAD } from "../runtime.ts";
 import { type Abfragen, paperlessApi } from "./api.ts";
 import {
@@ -40,7 +40,7 @@ type Ende = "fertig" | "abgebrochen";
 
 const meldung = (err: unknown) => (err instanceof Error ? fehlerMeldung(err) : String(err)).slice(0, 1000);
 
-async function abbruchGewuenscht(umgebung: Umgebung, id: string): Promise<boolean> {
+async function abbruchGewuenscht(umgebung: DocumentEnvironment, id: string): Promise<boolean> {
   const [z] = await umgebung.db
     .select({ von: importRunsTable.abbrechenVon })
     .from(importRunsTable)
@@ -48,11 +48,11 @@ async function abbruchGewuenscht(umgebung: Umgebung, id: string): Promise<boolea
   return !!z?.von;
 }
 
-const setzen = (umgebung: Umgebung, id: string, werte: Partial<typeof importRunsTable.$inferInsert>) =>
+const setzen = (umgebung: DocumentEnvironment, id: string, werte: Partial<typeof importRunsTable.$inferInsert>) =>
   withActor(umgebung.db, AKTEUR, (tx) => tx.update(importRunsTable).set(werte).where(eq(importRunsTable.id, id)));
 
 async function apiLauf(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   lauf: typeof importRunsTable.$inferSelect,
   o: ImportOptionen,
 ): Promise<Ende> {
@@ -98,7 +98,7 @@ async function apiLauf(
 }
 
 async function exportLauf(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   lauf: typeof importRunsTable.$inferSelect,
   o: ImportOptionen,
 ): Promise<Ende> {
@@ -147,7 +147,7 @@ async function exportLauf(
  * hochgeladener Export wird danach aus dem Importordner entfernt.
  */
 export async function naechsterImport(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   o: ImportOptionen,
 ): Promise<{ id: string; status: "fertig" | "abgebrochen" | "fehler"; meldung?: string } | null> {
   const [offen] = await umgebung.db

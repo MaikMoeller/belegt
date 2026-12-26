@@ -1,7 +1,7 @@
 /*
  * Mails nach ihrem Kopf suchen: der Filter „Mail“ im Archiv und dieselben Angaben als Kürzel im Suchfeld (von:, an:,
  * betreff:, anhang:ja, englisch from:, to:, subject:, attachment:yes). Der Server liest die Kürzel aus der Suche und
- * legt sie zum Filter (server/dokumente/dokumente.ts); danach gibt es nur noch einen Weg.
+ * legt sie zum Filter (server/documents/documents.ts); danach gibt es nur noch einen Weg.
  */
 
 /** Alle Angaben gelten zusammen, auch mehrere derselben Art */

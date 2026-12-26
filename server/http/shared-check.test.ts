@@ -4,14 +4,14 @@ import { testDatenbankUrl } from "../test-db.ts";
 
 /** Wie viele Prüfungen gerade laufen und wie viele es höchstens zugleich waren */
 const checks = vi.hoisted(() => ({ running: 0, most: 0, runs: 0 }));
-vi.mock("../dokumente/dokumente.ts", async (original) => {
-  const module = await original<typeof import("../dokumente/dokumente.ts")>();
-  const pruefen: typeof module.pruefen = async (db) => {
+vi.mock("../documents/documents.ts", async (original) => {
+  const module = await original<typeof import("../documents/documents.ts")>();
+  const listIntegrityFindings: typeof module.listIntegrityFindings = async (db) => {
     checks.runs++;
     checks.most = Math.max(checks.most, ++checks.running);
-    return module.pruefen(db).finally(() => checks.running--);
+    return module.listIntegrityFindings(db).finally(() => checks.running--);
   };
-  return { ...module, pruefen };
+  return { ...module, listIntegrityFindings };
 });
 
 describe.skipIf(!testDatenbankUrl)("Prüfungen zugleich", () => {

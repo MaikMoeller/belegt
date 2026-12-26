@@ -89,7 +89,7 @@ const once = (query: SQL) => sql`(select unnest(array(${query})))`;
 /**
  * Wahr, wenn die Sicht alles sieht, was in der Mail steckt, über alle Ebenen: Die Datei einer Mail (.eml) enthält ihre
  * Anhänge, auch die einer angehängten Mail und die, die schon vorher als Dokument im Archiv lagen (mail_verweise,
- * server/dokumente/doppelt.ts; docs/zugaenge.md). Ein Anhang, den die Sicht nur über eine eigene Mail sieht, zählt
+ * server/documents/duplicates.ts; docs/zugaenge.md). Ein Anhang, den die Sicht nur über eine eigene Mail sieht, zählt
  * hier nicht: Er macht eine fremde Mail nicht sichtbar. union nimmt jedes nur einmal, darum endet es auch bei einem Kreis.
  *
  * Für viele Zeilen prüft es die direkten Anhänge je Zeile; tiefer geht es nur bei Mails, die selbst an einer Mail
@@ -183,7 +183,7 @@ function ownMail(column: string, addresses: string[], excluded: string[], rows: 
 
 /**
  * Wahr für einen Anhang, dessen Mail die Sicht nicht sieht: Sein Suchtext enthält Absender und Betreff der Mail
- * (belegt_suchtext), die Suche darf ihn darüber nicht finden (server/dokumente/dokumente.ts)
+ * (belegt_suchtext), die Suche darf ihn darüber nicht finden (server/documents/documents.ts)
  */
 export function hasHiddenParentMail(column: string, visibility?: DocumentVisibility, rows: Rows = "many"): SQL {
   if (!visibility) return sql`false`;

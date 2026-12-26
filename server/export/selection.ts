@@ -2,7 +2,7 @@ import { makeZip } from "client-zip";
 import { sql } from "drizzle-orm";
 import { documentVisibilityFor, visibleDocumentCondition } from "../access/document-visibility.ts";
 import type { AuthenticatedUser } from "../auth.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
 
 /*
@@ -109,7 +109,7 @@ export type ZipResult =
  * stehen statt der Datei in „nicht-enthalten.txt“, damit niemand ein unvollständiges ZIP für vollständig hält.
  */
 export async function exportSelectedDocuments(
-  environment: Umgebung,
+  environment: DocumentEnvironment,
   ids: string[],
   /** Wer das ZIP bekommt; ohne: alles, für Aufrufe aus dem Code */
   reader?: AuthenticatedUser,

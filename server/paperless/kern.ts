@@ -11,7 +11,7 @@ import {
   importMappingsTable,
   notesTable,
 } from "../db/schema.ts";
-import { type Umgebung, zeileAnlegen } from "../dokumente/dokumente.ts";
+import { type DocumentEnvironment, insertDocument } from "../documents/documents.ts";
 import { einordnenIn } from "../einordnung/einordnung.ts";
 import { korrespondentMitNamen, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
 import { dokumenttypMitNamen, feldwertSpalten } from "../ordnung/ordnung.ts";
@@ -229,7 +229,7 @@ async function ordnungSetzen(tx: Transaction, dokumentId: string, v: Vorbereitet
  * am Dokument selbst steht im Ergebnis und in import_eintraege.
  */
 export async function dokumentUebernehmen(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   importId: string,
   v: Vorbereitet,
   d: PaperlessDokument,
@@ -259,7 +259,7 @@ export async function dokumentUebernehmen(
   await umgebung.speicher.speichern(bytes);
   const id = await withActor(db, AKTEUR, async (tx): Promise<string> => {
     await keepFiles(tx, umgebung.speicher, [{ sha256, bytes }]);
-    const dok = await zeileAnlegen(tx, sha256, { bytes, dateiname: d.dateiname, quelle: "import", tags: d.tags });
+    const dok = await insertDocument(tx, sha256, { bytes, fileName: d.dateiname, source: "import", tags: d.tags });
     if (d.dokumenttyp?.trim()) {
       const typ = await dokumenttypMitNamen(tx, d.dokumenttyp);
       await tx.insert(documentDocumentTypesTable).values({ dokumentId: dok.id, dokumenttypId: typ.id });

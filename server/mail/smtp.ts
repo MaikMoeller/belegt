@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { SMTPServer, type SMTPServerOptions } from "smtp-server";
 import { findToken } from "../access/tokens.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import type { Env } from "../env.ts";
 import { MAX_UPLOAD } from "../runtime.ts";
 import { EmptyMailError } from "./empty-mail.ts";
@@ -46,7 +46,10 @@ export const listenHost = (interfaces = networkInterfaces()): "::" | "0.0.0.0" =
 /** Fehler mit SMTP-Antwortcode; 4xx lässt den Absender es später noch einmal versuchen. Text nur in ASCII (RFC 5321, 2.4) */
 const smtpFehler = (code: number, meldung: string) => Object.assign(new Error(meldung), { responseCode: code });
 
-export function smtpServer(umgebung: Umgebung, { empfaenger = [], tls, exchangeReports = false }: SmtpOptionen = {}) {
+export function smtpServer(
+  umgebung: DocumentEnvironment,
+  { empfaenger = [], tls, exchangeReports = false }: SmtpOptionen = {},
+) {
   const erlaubt = new Set(empfaenger.map((e) => e.trim().toLowerCase()).filter(Boolean));
   const optionen: SMTPServerOptions = {
     name: "belegt",

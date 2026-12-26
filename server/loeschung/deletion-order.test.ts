@@ -4,8 +4,8 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lockAuditLog, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { pruefen } from "../dokumente/dokumente.ts";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import { listIntegrityFindings } from "../documents/documents.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { aktuelle, einordnen, sperreAnlegen, sperreAufheben } from "../einordnung/einordnung.ts";
 import { extendRetention } from "../einordnung/retention-extension.ts";
 import { createNote } from "../notes/notes.ts";
@@ -37,12 +37,12 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
 
   const document = async (art: "beleg" | "frei", entstanden = "2012-05-05") => {
     const bytes = new TextEncoder().encode(`Reihenfolge ${++n}`);
-    const r = await aufnehmenEinmal(
+    const r = await ingestDocumentOnce(
       { db, speicher: t.speicher },
-      { bytes, dateiname: `r${n}.txt`, quelle: "upload", akteur: "a" },
+      { bytes, fileName: `r${n}.txt`, source: "upload", actor: "a" },
     );
-    await einordnen(db, r.dokument!.id, { art, entstanden }, "a");
-    return r.dokument!;
+    await einordnen(db, r.document!.id, { art, entstanden }, "a");
+    return r.document!;
   };
   const requested = async () => {
     const d = await document("beleg");
@@ -175,9 +175,9 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
     const documents = await Promise.all(Array.from({ length: 12 }, () => requested()));
     const upload = (i: number) => {
       const bytes = new TextEncoder().encode(`Nebenher ${i}`);
-      return aufnehmenEinmal(
+      return ingestDocumentOnce(
         { db, speicher: t.speicher },
-        { bytes, dateiname: `neben ${i}.txt`, quelle: "ordner", akteur: "a", tags: ["Nebenher"] },
+        { bytes, fileName: `neben ${i}.txt`, source: "ordner", actor: "a", tags: ["Nebenher"] },
       );
     };
     const note = { tagsHinzu: [], tagsWeg: [], felder: [], einordnung: { art: "beleg", entstanden: "2012-06-06" } };
@@ -216,6 +216,6 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
   });
 
   it("hat nach allem eine intakte Kette und passende Siegel", async () => {
-    expect(await pruefen(db)).toEqual([]);
+    expect(await listIntegrityFindings(db)).toEqual([]);
   });
 });

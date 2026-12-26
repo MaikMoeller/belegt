@@ -4,9 +4,9 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
 import type { Database } from "../db/client.ts";
+import { countDocuments, type DocumentListQuery, listDocuments } from "../documents/documents.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { anzahl, type ListenAbfrage, listen } from "./dokumente.ts";
 
 /*
  * Jeder Weg der Suche für sich, mit festen Erwartungen: Dateiname, heutiger Titel, Volltext, Archivnummer, Notiz, Mail
@@ -20,11 +20,11 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
   const TODAY = "2026-12-24";
 
   /** Was die Liste zur Suche zeigt, ohne Endung, in ihrer Reihenfolge; die Gesamtzahl passt immer dazu */
-  const search = async (suche: string, rest: Partial<Parameters<typeof listen>[1]> = {}) => {
-    const { limit, versatz, sortierung, ...filter } = rest;
-    const abfrage: ListenAbfrage = { suche, heute: TODAY, notizen: true, ...filter };
-    const found = await listen(db, { ...abfrage, limit: limit ?? 200, versatz, sortierung });
-    if (limit === undefined) expect(await anzahl(db, abfrage)).toBe(found.length);
+  const search = async (suche: string, rest: Partial<Parameters<typeof listDocuments>[1]> = {}) => {
+    const { limit, offset: versatz, sortOrder: sortierung, ...filter } = rest;
+    const abfrage: DocumentListQuery = { search: suche, today: TODAY, includeNotes: true, ...filter };
+    const found = await listDocuments(db, { ...abfrage, limit: limit ?? 200, offset: versatz, sortOrder: sortierung });
+    if (limit === undefined) expect(await countDocuments(db, abfrage)).toBe(found.length);
     return found.map((d) => d.dateiname!.replace(/\.\w+$/, ""));
   };
   const hits = async (suche: string, rest?: Parameters<typeof search>[1]) => (await search(suche, rest)).sort();
@@ -99,28 +99,30 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
 
   it("ohne Text alles, auch bei Leerzeichen; ASN mit und ohne Kürzel; Notizen nur auf Wunsch", async () => {
     expect(await hits("")).toHaveLength(ids.size);
-    expect(await hits("   ", { sortierung: "treffer" })).toHaveLength(ids.size);
+    expect(await hits("   ", { sortOrder: "treffer" })).toHaveLength(ids.size);
     const [a] = await t.sql`select nummer from archivnummern where dokument_id = ${ids.get("umbenannt")!}`;
     expect(await hits(`ASN ${a!.nummer}`)).toEqual(["umbenannt"]);
     expect(await hits(String(a!.nummer))).toContain("umbenannt");
-    expect(await hits("Dachdecker", { notizen: false })).toEqual([]);
+    expect(await hits("Dachdecker", { includeNotes: false })).toEqual([]);
   });
 
   it("verbindet die Suche mit Gruppe und Filter", async () => {
-    expect(await hits("Fahrrad", { gruppe: "frei" })).toEqual(["scan-1", "scan-3"]);
-    expect(await hits("Fahrrad", { gruppe: "offen" })).toEqual(["scan-2", "scan-4"]);
-    expect(await hits("Kündigung", { ordnung: { tags: [tag] } as ListenAbfrage["ordnung"] })).toEqual(["anhang"]);
+    expect(await hits("Fahrrad", { group: "frei" })).toEqual(["scan-1", "scan-3"]);
+    expect(await hits("Fahrrad", { group: "offen" })).toEqual(["scan-2", "scan-4"]);
+    expect(await hits("Kündigung", { organization: { tags: [tag] } as DocumentListQuery["organization"] })).toEqual([
+      "anhang",
+    ]);
     expect(await hits("betreff:kündigung Einladung")).toEqual(["Einladung"]);
   });
 
   it("findet einen Anhang nicht über seine Mail, wenn die Sicht sie nicht sieht, sonst über seinen eigenen Text", async () => {
     const sicht = scope({ tags: [tag] });
-    expect(await hits("", { sicht })).toEqual(["anhang", "mit-tag"]);
+    expect(await hits("", { scope: sicht })).toEqual(["anhang", "mit-tag"]);
     for (const sortierung of ["neu", "treffer"] as const) {
-      expect(await hits("Kündigung", { sicht, sortierung })).toEqual([]);
-      expect(await hits("geheim.example", { sicht, sortierung })).toEqual([]);
-      expect(await hits("Zeugnis", { sicht, sortierung })).toEqual(["anhang"]);
-      expect(await hits("Fahrrad", { sicht, sortierung })).toEqual([]);
+      expect(await hits("Kündigung", { scope: sicht, sortOrder: sortierung })).toEqual([]);
+      expect(await hits("geheim.example", { scope: sicht, sortOrder: sortierung })).toEqual([]);
+      expect(await hits("Zeugnis", { scope: sicht, sortOrder: sortierung })).toEqual(["anhang"]);
+      expect(await hits("Fahrrad", { scope: sicht, sortOrder: sortierung })).toEqual([]);
     }
   });
 
@@ -134,18 +136,15 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
   ])("wertet bei Anhängen fremder Mails nur deren eigenen Text aus: %s", async (_name, suche, expected) => {
     const sicht = scope({ tags: [tag] });
     for (const sortierung of ["neu", "treffer"] as const)
-      expect(await hits(suche, { sicht, sortierung })).toEqual(expected);
+      expect(await hits(suche, { scope: sicht, sortOrder: sortierung })).toEqual(expected);
   });
 
   it("verrät auch durch die Reihenfolge nichts aus einer Mail, die die Sicht nicht sieht", async () => {
     // Beide treffen über das Tag, mit-tag nennt es öfter; „Kündigung“ steht nur im Betreff der Mail zu anhang
     const suche = "Solaranlage or Kündigung";
-    const visible = await search(suche, { sortierung: "treffer" });
+    const visible = await search(suche, { sortOrder: "treffer" });
     expect(visible.indexOf("anhang")).toBeLessThan(visible.indexOf("mit-tag"));
-    expect(await search(suche, { sicht: scope({ tags: [tag] }), sortierung: "treffer" })).toEqual([
-      "mit-tag",
-      "anhang",
-    ]);
+    expect(await search(suche, { scope: scope({ tags: [tag] }), sortOrder: "treffer" })).toEqual(["mit-tag", "anhang"]);
   });
 
   it("Rang nutzt bei Anhängen fremder Mails nur deren eigenen Text, auch wenn nur Name oder Notiz trifft", async () => {
@@ -170,7 +169,7 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
       }
       return own;
     });
-    const rest = { sicht: scope({ tags: [own] }), sortierung: "treffer" as const };
+    const rest = { scope: scope({ tags: [own] }), sortOrder: "treffer" as const };
     // Beide treffen gleich gut, also das zuletzt Eingegangene zuerst
     for (const suche of ["Umzug Büroschlüssel Zettel", "Zettel Lohn or Zettel Umzug", "Büroschl"])
       expect(await search(suche, rest), suche).toEqual(["Plan-Büroschl-neu", "Plan-Büroschl-alt"]);
@@ -178,17 +177,17 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
 
   it("beste Treffer: Titel und Dateiname zuerst, dann der Text nach Häufigkeit; sonst zuletzt Eingegangenes", async () => {
     expect(await search("Fahrrad")).toEqual(["scan-4", "scan-3", "scan-2", "scan-1"]);
-    expect(await search("Fahrrad", { sortierung: "treffer" })).toEqual(["scan-1", "scan-3", "scan-2", "scan-4"]);
+    expect(await search("Fahrrad", { sortOrder: "treffer" })).toEqual(["scan-1", "scan-3", "scan-2", "scan-4"]);
     const pages = await Promise.all(
-      [0, 1, 2, 3].map((versatz) => search("Fahrrad", { sortierung: "treffer", limit: 1, versatz })),
+      [0, 1, 2, 3].map((versatz) => search("Fahrrad", { sortOrder: "treffer", limit: 1, offset: versatz })),
     );
     expect(pages.flat()).toEqual(["scan-1", "scan-3", "scan-2", "scan-4"]);
   });
 
   it("beste Treffer: gleich gute nach Eingang, die gesuchte Archivnummer vor allem anderen", async () => {
-    expect(await search("scan", { sortierung: "treffer" })).toEqual(["scan-4", "scan-3", "scan-2", "scan-1"]);
+    expect(await search("scan", { sortOrder: "treffer" })).toEqual(["scan-4", "scan-3", "scan-2", "scan-1"]);
     const [a] = await t.sql`select nummer from archivnummern where dokument_id = ${ids.get("Hausratversicherung")!}`;
-    expect((await search(String(a!.nummer), { sortierung: "treffer" }))[0]).toBe("Hausratversicherung");
+    expect((await search(String(a!.nummer), { sortOrder: "treffer" }))[0]).toBe("Hausratversicherung");
   });
 
   it("sucht den Volltext über seinen Index", async () => {
@@ -204,7 +203,7 @@ describe.skipIf(!testDatenbankUrl)("Wege der Suche und beste Treffer", () => {
         },
         transaction: (run: (tx: unknown) => unknown) => run(explain),
       } as unknown as Database;
-      await anzahl(explain, { suche: "Fahrrad", heute: TODAY, notizen: true });
+      await countDocuments(explain, { search: "Fahrrad", today: TODAY, includeNotes: true });
     });
     expect(plan.join("\n")).toContain("suchtexte_vektor");
     expect(plan.join("\n")).not.toContain("Seq Scan on suchtexte");

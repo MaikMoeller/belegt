@@ -7,7 +7,7 @@ import {
 } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
-import { foreignFiles, idList, ids, latestClassification, ownText, rowsOf } from "../dokumente/search.ts";
+import { foreignFiles, idList, ids, latestClassification, ownText, rowsOf } from "../documents/search.ts";
 import { nichtGeloescht } from "../loeschung/loeschung.ts";
 
 /*

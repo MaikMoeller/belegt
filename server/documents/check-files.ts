@@ -2,7 +2,7 @@ import type { Speichereintrag } from "@speicherstadt/gobd-kern/dateispeicher";
 import { sql } from "drizzle-orm";
 import type { Finding, UnusedFiles } from "../../shared/api/operations.ts";
 import type { Database } from "../db/client.ts";
-import type { Umgebung } from "./dokumente.ts";
+import type { DocumentEnvironment } from "./documents.ts";
 
 /** So alt muss eine Datei sein, um als ohne Dokument zu gelten: Eine laufende Aufnahme speichert sie vor der Zeile */
 const GRACE_MS = 86_400_000;
@@ -23,7 +23,7 @@ const isDeleted = async (db: Database, id: string) =>
  * Datei einmal; bei vielen Dokumenten dauert das.
  */
 export async function checkFiles(
-  { db, speicher }: Umgebung,
+  { db, speicher }: DocumentEnvironment,
   maxBefunde = 100,
 ): Promise<{ geprueft: number; befunde: Finding[]; ohneDokument?: UnusedFiles }> {
   const zeilen = await db.execute<{ id: string; sha256: string }>(sql`

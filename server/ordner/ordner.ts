@@ -1,8 +1,8 @@
 import { constants, type Dirent } from "node:fs";
 import { lstat, mkdir, open, readdir, realpath, rename, stat, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
-import type { Umgebung } from "../dokumente/dokumente.ts";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 
 /*
  * Überwachter Eingangsordner (etwa das Ziel eines Scanners): Der Worker schaut alle paar Sekunden hinein, nimmt jede
@@ -197,31 +197,31 @@ export function unterordner(rel: string): string[] {
  * Kopie. Gibt zurück, warum sie bleiben muss, sonst null
  */
 async function teileAufnehmen(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   teile: Teil[],
   ergebnis: Ergebnis,
   { tags, akteur, rel }: { tags: string[]; akteur: string; rel: string },
 ): Promise<string | null> {
   const defekt: string[] = [];
   for (const teil of teile) {
-    const r = await aufnehmenEinmal(umgebung, {
+    const r = await ingestDocumentOnce(umgebung, {
       bytes: teil.bytes,
-      dateiname: teil.dateiname,
-      quelle: "ordner",
-      akteur,
+      fileName: teil.dateiname,
+      source: "ordner",
+      actor: akteur,
       tags,
     });
     const sha256 = await umgebung.speicher.speichern(teil.bytes);
     const stand = await umgebung.speicher.pruefen(sha256);
     if (stand !== "ok") defekt.push(`${sha256.slice(0, 12)}… ${stand}`);
-    if (r.dokument) {
+    if (r.document) {
       ergebnis.neu++;
       continue;
     }
     ergebnis.doppelt++;
     // Ohne Sicht hat das vorhandene Dokument immer eine Archivnummer
     const datei = teile.length > 1 ? `${anzeige(rel)} (${teil.dateiname})` : anzeige(rel);
-    ergebnis.treffer.push({ datei, asn: r.vorhanden.asn ?? 0 });
+    ergebnis.treffer.push({ datei, asn: r.existing.asn ?? 0 });
   }
   return defekt.length
     ? `Original im Speicher nicht in Ordnung (${defekt.join(", ")}); die Datei bleibt als Kopie`
@@ -236,7 +236,7 @@ async function teileAufnehmen(
  * ordnerTags (EINGANG_ORDNER_TAGS) bekommt ein neues Dokument die Namen seiner Unterordner als Tags.
  */
 export async function ordnerEinlesen(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   {
     ordner,
     zustand,

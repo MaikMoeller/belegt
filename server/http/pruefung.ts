@@ -1,6 +1,6 @@
 import type { Audit, ChainState } from "../../shared/api/operations.ts";
 import { intersectDateRanges } from "../access/auditor-permissions.ts";
-import { checkFiles } from "../dokumente/check-files.ts";
+import { checkFiles } from "../documents/check-files.ts";
 import { exportZ3 } from "../export/z3.ts";
 import { bericht } from "../pruefung/bericht.ts";
 import { kettePruefen, letztePruefung } from "../pruefung/kette.ts";

@@ -7,13 +7,13 @@ export { auditActorFor as akteur, MAX_UPLOAD, todayInBerlin as heute, VERSION } 
 import type { PdfReader } from "@speicherstadt/pdf";
 import type { Auth, AuthenticatedUser } from "../auth.ts";
 import type { Versender } from "../benachrichtigungen/versand.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import type { OeffnenMit } from "../freigabe/freigabe.ts";
 import type { Oeffnen } from "../mail/abruf.ts";
 import type { OAuthKonfig } from "../mail/oauth.ts";
 
 /** Was die HTTP-Schnittstelle von außen bekommt */
-export type AppEnvironment = Umgebung & {
+export type AppEnvironment = DocumentEnvironment & {
   auth: Auth;
   encryptionKey?: Buffer;
   openMailbox?: Oeffnen;

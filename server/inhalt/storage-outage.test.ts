@@ -1,6 +1,6 @@
 import type { PdfReader } from "@speicherstadt/pdf";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { aufnehmen } from "../dokumente/dokumente.ts";
+import { ingestDocument } from "../documents/documents.ts";
 import { retryStorageErrors } from "../speicher/original.ts";
 import { type Abfragen, s3Speicher } from "../speicher/s3.ts";
 import { testApp } from "../test-app.ts";
@@ -22,7 +22,12 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
     ids = [];
     for (let i = 0; i < 3; i++) {
       const bytes = new TextEncoder().encode(`Quittung ${++number}`);
-      const d = await aufnehmen(t, { bytes, dateiname: `q${number}.txt`, quelle: "upload", akteur: "system:test" });
+      const d = await ingestDocument(t, {
+        bytes,
+        fileName: `q${number}.txt`,
+        source: "upload",
+        actor: "system:test",
+      });
       ids.push(d.id);
     }
   });
@@ -74,7 +79,7 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
   it("meldet einen vollen Datenträger, ohne ihn am Dokument festzuhalten", async () => {
     await inhalteErzeugen(t, { ocr: false });
     const bytes = await photoPdf({ text: "Voll" });
-    const d = await aufnehmen(t, { bytes, dateiname: "voll.pdf", quelle: "upload", akteur: "system:test" });
+    const d = await ingestDocument(t, { bytes, fileName: "voll.pdf", source: "upload", actor: "system:test" });
     const full = () => Promise.reject(Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" }));
     const leser = new Proxy({} as PdfReader, { get: () => full });
     expect(await inhalteErzeugen(t, { ocr: false, leser })).toEqual({

@@ -3,10 +3,10 @@ import { extractEmbeddedXml } from "@speicherstadt/einvoice/read-pdf";
 import type { PdfReader } from "@speicherstadt/pdf";
 import { eq, sql } from "drizzle-orm";
 import { documentContentTable, thumbnailsTable } from "../db/schema.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { MBOX_MIME_TYPE } from "../documents/mail-archive.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
 import { OFFICE_MIME_TYPES, officeText } from "../documents/office.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
 import { looksLikeMail } from "../mail/bcc.ts";
 import { withoutBcc } from "../mail/mail-head.ts";
 import { eingedeutscht, pdfText, voruebergehend } from "../pdf/leser.ts";
@@ -157,7 +157,7 @@ const isMailFile = (d: { mime_type: string; dateiname: string | null }) =>
  * für PDFs; Tests geben einen mit engen Grenzen.
  */
 export async function inhalteErzeugen(
-  { db, speicher }: Umgebung,
+  { db, speicher }: DocumentEnvironment,
   {
     stapel = 20,
     ocr = ocrVerfuegbar(),
@@ -225,7 +225,7 @@ export async function inhalteErzeugen(
  * Nimmt Blindkopien aus Texten, die Belegt vor withoutBcc gelesen hat. Läuft beim Start des Workers; der Text ist
  * abgeleitet, das Original bleibt. Gibt zurück, wie viele Texte sich geändert haben
  */
-export async function removeBccFromTexts(db: Umgebung["db"]): Promise<number> {
+export async function removeBccFromTexts(db: DocumentEnvironment["db"]): Promise<number> {
   const candidates = await db.execute<{ id: string; mime_type: string; dateiname: string | null }>(sql`
     select d.id, d.mime_type, d.dateiname from inhalte i join dokumente d on d.id = i.dokument_id
      where d.mime_type in ('text/plain', 'application/octet-stream') and i.text ~* '(^|\n|\r)(resent-)?bcc[ \t]*:'`);
@@ -243,7 +243,7 @@ export async function removeBccFromTexts(db: Umgebung["db"]): Promise<number> {
   return changed.length;
 }
 
-export async function inhaltZu(db: Umgebung["db"], dokumentId: string) {
+export async function inhaltZu(db: DocumentEnvironment["db"], dokumentId: string) {
   const [i] = await db
     .select({
       erechnung: documentContentTable.erechnung,
@@ -267,7 +267,7 @@ export async function inhaltZu(db: Umgebung["db"], dokumentId: string) {
 }
 
 /** Ein Ausschnitt des gelesenen Texts, für Programme, die nicht alles auf einmal brauchen */
-export async function textZu(db: Umgebung["db"], dokumentId: string, von = 0, laenge = 20_000) {
+export async function textZu(db: DocumentEnvironment["db"], dokumentId: string, von = 0, laenge = 20_000) {
   const [i] = await db
     .select({
       text: sql<string>`substr(${documentContentTable.text}, ${von + 1}, ${laenge})`,

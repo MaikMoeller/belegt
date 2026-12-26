@@ -4,7 +4,7 @@ import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, hasHiddenMail, listVisibleDocumentIds } from "../access/document-visibility.ts";
 import { aiSuggestionFor } from "../ai/suggestions.ts";
-import { laden } from "../dokumente/dokumente.ts";
+import { loadDocument } from "../documents/documents.ts";
 import { listedCorrespondent } from "../einordnung/korrespondent-setzen.ts";
 import { inhaltZu } from "../inhalt/inhalt.ts";
 import { gelerntInSicht, gelerntVorschlagZu } from "../lernen/lernen.ts";
@@ -74,14 +74,14 @@ export function mailRouten(app: App, umgebung: AppEnvironment) {
   app.get("/api/dokumente/:id/zustellungen", async (c) => {
     if (!canSeeEnvelopes(c.get("nutzer"))) return c.json({ fehler: "Nicht für diesen Zugang" }, 403);
     const id = Id.safeParse(c.req.param("id"));
-    if (!id.success || !(await laden(umgebung.db, id.data))) return c.json({ fehler: "Nicht gefunden" }, 404);
+    if (!id.success || !(await loadDocument(umgebung.db, id.data))) return c.json({ fehler: "Nicht gefunden" }, 404);
     return c.json(await listDeliveries(umgebung.db, id.data));
   });
 
   // Die Mail aus einem Journalbericht, Byte für Byte, für alle, die sie sehen; der Bericht selbst nennt auch BCC
   app.get("/api/dokumente/:id/enthaltene-mail", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const dokument = id.success ? await laden(umgebung.db, id.data) : null;
+    const dokument = id.success ? await loadDocument(umgebung.db, id.data) : null;
     if (!dokument || !(await journalReportOf(umgebung.db, dokument.id)))
       return c.json({ fehler: "Kein Journalbericht" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)

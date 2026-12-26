@@ -9,36 +9,33 @@ import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
 import { archiveNumbersTable, documentsTable, documentTagsTable, documentUploadsTable } from "../db/schema.ts";
-import { detectMimeType } from "../documents/mime-type.ts";
 import { type Gruppe, gruppenBedingung } from "../einordnung/einordnung.ts";
 import { filterBedingung, type OrdnungFilter } from "../ordnung/filter.ts";
 import { combineMailFilters } from "../ordnung/mail-filter.ts";
 import { tagMitNamen } from "../ordnung/ordnung.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
-import { ausschnittAus } from "./ausschnitt.ts";
+import { detectMimeType } from "./mime-type.ts";
 import { bestHits, idList, ids, latestClassification, rowsOf, searchHits } from "./search.ts";
+import { searchSnippet } from "./search-snippet.ts";
 
 /** Was ein Modul braucht: Datenbank und Speicher kommen von außen, nie aus globalen Variablen */
-export interface Umgebung {
+export interface DocumentEnvironment {
   db: Database;
   speicher: Dateispeicher;
 }
-
-/** Ein Dokument mit seiner Archivnummer (ASN), die ein Trigger beim Einfügen vergibt */
-export type Dokument = Document;
 
 /**
  * abgeleitet: neues Dokument aus Seiten eines anderen (server/seiten/), das Original bleibt; import: aus einem anderen
  * Archiv übernommen (server/paperless/)
  */
-export const QUELLEN = ["upload", "mail", "ordner", "api", "abgeleitet", "import"] as const;
-export type Quelle = (typeof QUELLEN)[number];
+export const DOCUMENT_SOURCES = ["upload", "mail", "ordner", "api", "abgeleitet", "import"] as const;
+export type DocumentSource = (typeof DOCUMENT_SOURCES)[number];
 
-export interface Eingang {
+export interface DocumentIntake {
   bytes: Uint8Array;
-  dateiname: string | null;
-  quelle: Quelle;
-  akteur: string;
+  fileName: string | null;
+  source: DocumentSource;
+  actor: string;
   tags?: string[];
   /** ID des Mitarbeiters, der es hochlädt (Tabelle einlieferungen, server/access/document-visibility.ts) */
   einlieferer?: string;
@@ -49,11 +46,11 @@ export interface Eingang {
  * Zeile, liegt die Datei schon sicher; eine zweite Aufnahme derselben Datei schreibt sie nicht neu. tags (Namen, etwa
  * die Unterordner des Eingangsordners) setzt sie in derselben Transaktion und legt fehlende Tags an.
  */
-export async function aufnehmen(umgebung: Umgebung, eingang: Eingang): Promise<Dokument> {
-  const sha256 = await umgebung.speicher.speichern(eingang.bytes);
-  return withActor(umgebung.db, eingang.akteur, async (tx) => {
-    await keepFiles(tx, umgebung.speicher, [{ sha256, bytes: eingang.bytes }]);
-    return zeileAnlegen(tx, sha256, eingang);
+export async function ingestDocument(environment: DocumentEnvironment, intake: DocumentIntake): Promise<Document> {
+  const sha256 = await environment.speicher.speichern(intake.bytes);
+  return withActor(environment.db, intake.actor, async (tx) => {
+    await keepFiles(tx, environment.speicher, [{ sha256, bytes: intake.bytes }]);
+    return insertDocument(tx, sha256, intake);
   });
 }
 
@@ -61,57 +58,55 @@ export async function aufnehmen(umgebung: Umgebung, eingang: Eingang): Promise<D
  * Die Zeile eines Dokuments, dessen Datei schon unter sha256 im Speicher liegt, in einer laufenden Transaktion mit
  * Akteur, die sie vorher mit keepFiles gesperrt hat (server/speicher/file-locks.ts); für mehrere Dokumente in einer Transaktion (server/seiten/ableiten.ts)
  */
-export async function zeileAnlegen(
+export async function insertDocument(
   tx: Transaction,
   sha256: string,
-  eingang: Omit<Eingang, "akteur">,
-): Promise<Dokument> {
-  const [neu] = await tx
+  intake: Omit<DocumentIntake, "actor">,
+): Promise<Document> {
+  const [created] = await tx
     .insert(documentsTable)
     .values({
       sha256,
-      groesse: eingang.bytes.byteLength,
-      mimeType: detectMimeType(eingang.bytes),
-      dateiname: eingang.dateiname,
-      quelle: eingang.quelle,
+      groesse: intake.bytes.byteLength,
+      mimeType: detectMimeType(intake.bytes),
+      dateiname: intake.fileName,
+      quelle: intake.source,
     })
     .returning();
   const [a] = await tx
     .select({ nummer: archiveNumbersTable.nummer })
     .from(archiveNumbersTable)
-    .where(eq(archiveNumbersTable.dokumentId, neu!.id));
-  if (eingang.einlieferer)
-    await tx.insert(documentUploadsTable).values({ dokumentId: neu!.id, nutzerId: eingang.einlieferer });
-  for (const name of eingang.tags ?? []) {
+    .where(eq(archiveNumbersTable.dokumentId, created!.id));
+  if (intake.einlieferer)
+    await tx.insert(documentUploadsTable).values({ dokumentId: created!.id, nutzerId: intake.einlieferer });
+  for (const name of intake.tags ?? []) {
     const tag = await tagMitNamen(tx, name);
-    await tx.insert(documentTagsTable).values({ dokumentId: neu!.id, tagId: tag.id }).onConflictDoNothing();
+    await tx.insert(documentTagsTable).values({ dokumentId: created!.id, tagId: tag.id }).onConflictDoNothing();
   }
-  return { ...neu!, asn: a!.nummer };
+  return { ...created!, asn: a!.nummer };
 }
 
-export type Eintrag = Entry;
-
 /** Suche und Filter der Liste: dieselben für die Seite und die Gesamtzahl */
-export interface ListenAbfrage {
+export interface DocumentListQuery {
   /** Suchtext, auch mit Kürzeln für Mails wie „von:“ (shared/mail-search.ts) */
-  suche?: string;
-  gruppe?: Gruppe;
-  heute: string;
+  search?: string;
+  group?: Gruppe;
+  today: string;
   /** Was der Zugang sieht (server/access/document-visibility.ts) */
-  sicht?: DocumentVisibility;
+  scope?: DocumentVisibility;
   /** Tags, Dokumenttyp, eigene Felder, Mail (server/ordnung/filter.ts) */
-  ordnung?: OrdnungFilter;
+  organization?: OrdnungFilter;
   /** Auch in Notizen suchen; nicht für Prüfer, die Notizen nicht sehen */
-  notizen?: boolean;
+  includeNotes?: boolean;
   /** „An“ trifft auch Empfänger, die nur im SMTP-Umschlag stehen (BCC); nur mit canSeeEnvelopes (shared/roles.ts) */
-  umschlag?: boolean;
+  includeEnvelopes?: boolean;
 }
 
 /** Nimmt die Kürzel für Mails aus dem Suchtext und legt sie zum Filter; danach unterscheidet sie nichts mehr */
-function withMailShortcuts(abfrage: ListenAbfrage): ListenAbfrage {
-  const { text, mail } = parseMailSearch(abfrage.suche ?? "");
-  const ordnung = { ...abfrage.ordnung, mail: combineMailFilters(abfrage.ordnung?.mail, mail) };
-  return { ...abfrage, suche: text, ordnung };
+function withMailShortcuts(query: DocumentListQuery): DocumentListQuery {
+  const { text, mail } = parseMailSearch(query.search ?? "");
+  const ordnung = { ...query.organization, mail: combineMailFilters(query.organization?.mail, mail) };
+  return { ...query, search: text, organization: ordnung };
 }
 
 /** Gruppen, deren Bedingung (gruppenBedingung) die Einordnung e nicht nennt */
@@ -123,17 +118,25 @@ const GROUPS_WITHOUT_CLASSIFICATION: Gruppe[] = ["alle", "geloescht", "erechnung
  * Textfeldern, dazu über Teile von Dateiname und Titel (findet auch „_100%“ oder Teilwörter), über die Archivnummer
  * („ASN 123“) und auf Wunsch über Notizen (server/dokumente/search.ts).
  */
-function listenQuelle(
-  { suche = "", gruppe = "alle", heute, sicht, ordnung, notizen = false, umschlag = false }: ListenAbfrage,
+function documentListSource(
+  {
+    search = "",
+    group = "alle",
+    today,
+    scope,
+    organization,
+    includeNotes = false,
+    includeEnvelopes = false,
+  }: DocumentListQuery,
   sort?: SortOrder,
 ) {
   // Die neueste Einordnung je Dokument kostet bei vielen Treffern am meisten: nur, wenn Gruppe oder Sortierung sie braucht
-  const grouped = GROUPS_WITHOUT_CLASSIFICATION.includes(gruppe) ? sql`` : latestClassification;
+  const grouped = GROUPS_WITHOUT_CLASSIFICATION.includes(group) ? sql`` : latestClassification;
   const sorted = sort === "titel" || sort === "frist" ? latestClassification : sql``;
-  const conditions = sql`${gruppenBedingung(gruppe, heute)}
-       and ${filterBedingung(ordnung, umschlag)}
-       and ${visibleDocumentCondition("d.id", sicht)}`;
-  const text = suche.trim();
+  const conditions = sql`${gruppenBedingung(group, today)}
+       and ${filterBedingung(organization, includeEnvelopes)}
+       and ${visibleDocumentCondition("d.id", scope)}`;
+  const text = search.trim();
   if (!text) {
     const classified = grouped === latestClassification ? grouped : sorted;
     return { text, hits: sql``, source: sql`from dokumente d ${classified} where ${conditions}` };
@@ -141,21 +144,21 @@ function listenQuelle(
   const matches = sql`select d.id from ${rowsOf(sql`dokumente`, "id", ids("hits"))} d ${grouped} where ${conditions}`;
   return {
     text,
-    hits: sql`${searchHits(text, { sicht, notes: notizen })}, ${idList("matches", matches)}`,
+    hits: sql`${searchHits(text, { sicht: scope, notes: includeNotes })}, ${idList("matches", matches)}`,
     source: sql`from ${rowsOf(sql`dokumente`, "id", ids("matches"))} d
       join archivnummern a on a.dokument_id = d.id ${sorted}`,
   };
 }
 
 /** Wie viele Dokumente die Liste mit dieser Suche und diesen Filtern hat, über alle Seiten */
-export async function anzahl(db: Database, abfrage: ListenAbfrage): Promise<number> {
-  const { hits, source } = listenQuelle(withMailShortcuts(abfrage));
+export async function countDocuments(db: Database, query: DocumentListQuery): Promise<number> {
+  const { hits, source } = documentListSource(withMailShortcuts(query));
   const [z] = await runWithoutJit<{ n: string }>(db, sql`${hits} select count(*) as n ${source}`);
   return Number(z?.n ?? 0);
 }
 
 /** ORDER BY je Sortierung (shared/archive-view.ts); zuletzt immer nach Eingang, damit Seiten stabil bleiben */
-const REIHENFOLGE: Record<Exclude<SortOrder, "treffer">, SQL> = {
+const SORT_SQL: Record<Exclude<SortOrder, "treffer">, SQL> = {
   neu: sql`d.eingegangen_am desc, d.id desc`,
   alt: sql`d.eingegangen_am asc, d.id asc`,
   titel: sql`lower(coalesce(e.titel, d.dateiname, '')) asc, d.eingegangen_am desc, d.id desc`,
@@ -164,33 +167,33 @@ const REIHENFOLGE: Record<Exclude<SortOrder, "treffer">, SQL> = {
 };
 
 /** IDs der Liste in der Reihenfolge der Sortierung; „Beste Treffer“ gibt es nur mit Suchtext, sonst gilt „neu“ */
-function sortedIds(sort: SortOrder, { text, source }: ReturnType<typeof listenQuelle>): SQL {
+function sortedIds(sort: SortOrder, { text, source }: ReturnType<typeof documentListSource>): SQL {
   if (sort === "treffer" && text) return bestHits(text, source);
-  return sql`select d.id ${source} order by ${REIHENFOLGE[sort === "treffer" ? "neu" : sort]}`;
+  return sql`select d.id ${source} order by ${SORT_SQL[sort === "treffer" ? "neu" : sort]}`;
 }
 
 /** Ob das Dokument je anders als „frei“ eingeordnet war; dann entsteht beim Löschen ein Antrag (server/loeschung/loeschung.ts) */
-export async function vormalsAnders(db: Database, id: string): Promise<boolean> {
+export async function wasEverNonFree(db: Database, id: string): Promise<boolean> {
   const [z] = await db.execute<{ anders: boolean }>(
     sql`select exists (select 1 from einordnungen where dokument_id = ${id}::uuid and art <> 'frei') as anders`,
   );
   return z?.anders ?? false;
 }
 
-/** Eine Seite der Liste, ohne sortierung neueste zuerst; versatz überspringt so viele Einträge (Seiten in server/http/dokumente.ts) */
-export async function listen(
+/** Eine Seite der Liste, ohne sortOrder neueste zuerst; offset überspringt so viele Einträge (Seiten in server/http/dokumente.ts) */
+export async function listDocuments(
   db: Database,
   {
     limit = 50,
-    versatz = 0,
-    sortierung = "neu",
+    offset = 0,
+    sortOrder = "neu",
     ...eingabe
-  }: ListenAbfrage & { limit?: number; versatz?: number; sortierung?: SortOrder },
-): Promise<Eintrag[]> {
-  const abfrage = withMailShortcuts(eingabe);
-  const quelle = listenQuelle(abfrage, sortierung);
+  }: DocumentListQuery & { limit?: number; offset?: number; sortOrder?: SortOrder },
+): Promise<Entry[]> {
+  const query = withMailShortcuts(eingabe);
+  const quelle = documentListSource(query, sortOrder);
   // Erst die Seite, dann ihre Angaben: Sonst holt Postgres Tags und Vorschau zu jedem Treffer
-  const zeilen = await runWithoutJit<{
+  const rows = await runWithoutJit<{
     id: string;
     sha256: string;
     groesse: string;
@@ -199,12 +202,12 @@ export async function listen(
     quelle: string;
     eingegangen_am: Date;
     asn: string;
-    art: Eintrag["art"];
+    art: Entry["art"];
     frist_bis: string | null;
     titel: string | null;
-    tags: Eintrag["tags"];
-    dokumenttyp: Eintrag["dokumenttyp"];
-    korrespondent: Eintrag["korrespondent"];
+    tags: Entry["tags"];
+    dokumenttyp: Entry["dokumenttyp"];
+    korrespondent: Entry["korrespondent"];
     vorschaubild: boolean;
     seiten: number | null;
     ausschnitt: string | null;
@@ -223,15 +226,15 @@ export async function listen(
              where dk.dokument_id = d.id) as korrespondent,
            exists (select 1 from vorschaubilder v where v.dokument_id = d.id and v.bild is not null) as vorschaubild,
            (select v.seiten from vorschaubilder v where v.dokument_id = d.id) as seiten,
-           ${ausschnittAus(quelle.text)} as ausschnitt
-      from unnest(array(${sortedIds(sortierung, quelle)}
-                         limit ${limit} offset ${versatz})) with ordinality as page(id, position)
+           ${searchSnippet(quelle.text)} as ausschnitt
+      from unnest(array(${sortedIds(sortOrder, quelle)}
+                         limit ${limit} offset ${offset})) with ordinality as page(id, position)
       join dokumente d on d.id = page.id
       join archivnummern a on a.dokument_id = d.id
       ${latestClassification}
      order by page.position`,
   );
-  return [...zeilen].map((z) => ({
+  return [...rows].map((z) => ({
     id: z.id,
     sha256: z.sha256,
     groesse: Number(z.groesse),
@@ -252,7 +255,7 @@ export async function listen(
   }));
 }
 
-export async function laden(db: Database, id: string): Promise<Dokument | null> {
+export async function loadDocument(db: Database, id: string): Promise<Document | null> {
   const [d] = await db
     .select({ dokument: documentsTable, asn: archiveNumbersTable.nummer })
     .from(documentsTable)
@@ -261,8 +264,6 @@ export async function laden(db: Database, id: string): Promise<Dokument | null> 
   return d ? { ...d.dokument, asn: d.asn } : null;
 }
 
-export type Befund = Finding;
-
 /**
  * Befunde zu Hash-Kette, Kopf und Siegeln aus Postgres (belegt_integrity_problems) und zum Text der Mails, von dem nur die
  * Prüfsumme versiegelt ist (belegt_mail_text_problems). Die 100 gilt je Abschnitt der Prüfung, damit viele Befunde der
@@ -270,36 +271,34 @@ export type Befund = Finding;
  * noch nicht. Ob es eines ist, sagt die Hash-Kette, in der die Migration ihr Siegelformat angemeldet hat: Fehlen danach
  * Tabelle, Spalte oder Funktion, ist das ein Befund oder ein Fehler
  */
-export async function pruefen(db: Database | Transaction): Promise<Befund[]> {
+export async function listIntegrityFindings(db: Database | Transaction): Promise<Finding[]> {
   const [separated] = await db.execute(sql`
     select 1 from audit_log where table_name = 'seal_formats' and new_value ->> 'table_name' = 'mails'
        and new_value -> 'new_fields' @> '[{"feld": "text_sha256"}]' limit 1`);
   const mailTexts = separated
     ? sql`union all select art, tabelle, zeile, seq, befund from belegt_mail_text_problems(100)`
     : sql``;
-  const zeilen = await db.execute<{
+  const rows = await db.execute<{
     art: string;
     tabelle: string;
     zeile: string | null;
     seq: string | null;
     befund: string;
   }>(sql`select art, tabelle, zeile, seq, befund from belegt_integrity_problems(100) ${mailTexts}`);
-  return [...zeilen].map((z) => ({ ...z, seq: z.seq === null ? null : Number(z.seq) }));
+  return [...rows].map((z) => ({ ...z, seq: z.seq === null ? null : Number(z.seq) }));
 }
-
-export type Ereignis = Event;
 
 /**
  * Was das Audit-Log zu einem Dokument verzeichnet: seine Zeile, seine Einordnungen und Verlängerungen, Tags, Dokumenttyp, Korrespondent
  * und Feldwerte,
  * Ableitungen in beide Richtungen, das Zurücklegen einer Mail in ein Postfach, Notizen (ohne Text; nicht für Prüfer) und sein Siegel, in der Reihenfolge der Kette
  */
-export async function verlauf(
+export async function documentHistory(
   db: Database,
   id: string,
   {
     notizen = true,
-    sicht,
+    sicht: scope,
     mailboxes = false,
   }: {
     notizen?: boolean;
@@ -307,11 +306,11 @@ export async function verlauf(
     /** In wessen Postfach eine Mail zurückging: nur für den Inhaber mit Sitzung, es kann das einer Blindkopie sein */
     mailboxes?: boolean;
   } = {},
-): Promise<{ ereignisse: Ereignis[]; siegel: string | null }> {
+): Promise<{ ereignisse: Event[]; siegel: string | null }> {
   // Genau die Ausdrücke der Indizes audit_log_dokument und audit_log_siegel; any(array(…)) statt in, das innerhalb von or
   // keinen Index nutzt
   const about = (entry: SQL) => sql`coalesce(${entry}.new_value, ${entry}.old_value) ->> 'dokument_id' = ${id}`;
-  const ereignisse = await runWithoutJit<{
+  const events = await runWithoutJit<{
     seq: string;
     at: Date;
     actor: string | null;
@@ -359,15 +358,15 @@ export async function verlauf(
      -- Eine Ableitung nur, wenn die Sicht auch das andere Dokument sieht; erst hier (offset 0), sonst hält Postgres
      -- schon die Suche für so teuer, dass es dafür alle Einträge ganzer Tabellen liest
      where a.table_name <> 'ableitungen'
-        or (a.new_value ->> 'dokument_id' = ${id} and ${visibleDocumentCondition("(a.new_value ->> 'quelle_id')::uuid", sicht, "few")})
-        or (a.new_value ->> 'quelle_id' = ${id} and ${visibleDocumentCondition("(a.new_value ->> 'dokument_id')::uuid", sicht, "few")})
+        or (a.new_value ->> 'dokument_id' = ${id} and ${visibleDocumentCondition("(a.new_value ->> 'quelle_id')::uuid", scope, "few")})
+        or (a.new_value ->> 'quelle_id' = ${id} and ${visibleDocumentCondition("(a.new_value ->> 'dokument_id')::uuid", scope, "few")})
      order by a.seq`,
   );
-  const [siegel] = await db.execute<{ digest: string }>(
+  const [seal] = await db.execute<{ digest: string }>(
     sql`select digest from seals where table_name = 'dokumente' and row_id = ${id}`,
   );
   return {
-    ereignisse: [...ereignisse].map((e) => ({
+    ereignisse: [...events].map((e) => ({
       seq: Number(e.seq),
       at: new Date(e.at).toISOString(),
       akteur: e.actor,
@@ -376,6 +375,6 @@ export async function verlauf(
       detail: e.detail,
       ...(e.richtung ? { richtung: e.richtung } : {}),
     })),
-    siegel: siegel?.digest ?? null,
+    siegel: seal?.digest ?? null,
   };
 }

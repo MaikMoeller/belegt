@@ -5,7 +5,7 @@ import type { Database } from "../db/client.ts";
 import { similarDocuments } from "../similar/similar.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { anzahl, listen } from "./dokumente.ts";
+import { countDocuments, listDocuments } from "./documents.ts";
 
 /*
  * Suche mit eingeschränkter Sicht in einem großen Archiv: 50.000 Dokumente, 15.000 davon Mails mit je einem Anhang, zehn
@@ -70,12 +70,14 @@ describe.skipIf(!testDatenbankUrl)("Suche in einem großen Archiv", { timeout: 9
     it.each(views)("zeigt Liste und Zahl zügig: %s", async (_name, part) => {
       const sicht = scope(part);
       for (const suche of ["überall", "oft", "selten", "überall -oft"]) {
-        const abfrage = { suche, heute: "2026-12-24", sicht, notizen: true };
-        const total = await anzahl(db, abfrage);
+        const abfrage = { search: suche, today: "2026-12-24", scope: sicht, includeNotes: true };
+        const total = await countDocuments(db, abfrage);
         expect(total, suche).toBeGreaterThan(0);
         for (const sortierung of ["neu", "treffer"] as const) {
           const start = performance.now();
-          expect(await listen(db, { ...abfrage, limit: 25, sortierung })).toHaveLength(Math.min(25, total));
+          expect(await listDocuments(db, { ...abfrage, limit: 25, sortOrder: sortierung })).toHaveLength(
+            Math.min(25, total),
+          );
           expect(performance.now() - start, `${suche}, ${sortierung}`).toBeLessThan(LIMIT_MS);
         }
       }

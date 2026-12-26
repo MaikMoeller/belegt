@@ -55,7 +55,7 @@ export const documentsTable = pgTable(
     groesse: bigint("groesse", { mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
     dateiname: text("dateiname"),
-    /** Woher: QUELLEN in server/dokumente/dokumente.ts (upload, mail, ordner, api, abgeleitet, import) */
+    /** Woher: DOCUMENT_SOURCES in server/documents/documents.ts (upload, mail, ordner, api, abgeleitet, import) */
     quelle: text("quelle").notNull(),
     eingegangenAm: timestamp("eingegangen_am", { withTimezone: true }).notNull().defaultNow(),
   },
