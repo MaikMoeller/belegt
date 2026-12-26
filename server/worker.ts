@@ -11,7 +11,7 @@ import { assertNotNewer } from "./db/migrations.ts";
 import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
 import { readEnv } from "./env.ts";
 import { erechnungenPruefen } from "./erechnung/pruefung.ts";
-import { klassifikatorLernen } from "./lernen/lernen.ts";
+import { trainClassifier } from "./learning/learning.ts";
 import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
 import { mailboxLoops } from "./mail/mailbox-loops.ts";
@@ -130,8 +130,8 @@ async function matchingLoop() {
 /** Lernt aus den Einordnungen neu, wenn sich etwas getan hat (oder eine Löschung das Modell entfernt hat), alle 10 Minuten */
 async function learningLoop() {
   for (;;) {
-    await klassifikatorLernen(db).then(
-      (r) => r.gelernt && console.log(`Gelernte Vorschläge: aus ${r.beispiele} Dokumenten gelernt`),
+    await trainClassifier(db).then(
+      (r) => r.trained && console.log(`Gelernte Vorschläge: aus ${r.examples} Dokumenten gelernt`),
       (err) => console.error(`Lernen fehlgeschlagen: ${errorMessage(err)}`),
     );
     await Bun.sleep(600_000);

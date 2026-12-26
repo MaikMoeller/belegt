@@ -7,8 +7,8 @@ import { aiSuggestionFor } from "../ai/suggestions.ts";
 import { listedCorrespondent } from "../classification/set-correspondent.ts";
 import { contentForDocument } from "../content/content.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { gelerntInSicht, gelerntVorschlagZu } from "../lernen/lernen.ts";
-import { gelerntOhneDoppelte } from "../lernen/reihenfolge.ts";
+import { learnedSuggestionFor, restrictLearnedSuggestionToScope } from "../learning/learning.ts";
+import { excludePreviouslySuggested } from "../learning/suggestion-order.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { journalReportOf, listDeliveries } from "../mail/deliveries.ts";
 import { isEmptyMail } from "../mail/empty-mail.ts";
@@ -142,7 +142,7 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
     const [regelRoh, zuordnungRoh, gelerntRoh, inhalt, kiRoh, aus] = await Promise.all([
       vorschlag(umgebung.db, id.data),
       matchingSuggestionFor(umgebung.db, id.data),
-      gelerntVorschlagZu(umgebung.db, id.data),
+      learnedSuggestionFor(umgebung.db, id.data),
       contentForDocument(umgebung.db, id.data),
       aiSuggestionFor(umgebung.db, id.data),
       importVorschlagZu(umgebung.db, id.data),
@@ -163,7 +163,7 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
           ? { ...gefiltert, uebersprungen: [] }
           : null
         : gefiltert;
-    const gelernt = await gelerntInSicht(umgebung.db, id.data, imBereich(gelerntRoh), sicht);
+    const gelernt = await restrictLearnedSuggestionToScope(umgebung.db, id.data, imBereich(gelerntRoh), sicht);
     const listedName = async (name: string | null) =>
       sicht?.scope && name ? ((await listedCorrespondent(umgebung.db, name, sicht))?.name ?? null) : name;
     const listed = async <T extends { korrespondent: string | null }>(v: T): Promise<T> => ({
@@ -176,13 +176,13 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
       ...(mailHidden ? { titel: null, begruendung: "" } : {}),
       ordnung: imBereich(kiRoh.ordnung),
     };
-    // Reihenfolge: Regel, Zuordnungsregel, gelernt, Sprachmodell (server/lernen/reihenfolge.ts). zuordnung: aus den
+    // Reihenfolge: Regel, Zuordnungsregel, gelernt, Sprachmodell (server/learning/suggestion-order.ts). zuordnung: aus den
     // Zuordnungsregeln; gelernt: aus den eigenen Einordnungen; ki: Sprachmodell (nur mit KI_URL); import: Titel,
     // Korrespondent und Entstehung aus Paperless-ngx. Übernommen wird nur, was ein Mensch bestätigt
     return c.json({
       vorschlag: regel,
       zuordnung,
-      gelernt: gelerntOhneDoppelte(gelernt, [regel ?? {}, { ordnung: zuordnung }]),
+      gelernt: excludePreviouslySuggested(gelernt, [regel ?? {}, { ordnung: zuordnung }]),
       erechnung: erechnung && { ...erechnung, verkaeufer: await listedName(erechnung.verkaeufer) },
       ki,
       import: aus && (await listed(aus)),
