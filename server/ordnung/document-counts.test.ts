@@ -3,10 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
 import { type DocumentVisibility, listVisibleDocumentIds } from "../access/document-visibility.ts";
 import type { Database } from "../db/client.ts";
+import { listDocumentTypes, listTags } from "../organization/catalog.ts";
+import { listCorrespondents } from "../organization/correspondents.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { korrespondentenListen } from "./korrespondenten.ts";
-import { dokumenttypenListen, tagsListen } from "./ordnung.ts";
 
 /* Die Zahlen an Tags, Dokumenttypen und Korrespondenten: je Eintrag die Dokumente, die der Zugang sieht */
 describe.skipIf(!testDatenbankUrl)("Zahlen der Listen in jeder Sicht", () => {
@@ -67,9 +67,9 @@ describe.skipIf(!testDatenbankUrl)("Zahlen der Listen in jeder Sicht", () => {
       sicht,
     );
     for (const [table, column, list] of [
-      ["dokument_tags", "tag_id", await tagsListen(db, sicht)],
-      ["dokument_dokumenttypen", "dokumenttyp_id", await dokumenttypenListen(db, sicht)],
-      ["dokument_korrespondenten", "korrespondent_id", await korrespondentenListen(db, sicht)],
+      ["dokument_tags", "tag_id", await listTags(db, sicht)],
+      ["dokument_dokumenttypen", "dokumenttyp_id", await listDocumentTypes(db, sicht)],
+      ["dokument_korrespondenten", "korrespondent_id", await listCorrespondents(db, sicht)],
     ] as const) {
       const rows = await t.sql`select dokument_id, ${t.sql(column)} as entry from ${t.sql(table)}`;
       expect(list.length, table).toBeGreaterThan(0);

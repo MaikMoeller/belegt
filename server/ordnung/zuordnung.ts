@@ -21,7 +21,7 @@ import {
 } from "../db/schema.ts";
 import { aktuelle, EinordnungEingabe, einordnenIn } from "../einordnung/einordnung.ts";
 import { isListed, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
-import { type Feld, felderListen, feldwertAus, feldwertSpalten, konflikt } from "./ordnung.ts";
+import { conflictError, decodeFieldValue, encodeFieldValue, type Field, listFields } from "../organization/catalog.ts";
 
 /*
  * Tags, Dokumenttyp, Korrespondent und Feldwerte an Dokumenten, einzeln und als Sammelbearbeitung. Alles in einer Transaktion mit
@@ -87,7 +87,7 @@ export async function ordnungZu(db: Database, dokumentId: string): Promise<Ordnu
       .innerJoin(correspondentsTable, eq(correspondentsTable.id, documentCorrespondentsTable.korrespondentId))
       .where(eq(documentCorrespondentsTable.dokumentId, dokumentId)),
     db.select().from(fieldValuesTable).where(eq(fieldValuesTable.dokumentId, dokumentId)),
-    felderListen(db),
+    listFields(db),
   ]);
   const wertJeFeld = new Map(werte.map((w) => [w.feldId, w]));
   return {
@@ -96,7 +96,7 @@ export async function ordnungZu(db: Database, dokumentId: string): Promise<Ordnu
     korrespondent: korr[0] ?? null,
     felder: alleFelder.flatMap((f) => {
       const w = wertJeFeld.get(f.id);
-      const wert = w ? feldwertAus(w) : null;
+      const wert = w ? decodeFieldValue(w) : null;
       return wert === null ? [] : [{ feldId: f.id, name: f.name, typ: f.typ, wert }];
     }),
   };
@@ -107,32 +107,32 @@ async function vorbereiten(tx: Transaction, a: Aenderung) {
   const ids = [...new Set([...a.tagsHinzu, ...a.tagsWeg])];
   if (ids.length) {
     const da = await tx.select({ id: tags.id }).from(tags).where(inArray(tags.id, ids));
-    if (da.length !== ids.length) throw konflikt("Unbekannter Tag");
+    if (da.length !== ids.length) throw conflictError("Unbekannter Tag");
   }
   if (a.dokumenttyp) {
     const [typ] = await tx
       .select({ id: documentTypesTable.id })
       .from(documentTypesTable)
       .where(eq(documentTypesTable.id, a.dokumenttyp));
-    if (!typ) throw konflikt("Unbekannter Dokumenttyp");
+    if (!typ) throw conflictError("Unbekannter Dokumenttyp");
   }
   if (a.korrespondent) {
     const [k] = await tx
       .select({ id: correspondentsTable.id })
       .from(correspondentsTable)
       .where(eq(correspondentsTable.id, a.korrespondent));
-    if (!k) throw konflikt("Unbekannter Korrespondent");
+    if (!k) throw conflictError("Unbekannter Korrespondent");
   }
-  const jeId = new Map<string, Feld>((await felderListen(tx)).map((f) => [f.id, f]));
+  const jeId = new Map<string, Field>((await listFields(tx)).map((f) => [f.id, f]));
   return a.felder.map(({ feldId, wert }) => {
     const feld = jeId.get(feldId);
-    if (!feld) throw konflikt("Unbekanntes Feld");
+    if (!feld) throw conflictError("Unbekanntes Feld");
     if (wert === null || wert === undefined || wert === "") return { feldId, spalten: null };
     const geprueft = (() => {
       try {
-        return feldwertSpalten(feld, wert);
+        return encodeFieldValue(feld, wert);
       } catch {
-        throw Object.assign(konflikt(`Ungültiger Wert für „${feld.name}“`), { ungueltig: true });
+        throw Object.assign(conflictError(`Ungültiger Wert für „${feld.name}“`), { ungueltig: true });
       }
     })();
     return { feldId, spalten: geprueft };

@@ -24,7 +24,7 @@ import {
 } from "../mail/regeln.ts";
 import { MailReturnError, MailReturnInput, returnMail } from "../mail/return-mail.ts";
 import { matchingSuggestionFor } from "../matching/suggestions.ts";
-import { istKonflikt, vorschlagImSichtbereich } from "../ordnung/ordnung.ts";
+import { isConflictError, restrictSuggestionToScope } from "../organization/catalog.ts";
 import { importVorschlagZu } from "../paperless/kern.ts";
 
 import { accessReporter } from "./access-log.ts";
@@ -148,10 +148,10 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
       importVorschlagZu(umgebung.db, id.data),
     ]);
     // Ein Mitarbeiter sieht nur Tags, Typen und Korrespondenten seines Sichtbereichs, auch nicht die Namen der Regeln,
-    // die übersprungen wurden (server/ordnung/ordnung.ts)
+    // die übersprungen wurden (server/organization/catalog.ts)
     const sicht = documentVisibilityFor(c.get("nutzer"));
-    const imBereich = <V extends Parameters<typeof vorschlagImSichtbereich>[0]>(v: V | null | undefined) =>
-      v ? vorschlagImSichtbereich(v, sicht) : null;
+    const imBereich = <V extends Parameters<typeof restrictSuggestionToScope>[0]>(v: V | null | undefined) =>
+      v ? restrictSuggestionToScope(v, sicht) : null;
     // Regel, Titel und Begründung stützen sich bei einem Anhang auf seine Mail: nur für Zugänge, die auch sie sehen
     const mailHidden = await hasHiddenMail(umgebung.db, id.data, sicht);
     const rule = regelRoh && !mailHidden ? { ...regelRoh, ordnung: imBereich(regelRoh.ordnung) } : null;
@@ -201,7 +201,7 @@ function ruleRoutes(app: App, umgebung: AppEnvironment) {
       return c.json(await regelAnlegen(umgebung.db, eingabe.data, akteur(c.get("nutzer"))), 201);
     } catch (err) {
       // Unbekannter Tag, Dokumenttyp oder Feld im Vorschlag, oder ein Wert, der nicht zum Feld passt
-      if (!istKonflikt(err)) throw err;
+      if (!isConflictError(err)) throw err;
       return c.json({ fehler: err.message }, "ungueltig" in err ? 400 : 409);
     }
   });

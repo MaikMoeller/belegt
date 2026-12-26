@@ -8,10 +8,10 @@ import { aktuelle, EinordnungEingabe, einordnen, Gruppe } from "../einordnung/ei
 import { fuerDokument, regelVerletzt } from "../loeschung/loeschung.ts";
 import { mailZuDokument } from "../mail/import.ts";
 import { createNote, NoteInput, notesFor } from "../notes/notes.ts";
-import { korrespondentenListen } from "../ordnung/korrespondenten.ts";
 import { isTooManyMailFilters, MailFilterInput, toMailFilter } from "../ordnung/mail-filter.ts";
-import { dokumenttypenListen, felderListen, istKonflikt, tagsListen } from "../ordnung/ordnung.ts";
 import { ordnungZu, sammeln } from "../ordnung/zuordnung.ts";
+import { isConflictError, listDocumentTypes, listFields, listTags } from "../organization/catalog.ts";
+import { listCorrespondents } from "../organization/correspondents.ts";
 import { auditActorFor, MAX_UPLOAD, todayInBerlin } from "../runtime.ts";
 
 /**
@@ -263,10 +263,10 @@ export const WERKZEUGE: Werkzeug[] = [
     eingabe: z.object({}),
     ausfuehren: async ({ db }) => {
       const [t, typen, korrespondenten, felder] = await Promise.all([
-        tagsListen(db),
-        dokumenttypenListen(db),
-        korrespondentenListen(db),
-        felderListen(db),
+        listTags(db),
+        listDocumentTypes(db),
+        listCorrespondents(db),
+        listFields(db),
       ]);
       return {
         tags: t.map(({ id, name }) => ({ id, name })),
@@ -301,7 +301,7 @@ export const WERKZEUGE: Werkzeug[] = [
         const ergebnis = r.ergebnisse[0];
         if (!r.ok) throw toolError(ergebnis?.ok === false ? ergebnis.fehler : "Nicht möglich");
       } catch (err) {
-        if (istKonflikt(err)) throw toolError(err.message);
+        if (isConflictError(err)) throw toolError(err.message);
         throw err;
       }
       return ordnungZu(umgebung.db, d.id);

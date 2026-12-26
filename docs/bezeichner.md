@@ -61,6 +61,7 @@ noch nicht hat, gelten für diese.
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
 | Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Oberfläche: „Tags und Felder“, „Tags and fields“. |
+| Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder. Ihre Definitionen liegen unter `server/organization/`. Oberfläche: „Organization“. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
 | Recht | `permission` | Oberfläche: „Permission“. |

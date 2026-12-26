@@ -12,7 +12,7 @@ import { archiveNumbersTable, documentsTable, documentTagsTable, documentUploads
 import { type Gruppe, gruppenBedingung } from "../einordnung/einordnung.ts";
 import { filterBedingung, type OrdnungFilter } from "../ordnung/filter.ts";
 import { combineMailFilters } from "../ordnung/mail-filter.ts";
-import { tagMitNamen } from "../ordnung/ordnung.ts";
+import { tagByName } from "../organization/catalog.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
 import { detectMimeType } from "./mime-type.ts";
 import { bestHits, idList, ids, latestClassification, rowsOf, searchHits } from "./search.ts";
@@ -80,7 +80,7 @@ export async function insertDocument(
   if (intake.submittedBy)
     await tx.insert(documentUploadsTable).values({ dokumentId: created!.id, nutzerId: intake.submittedBy });
   for (const name of intake.tags ?? []) {
-    const tag = await tagMitNamen(tx, name);
+    const tag = await tagByName(tx, name);
     await tx.insert(documentTagsTable).values({ dokumentId: created!.id, tagId: tag.id }).onConflictDoNothing();
   }
   return { ...created!, asn: a!.nummer };

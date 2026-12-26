@@ -14,7 +14,7 @@ import {
 import { type DocumentEnvironment, insertDocument } from "../documents/documents.ts";
 import { einordnenIn } from "../einordnung/einordnung.ts";
 import { korrespondentMitNamen, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
-import { dokumenttypMitNamen, feldwertSpalten } from "../ordnung/ordnung.ts";
+import { documentTypeByName, encodeFieldValue } from "../organization/catalog.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
 import {
   type Feldabbildung,
@@ -195,7 +195,7 @@ async function schonImArchiv(db: Database, sha256: string): Promise<string | nul
 async function ordnungSetzen(tx: Transaction, dokumentId: string, v: Vorbereitet, d: PaperlessDokument) {
   const rest: string[] = [];
   const setzen = (ex: Transaction, feld: Zielfeld, wert: unknown) =>
-    ex.insert(fieldValuesTable).values({ dokumentId, feldId: feld.id, ...feldwertSpalten(feld, wert) });
+    ex.insert(fieldValuesTable).values({ dokumentId, feldId: feld.id, ...encodeFieldValue(feld, wert) });
   for (const { feldId, wert } of d.felder) {
     const f = v.felder.get(feldId);
     if (!f) continue;
@@ -261,7 +261,7 @@ export async function dokumentUebernehmen(
     await keepFiles(tx, umgebung.speicher, [{ sha256, bytes }]);
     const dok = await insertDocument(tx, sha256, { bytes, fileName: d.dateiname, source: "import", tags: d.tags });
     if (d.dokumenttyp?.trim()) {
-      const typ = await dokumenttypMitNamen(tx, d.dokumenttyp);
+      const typ = await documentTypeByName(tx, d.dokumenttyp);
       await tx.insert(documentDocumentTypesTable).values({ dokumentId: dok.id, dokumenttypId: typ.id });
     }
     // Korrespondent aus Paperless-ngx in die Liste (vorhandene Schreibweise ohne Groß- und Kleinschreibung) und zum Dokument

@@ -25,7 +25,7 @@ export async function korrespondentMitNamen(tx: Transaction, name: string): Prom
 
 /**
  * Der Korrespondent mit diesem Namen (ohne Groß- und Kleinschreibung), ohne ihn anzulegen; null, wenn er nicht in der
- * Liste steht, die der Mitarbeiter sieht (korrespondentenListen in server/ordnung/korrespondenten.ts). Den das Dokument
+ * Liste steht, die der Mitarbeiter sieht (korrespondentenListen in server/organization/correspondents.ts). Den das Dokument
  * documentId schon hat, sieht er dort und darf ihn stehen lassen, auch wenn er nicht in der Liste steht
  */
 export async function listedCorrespondent(

@@ -42,8 +42,8 @@ import { nachweisZu } from "../nachweis/nachweis.ts";
 import { nachweisPdf } from "../nachweis/nachweis-pdf.ts";
 import { filterAus } from "../ordnung/filter.ts";
 import { isTooManyMailFilters } from "../ordnung/mail-filter.ts";
-import { felderListen } from "../ordnung/ordnung.ts";
 import { ordnungZu } from "../ordnung/zuordnung.ts";
+import { listFields } from "../organization/catalog.ts";
 import { getPreview, hasPreview } from "../preview/preview.ts";
 import { thumbnailMimeType } from "../thumbnails/raster.ts";
 import { getThumbnail } from "../thumbnails/thumbnails.ts";
@@ -206,7 +206,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     const sortierung = z.enum(SORT_ORDERS).safeParse(c.req.query("sortierung") ?? "neu");
     if (!sortierung.success) return c.json({ fehler: "Ungültige Sortierung" }, 400);
     const parameter = c.req.queries();
-    const felder = Object.keys(parameter).some((k) => k.startsWith("feld.")) ? await felderListen(umgebung.db) : [];
+    const felder = Object.keys(parameter).some((k) => k.startsWith("feld.")) ? await listFields(umgebung.db) : [];
     const ordnung = filterAus(parameter, felder);
     if (!ordnung) return c.json({ fehler: "Ungültiger Filter" }, 400);
     const abfrage = {

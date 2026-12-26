@@ -5,19 +5,19 @@ import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
+import {
+  createDocumentType,
+  createField,
+  createTag,
+  documentTypeByName,
+  tagByName,
+  updateDocumentType,
+  updateField,
+  updateTag,
+} from "../organization/catalog.ts";
+import { createCorrespondent, korrespondentMitNamen, updateCorrespondent } from "../organization/correspondents.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { korrespondentAendern, korrespondentAnlegen, korrespondentMitNamen } from "./korrespondenten.ts";
-import {
-  dokumenttypAendern,
-  dokumenttypAnlegen,
-  dokumenttypMitNamen,
-  feldAendern,
-  feldAnlegen,
-  tagAendern,
-  tagAnlegen,
-  tagMitNamen,
-} from "./ordnung.ts";
 
 /*
  * Ein Import (Paperless-ngx, Sammelbearbeitung) hält die Hash-Kette und legt Namen an. Legt jemand gleichzeitig denselben
@@ -40,8 +40,8 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
 
   const byName = {
     korrespondent: korrespondentMitNamen,
-    tag: tagMitNamen,
-    dokumenttyp: dokumenttypMitNamen,
+    tag: tagByName,
+    dokumenttyp: documentTypeByName,
     feld: (tx: Transaction, name: string) => tx.execute(`insert into felder (name, typ) values ('${name}', 'text')`),
   };
   const document = async () => {
@@ -49,16 +49,16 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
     const r = await ingestDocumentOnce(t, { bytes, fileName: "n.txt", source: "upload", actor: "a" });
     return r.document!.id;
   };
-  const tag = (name: string) => ({ name, farbe: "blau" }) as Parameters<typeof tagAnlegen>[1];
+  const tag = (name: string) => ({ name, farbe: "blau" }) as Parameters<typeof createTag>[1];
   const party = (name: string) => ({ name, vorgabeArt: null });
   const cases: [string, keyof typeof byName, (name: string) => Promise<() => Promise<unknown>>][] = [
-    ["Korrespondent anlegen", "korrespondent", async (name) => () => korrespondentAnlegen(db, party(name), "a")],
+    ["Korrespondent anlegen", "korrespondent", async (name) => () => createCorrespondent(db, party(name), "a")],
     [
       "Korrespondent umbenennen",
       "korrespondent",
       async (name) => {
-        const { id } = await korrespondentAnlegen(db, party("Alt"), "a");
-        return () => korrespondentAendern(db, id, { name }, "a");
+        const { id } = await createCorrespondent(db, party("Alt"), "a");
+        return () => updateCorrespondent(db, id, { name }, "a");
       },
     ],
     [
@@ -69,31 +69,31 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
         return () => einordnen(db, id, { art: "beleg", entstanden: "2026-05-05", korrespondent: name }, "a");
       },
     ],
-    ["Tag anlegen", "tag", async (name) => () => tagAnlegen(db, tag(name), "a")],
+    ["Tag anlegen", "tag", async (name) => () => createTag(db, tag(name), "a")],
     [
       "Tag umbenennen",
       "tag",
       async (name) => {
-        const { id } = await tagAnlegen(db, tag("Alt"), "a");
-        return () => tagAendern(db, id, { name }, "a");
+        const { id } = await createTag(db, tag("Alt"), "a");
+        return () => updateTag(db, id, { name }, "a");
       },
     ],
-    ["Dokumenttyp anlegen", "dokumenttyp", async (name) => () => dokumenttypAnlegen(db, party(name), "a")],
+    ["Dokumenttyp anlegen", "dokumenttyp", async (name) => () => createDocumentType(db, party(name), "a")],
     [
       "Dokumenttyp umbenennen",
       "dokumenttyp",
       async (name) => {
-        const { id } = await dokumenttypAnlegen(db, party("Alt"), "a");
-        return () => dokumenttypAendern(db, id, { name }, "a");
+        const { id } = await createDocumentType(db, party("Alt"), "a");
+        return () => updateDocumentType(db, id, { name }, "a");
       },
     ],
-    ["Feld anlegen", "feld", async (name) => () => feldAnlegen(db, { name, typ: "text", optionen: [] }, "a")],
+    ["Feld anlegen", "feld", async (name) => () => createField(db, { name, typ: "text", optionen: [] }, "a")],
     [
       "Feld umbenennen",
       "feld",
       async (name) => {
-        const { id } = await feldAnlegen(db, { name: "Alt", typ: "text", optionen: [] }, "a");
-        return () => feldAendern(db, id, { name }, "a");
+        const { id } = await createField(db, { name: "Alt", typ: "text", optionen: [] }, "a");
+        return () => updateField(db, id, { name }, "a");
       },
     ],
   ];
