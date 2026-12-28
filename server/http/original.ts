@@ -1,4 +1,4 @@
-import { laden } from "../dokumente/dokumente.ts";
+import { loadDocument } from "../documents/documents.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
 import { type App, type AppEnvironment, encodeFileName, Id, INLINE_IMAGE_TYPES } from "./common.ts";
@@ -7,7 +7,7 @@ import { type App, type AppEnvironment, encodeFileName, Id, INLINE_IMAGE_TYPES }
 export function originalRoute(app: App, umgebung: AppEnvironment) {
   app.get("/api/dokumente/:id/datei", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const dokument = id.success ? await laden(umgebung.db, id.data) : null;
+    const dokument = id.success ? await loadDocument(umgebung.db, id.data) : null;
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)
       return c.json({ fehler: "Das Dokument ist gelöscht" }, 410);

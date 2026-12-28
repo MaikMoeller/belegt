@@ -3,10 +3,10 @@ import { type BeschriebeneTabelle, beschreibungXml } from "@speicherstadt/gobd-k
 import { formatPruefwert } from "@speicherstadt/gobd-kern/pruefwert";
 import { makeZip } from "client-zip";
 import { sql } from "drizzle-orm";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import { hasMailArchive } from "../access/document-visibility.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { loadSettings } from "../settings/settings.ts";
 import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeitstempel/zeitstempel.ts";
-import { hasMailArchive } from "../zugang/sicht.ts";
 import { sanitizeNamePart } from "./selection.ts";
 import { AUDIT_LOG, auditLogCsv, selectAuditLog } from "./z3-audit.ts";
 import { columnNames, csv } from "./z3-csv.ts";
@@ -97,7 +97,10 @@ type DocumentRow = {
   tags: string | null;
 };
 
-async function loadDocumentsInRange({ db }: Umgebung, { von, bis }: ExportDateRange): Promise<DocumentRow[]> {
+async function loadDocumentsInRange(
+  { db }: DocumentEnvironment,
+  { von, bis }: ExportDateRange,
+): Promise<DocumentRow[]> {
   return [
     ...(await db.execute<DocumentRow>(sql`
     select d.id, d.dateiname, d.mime_type, d.groesse, d.sha256, d.eingegangen_am, d.quelle,
@@ -146,7 +149,7 @@ const withheldLine = (d: DocumentRow) =>
   `ASN ${d.asn}, ${sanitizeNamePart(d.dateiname ?? "") || d.id}: ganzes Mailarchiv (PST, OST, MBOX) oder Mail mit einem solchen im Anhang; der Inhaber gibt die Datei bei Bedarf heraus\n`;
 
 /** Der Stand der Kette: letzte Nummer und Hash; null, solange das Audit-Log leer ist */
-async function loadChainHead({ db }: Umgebung): Promise<{ seq: number; hash: string } | null> {
+async function loadChainHead({ db }: DocumentEnvironment): Promise<{ seq: number; hash: string } | null> {
   const [head] = await db.execute<{ seq: string; hash: string }>(
     sql`select seq, encode(hash, 'hex') as hash from audit_chain where id = 1`,
   );
@@ -172,7 +175,7 @@ interface ExportScope {
  * onDocuments, bevor der Strom beginnt, die übrigen Dokumente je Datei; jedes einmal.
  */
 export async function exportZ3(
-  environment: Umgebung,
+  environment: DocumentEnvironment,
   dateRange: ExportDateRange,
   { onlyPeriodDocuments = false, mailboxes = false, onDocuments = async () => {} }: ExportScope = {},
 ): Promise<ReadableStream<Uint8Array>> {

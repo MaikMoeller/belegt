@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { extractPendingContent } from "../content/content.ts";
 import type { Database } from "../db/client.ts";
-import { inhalteErzeugen } from "../inhalt/inhalt.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
@@ -50,7 +50,7 @@ describe.skipIf(!testDatenbankUrl)("Ähnliche Dokumente gegen Postgres", { timeo
     water = await upload("wasser.txt", "Wasserrechnung Stadtwerke Musterstadt Abwasser Gebühren", "2022-03-01");
     rent = await upload("miete.txt", "Mietvertrag Wohnung Gartenstraße Kaution Nebenkosten", "2024-04-01");
     car = await upload("kfz.txt", "Kfz Versicherung Beitrag Haftpflicht Vollkasko", "2024-05-01");
-    while ((await inhalteErzeugen(t)).gelesen > 0);
+    while ((await extractPendingContent(t)).processed > 0);
   });
   afterAll(() => t?.aufraeumen());
 
@@ -68,7 +68,7 @@ describe.skipIf(!testDatenbankUrl)("Ähnliche Dokumente gegen Postgres", { timeo
   it("nennt höchstens fünf", async () => {
     for (let i = 0; i < 6; i++)
       await upload(`strom-${i}.txt`, `Stromrechnung Stadtwerke Musterstadt Abschlag Monat${i}`, "2024-06-01");
-    while ((await inhalteErzeugen(t)).gelesen > 0);
+    while ((await extractPendingContent(t)).processed > 0);
     expect(await similar(january)).toHaveLength(5);
   });
 
@@ -89,7 +89,7 @@ describe.skipIf(!testDatenbankUrl)("Ähnliche Dokumente gegen Postgres", { timeo
     const letter = await upload("brief.txt", "Kündigung Mustermann Abfindung", "2024-07-01");
     const file = await upload("liste.txt", "Inventar Regal", "2024-07-01");
     const mail = await upload("nachricht.txt", "Hallo", "2024-07-01");
-    while ((await inhalteErzeugen(t)).gelesen > 0);
+    while ((await extractPendingContent(t)).processed > 0);
     const tag = await t.sql.begin(async (tx) => {
       await tx`select set_config('belegt.actor', 'test', true)`;
       await tx`insert into mails (dokument_id, verweise, von, an, kopie, betreff, text)
@@ -105,7 +105,7 @@ describe.skipIf(!testDatenbankUrl)("Ähnliche Dokumente gegen Postgres", { timeo
     const own = async (id: string, sicht?: Parameters<typeof similarDocuments>[2]) =>
       (await similarDocuments(db, id, sicht)).map((d) => d.id);
     const leer = { dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false };
-    const sicht = { nutzerId: "x", bereich: { ...leer, tags: [tag] } };
+    const sicht = { userId: "x", scope: { ...leer, tags: [tag] } };
     expect(await own(letter)).toContain(file);
     expect(await own(file)).toContain(letter);
     expect(await own(letter, { sicht })).toEqual([]);

@@ -10,6 +10,7 @@ import {
 import { sql } from "drizzle-orm";
 import { countLabel } from "../../shared/count.ts";
 import { type RetentionKind, statutoryYears } from "../../shared/retention.ts";
+import { listTokens } from "../access/tokens.ts";
 import type { Database } from "../db/client.ts";
 import { readDatabaseAccess } from "../db/permissions.ts";
 import { sperrenListen } from "../einordnung/einordnung.ts";
@@ -25,7 +26,6 @@ import { sharedCheck } from "../pruefung/shared-check.ts";
 import { loadSettings as einstellungenLaden } from "../settings/settings.ts";
 import { workflowsBeschreiben } from "../workflows/beschreibung.ts";
 import { listen as zeitstempelListen } from "../zeitstempel/zeitstempel.ts";
-import { listen as tokensListen } from "../zugang/tokens.ts";
 import { rechteBeschreiben } from "./datenbank.ts";
 import { describeNotices } from "./meldungen.ts";
 import { describeMailboxes } from "./postfach.ts";
@@ -159,7 +159,7 @@ export async function verfahrensdoku(
   ] = await Promise.all([
     einstellungenLaden(db),
     zugaengeBeschreiben(db),
-    tokensListen(db),
+    listTokens(db),
     describeMailboxes(db, abrufMinuten),
     regelnListen(db),
     sperrenListen(db),

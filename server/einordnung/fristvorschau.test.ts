@@ -112,7 +112,7 @@ describe.skipIf(!testDatenbankUrl)("Fristvorschau gegen Postgres", () => {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(mitToken.status).toBe(200);
-    // Tokens dürfen Sperren nicht lesen (tokenDarf): auch dann kein `gesperrt`, wenn eine offene Sperre greift
+    // Tokens dürfen Sperren nicht lesen (tokenMayAccess): auch dann kein `gesperrt`, wenn eine offene Sperre greift
     expect(await mitToken.json()).toEqual({ bis: "2034-12-31", grund: "gesetz", jahre: 8 });
     // Ein Token mit schreiben hat intern die Rolle Inhaber, darf Sperren aber ebenso wenig sehen
     const schreibToken = await tokenAnlegen(t, inhaber, "schreiben");

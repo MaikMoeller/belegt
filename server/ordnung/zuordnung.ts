@@ -1,6 +1,12 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { BulkResult, Organization } from "../../shared/api/organization.ts";
+import {
+  CORRESPONDENT_REQUIRES_OWNER,
+  changeWithinScope,
+  type DocumentVisibility,
+  ownerRequired,
+} from "../access/document-visibility.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import {
@@ -15,7 +21,6 @@ import {
 } from "../db/schema.ts";
 import { aktuelle, EinordnungEingabe, einordnenIn } from "../einordnung/einordnung.ts";
 import { isListed, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
-import { changeWithinScope, NEUER_KORRESPONDENT, nurFuerInhaber, type Sicht } from "../zugang/sicht.ts";
 import { type Feld, felderListen, feldwertAus, feldwertSpalten, konflikt } from "./ordnung.ts";
 
 /*
@@ -158,7 +163,7 @@ async function anwenden(
   id: string,
   a: Aenderung,
   werte: Awaited<ReturnType<typeof vorbereiten>>,
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
 ): Promise<{ eingeordnet: boolean }> {
   const tag = await eingangstag(tx, id);
   if (!tag) throw new Error("Nicht gefunden");
@@ -180,7 +185,8 @@ async function anwenden(
         // Gleicher Typ: keine Änderung, kein Eintrag im Audit-Log
         setWhere: sql`${documentDocumentTypesTable.dokumenttypId} is distinct from excluded.dokumenttyp_id`,
       });
-  if (a.korrespondent && !(await isListed(tx, a.korrespondent, sicht, id))) throw nurFuerInhaber(NEUER_KORRESPONDENT);
+  if (a.korrespondent && !(await isListed(tx, a.korrespondent, sicht, id)))
+    throw ownerRequired(CORRESPONDENT_REQUIRES_OWNER);
   if (a.korrespondent !== undefined) await korrespondentSetzen(tx, id, a.korrespondent);
   for (const { feldId, spalten } of werte) {
     const wo = and(eq(fieldValuesTable.dokumentId, id), eq(fieldValuesTable.feldId, feldId));
@@ -218,8 +224,8 @@ export async function sammeln(
   ids: string[],
   a: Aenderung,
   akteur: string,
-  /** Die Sicht eines Mitarbeiters: Jedes Dokument muss danach noch darin liegen (server/zugang/sicht.ts) */
-  sicht?: Sicht,
+  /** Die Sicht eines Mitarbeiters: Jedes Dokument muss danach noch darin liegen (server/access/document-visibility.ts) */
+  sicht?: DocumentVisibility,
 ): Promise<{ ok: boolean; ergebnisse: Ergebnis[] }> {
   const ergebnisse: Ergebnis[] = [];
   const zurueck = Symbol("zurück");

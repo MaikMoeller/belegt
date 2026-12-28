@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
+import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
 import type { Transaction } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { correspondentsTable, documentCorrespondentsTable } from "../db/schema.ts";
-import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
 /*
  * Korrespondent eines Dokuments setzen, ohne weitere Abhängigkeiten: Die Einordnung (server/einordnung/) nutzt das
@@ -31,7 +31,7 @@ export async function korrespondentMitNamen(tx: Transaction, name: string): Prom
 export async function listedCorrespondent(
   db: Database | Transaction,
   name: string,
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
   documentId?: string,
 ): Promise<Korrespondent | null> {
   const [k] = await db
@@ -45,10 +45,10 @@ export async function listedCorrespondent(
 export async function isListed(
   db: Database | Transaction,
   id: string,
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
   documentId?: string,
 ): Promise<boolean> {
-  if (!sicht?.bereich) return true;
+  if (!sicht?.scope) return true;
   if (documentId) {
     const [current] = await db
       .select({ id: documentCorrespondentsTable.korrespondentId })
@@ -56,12 +56,12 @@ export async function isListed(
       .where(eq(documentCorrespondentsTable.dokumentId, documentId));
     if (current?.id === id) return true;
   }
-  const { nurEigeneMails, korrespondenten: allowed } = sicht.bereich;
+  const { nurEigeneMails, korrespondenten: allowed } = sicht.scope;
   if (!nurEigeneMails) return !allowed.length || allowed.includes(id);
   const [used] = await db.execute(sql`
     select 1 from dokument_korrespondenten dk where dk.korrespondent_id = ${id}
        and not exists (select 1 from loeschungen l where l.dokument_id = dk.dokument_id and l.bestaetigt_am is not null)
-       and ${sichtBedingung("dk.dokument_id", sicht)} limit 1`);
+       and ${visibleDocumentCondition("dk.dokument_id", sicht)} limit 1`);
   return !!used;
 }
 

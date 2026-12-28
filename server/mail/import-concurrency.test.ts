@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { mailAufnehmen } from "./import.ts";
@@ -68,9 +68,9 @@ describe.skipIf(!testDatenbankUrl)("Mail und gleichzeitig ihr Anhang", () => {
   it("nimmt eine Mail und den Upload ihres Anhangs ohne Deadlock auf, der Anhang bleibt ein Dokument", async () => {
     const file = bytes("%PDF-1.7", "% Rechnung", "");
     const outer = mailWith("WG Rechnung", "application/pdf", file, file);
-    const upload = () => aufnehmenEinmal(t, { bytes: file, dateiname: "r.pdf", quelle: "upload", akteur: "test" });
+    const upload = () => ingestDocumentOnce(t, { bytes: file, fileName: "r.pdf", source: "upload", actor: "test" });
     expect(await overlapping(mailAufnehmen(t, outer, "mail", "test", { envelope }), upload)).toEqual([]);
-    const { vorhanden } = await upload();
+    const { existing: vorhanden } = await upload();
     expect(vorhanden).toBeDefined();
     const [n] = await t.sql`select count(*)::int as n from dokumente
       where sha256 = (select sha256 from dokumente where id = ${vorhanden!.id})`;

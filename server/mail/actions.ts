@@ -6,7 +6,7 @@ import { canWriteToMailbox } from "../../shared/mailbox-kinds.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { documentsTable, mailboxActionsTable, mailboxMessagesTable, mailboxSourcesTable } from "../db/schema.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { type AbrufOptionen, type Oeffnen, type Ordner, quellenAkteur, zugangZu } from "./abruf.ts";
 import { jmapOrdner } from "./jmap.ts";
 
@@ -112,7 +112,7 @@ export async function isReadOnlySource(db: Database, sourceId: string): Promise<
 
 /** Ordner des Kontos für die Wahl des Zielordners; wirft, wenn das Postfach nicht erreichbar ist */
 export async function listMailboxFolders(
-  { db }: Umgebung,
+  { db }: DocumentEnvironment,
   key: Buffer,
   sourceId: string,
   openMailbox: Oeffnen,

@@ -1,7 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
+import { READABLE_MIME_TYPES } from "../content/content.ts";
 import type { Database } from "../db/client.ts";
 import { mailBody } from "../db/mail-body.ts";
-import { LESBAR } from "../inhalt/inhalt.ts";
 import { nichtGeloescht } from "../loeschung/loeschung.ts";
 
 /*
@@ -44,5 +44,5 @@ const sqlList = (values: string[]) =>
  * Workflows). Bilder warten nur mit Texterkennung.
  */
 export const textReady = (ocr: boolean): SQL =>
-  sql`(not (d.mime_type = any(${sqlList(LESBAR)}) or (${ocr} and d.mime_type = any(${sqlList(IMAGE_TYPES)})))
+  sql`(not (d.mime_type = any(${sqlList(READABLE_MIME_TYPES)}) or (${ocr} and d.mime_type = any(${sqlList(IMAGE_TYPES)})))
        or exists (select 1 from inhalte ib where ib.dokument_id = d.id))`;

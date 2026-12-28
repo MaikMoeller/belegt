@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ansichtenErzeugen } from "../ansicht/ansicht.ts";
-import { inhalteErzeugen } from "../inhalt/inhalt.ts";
+import { extractPendingContent } from "../content/content.ts";
+import { generatePreviews } from "../preview/preview.ts";
 import { testApp } from "../test-app.ts";
 import { cfbFile } from "../test-cfb.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -136,7 +136,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Eingang gegen Postgres", () =
     });
     expect((await (await request(`/api/dokumente/${created[0]}`)).json()).einordnung).toBeNull();
 
-    await inhalteErzeugen(t);
+    await extractPendingContent(t);
     expect(await createAiSuggestions(t.db, config, { abfragen: o.abfragen })).toEqual({ erzeugt: 1, fehler: 0 });
     expect(await createAiSuggestions(t.db, config, { abfragen: o.abfragen })).toEqual({ erzeugt: 0, fehler: 0 });
     expect(o.anfragen.some((a) => JSON.stringify(a.body).includes("e.txt"))).toBe(false);
@@ -148,7 +148,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Eingang gegen Postgres", () =
     f.append("datei", new File(["noch ein Dokument"], "n.txt"));
     const d = await (await request("/api/dokumente", { method: "POST", body: f })).json();
     // Textdateien werden gelesen; der Vorschlag wartet auf ihren Text
-    await inhalteErzeugen(t);
+    await extractPendingContent(t);
     const broken = ollama(() => 503);
     expect(await createAiSuggestions(t.db, config, { abfragen: broken.abfragen })).toEqual({ erzeugt: 0, fehler: 1 });
     expect(await createAiSuggestions(t.db, config, { abfragen: broken.abfragen })).toEqual({ erzeugt: 0, fehler: 0 });
@@ -176,7 +176,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Eingang gegen Postgres", () =
       erzeugt: 0,
       fehler: 0,
     });
-    await ansichtenErzeugen(t, "http://vorschau:3000/", { abfragen: preview });
+    await generatePreviews(t, "http://vorschau:3000/", { abfragen: preview });
     expect(await createAiSuggestions(t.db, config, { abfragen: o.abfragen, vorschau: true })).toEqual({
       erzeugt: 1,
       fehler: 0,
@@ -186,7 +186,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Eingang gegen Postgres", () =
 
     // Lässt sich die Datei nicht umwandeln, kommt kein Text mehr: nicht weiter warten
     await upload("kaputt.doc");
-    await ansichtenErzeugen(t, "http://vorschau:3000/", {
+    await generatePreviews(t, "http://vorschau:3000/", {
       abfragen: async (_url, init) =>
         init.method === "GET" ? new Response("ok") : new Response(null, { status: 400 }),
     });
@@ -204,7 +204,7 @@ describe.skipIf(!testDatenbankUrl)("Vorschläge im Eingang gegen Postgres", () =
     const f = new FormData();
     f.append("datei", new File(["Quittung Parkhaus"], "parken.txt"));
     const d = await (await request("/api/dokumente", { method: "POST", body: f })).json();
-    await inhalteErzeugen(t);
+    await extractPendingContent(t);
     await createAiSuggestions(t.db, config, { abfragen: ollama(() => valid).abfragen });
     expect(await t.sql`select 1 from ki_vorschlaege where dokument_id = ${d.id}`).toHaveLength(1);
     await request(`/api/dokumente/${d.id}/einordnung`, {

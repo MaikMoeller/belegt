@@ -3,7 +3,7 @@ import { unzipSync } from "fflate";
 import nodemailer from "nodemailer";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
-import { inhalteErzeugen, removeBccFromTexts } from "../inhalt/inhalt.ts";
+import { extractPendingContent, removeBccFromTexts } from "../content/content.ts";
 import { textFor } from "../matching/attributes.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -243,7 +243,7 @@ describe.skipIf(!testDatenbankUrl)("Mails mit Bcc im Original gegen Postgres", {
       const id = await upload(raw, `${name}.eml`);
       const found = async () =>
         (await (await t.anfrage(`/api/dokumente?suche=${address}`, {}, everything)).text()).includes(id);
-      while ((await inhalteErzeugen(t)).gelesen);
+      while ((await extractPendingContent(t)).processed);
       expect(await status(id, everything)).toBe(403);
       expect(await found()).toBe(false);
       await t.sql`update inhalte set text = ${raw} where dokument_id = ${id}`;
@@ -255,7 +255,7 @@ describe.skipIf(!testDatenbankUrl)("Mails mit Bcc im Original gegen Postgres", {
     it("nennt sie auf keinem Weg, den ein Mitarbeiter zu einer Mail und ihrem Anhang hat", async () => {
       const id = await add(`Bcc: ${BCC}\r\n${outer("Wege", attached, eml("Wege innen", [`Bcc: ${BCC}`]))}`);
       const { anhaenge } = await (await t.anfrage(`/api/dokumente/${id}/mail`, {}, owner)).json();
-      while ((await inhalteErzeugen(t)).gelesen);
+      while ((await extractPendingContent(t)).processed);
       const paths = ["", "/datei", "/mail", "/inhalt", "/verlauf", "/nachweis", "/ansicht", "/notizen", "/vorschlag"];
       for (const doc of [id, anhaenge[0].dokumentId])
         for (const path of [...paths, "/archivfassung", "/aehnliche", "/vorschaubild", "/ableitungen"]) {
@@ -281,7 +281,7 @@ describe.skipIf(!testDatenbankUrl)("Mails mit Bcc im Original gegen Postgres", {
         expect(row!.text).not.toMatch(/geheim|blind/);
         expect(row!.text).toContain("Subject: Hochgeladen");
       };
-      while ((await inhalteErzeugen(t)).gelesen);
+      while ((await extractPendingContent(t)).processed);
       await check();
       // Vor dieser Regel gelesen
       await t.sql`update inhalte set text = ${raw} where dokument_id = ${id}`;
@@ -294,7 +294,7 @@ describe.skipIf(!testDatenbankUrl)("Mails mit Bcc im Original gegen Postgres", {
 
     it("lässt eine gewöhnliche Textdatei in Ruhe", async () => {
       const id = await upload(`Notizen\nBcc: ${BCC}\n`, "notiz.txt");
-      while ((await inhalteErzeugen(t)).gelesen);
+      while ((await extractPendingContent(t)).processed);
       const [row] = await t.sql`select text from inhalte where dokument_id = ${id}`;
       expect(row!.text).toContain(BCC);
       expect(await status(id, everything)).toBe(200);

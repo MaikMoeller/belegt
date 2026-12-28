@@ -4,14 +4,21 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PdfReader } from "@speicherstadt/pdf";
 import { PDFDocument } from "pdf-lib";
+import { runProcess } from "../content/ocr.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
-import { ausfuehren } from "../inhalt/ocr.ts";
 import type { Teil } from "../ordner/ordner.ts";
-import { arbeitsLeser, bildEndung, breiteFuerLaengste, eingedeutscht, fristPruefen, quelleAus } from "../pdf/leser.ts";
+import {
+  backgroundReader,
+  checkDeadline,
+  imageExtension,
+  localizePdfError,
+  sourceFromBytes,
+  widthForLongestEdge,
+} from "../pdf/reader.ts";
 import { codesLesen } from "./barcode.ts";
 
 /*
- * Gescannte Stapel an Trennblättern teilen: jede Seite über den Leser für PDFs (server/pdf/leser.ts) als Bild,
+ * Gescannte Stapel an Trennblättern teilen: jede Seite über den Leser für PDFs (server/pdf/reader.ts) als Bild,
  * Barcodes darin mit zxing-wasm, dann die Seiten zwischen zwei Trennblättern mit pdf-lib als eigenes PDF. Der Stapel
  * ist nur das Transportmittel; jedes Teil wird als eigenes Original aufgenommen, die Trennblätter fallen weg.
  */
@@ -47,16 +54,16 @@ export function teilbereiche(seiten: number, trenner: Iterable<number>): number[
 export async function seitenRastern(
   pdf: Uint8Array,
   ordner: string,
-  { leser = arbeitsLeser, frist }: { leser?: PdfReader; frist?: number } = {},
+  { leser = backgroundReader, frist }: { leser?: PdfReader; frist?: number } = {},
 ): Promise<string[] | null> {
-  const quelle = quelleAus(pdf);
+  const quelle = sourceFromBytes(pdf);
   const info = await leser.info(quelle);
   if (info.pages > MAX_SEITEN) return null;
   const bilder: string[] = [];
   for (const [i, groesse] of info.sizes.entries()) {
-    fristPruefen(frist);
-    const bild = await leser.pageImage(quelle, i + 1, breiteFuerLaengste(groesse, PIXEL));
-    const name = `seite-${String(i + 1).padStart(3, "0")}.${bildEndung(bild)}`;
+    checkDeadline(frist);
+    const bild = await leser.pageImage(quelle, i + 1, widthForLongestEdge(groesse, PIXEL));
+    const name = `seite-${String(i + 1).padStart(3, "0")}.${imageExtension(bild)}`;
     await writeFile(join(ordner, name), bild.bytes);
     bilder.push(name);
   }
@@ -102,11 +109,11 @@ export async function teilenImKind(
   const ordner = await mkdtemp(join(tmpdir(), "belegt-teile-"));
   try {
     const bilder = await seitenRastern(pdf, ordner, { frist }).catch((err) => {
-      throw eingedeutscht(err);
+      throw localizePdfError(err);
     });
     if (!bilder) return null;
     const rest = Math.max(1, frist - Date.now());
-    const aus = await ausfuehren("bun", [KIND, code, ordner, ...bilder], pdf, rest, { gruppe: true });
+    const aus = await runProcess("bun", [KIND, code, ordner, ...bilder], pdf, rest, { processGroup: true });
     const { teile } = JSON.parse(aus) as { teile: number };
     if (!teile) return null;
     const ergebnis: Uint8Array[] = [];

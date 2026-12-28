@@ -1,5 +1,5 @@
 import PostalMime, { type Email } from "postal-mime";
-import { sha256Von } from "../dokumente/doppelt.ts";
+import { sha256Of } from "../documents/duplicates.ts";
 import type { Delivery, Envelope } from "./deliveries.ts";
 import { emlLesen, kopfVon, type Mail, outOfMemory } from "./eml.ts";
 
@@ -126,14 +126,14 @@ export async function readJournaled(
     return { mail: await emlLesen(raw), deliveries: [{ ...envelope, origin: "umschlag" }] };
   }
   if (!report.contained || !report.envelope) {
-    console.error(`SMTP-Journal: Journalbericht nicht lesbar, nur als Original archiviert (SHA-256 ${sha256Von(raw)})`);
+    console.error(`SMTP-Journal: Journalbericht nicht lesbar, nur als Original archiviert (SHA-256 ${sha256Of(raw)})`);
     return {
       mail: { ...(await emlLesen(raw)), text: "", anhaenge: [] },
       deliveries: [{ ...envelope, origin: "unlesbarer_bericht" }],
     };
   }
   return {
-    mail: { ...(await emlLesen(report.contained)), sha256: sha256Von(raw) },
+    mail: { ...(await emlLesen(report.contained)), sha256: sha256Of(raw) },
     deliveries: [
       { ...envelope, origin: "umschlag" },
       { ...report.envelope, origin: "journalbericht" },

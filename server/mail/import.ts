@@ -3,9 +3,9 @@ import type { MailImport, MailView } from "../../shared/api/documents.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import { mailBody } from "../db/mail-body.ts";
 import { documentsTable, emailsTable, mailAttachmentLinksTable, mailAttachmentsTable } from "../db/schema.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
+import { findExistingDocument, ingestDocumentOnce } from "../documents/duplicates.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
-import { aufnehmenEinmal, vorhandenes } from "../dokumente/doppelt.ts";
 import { hashSperren, keepFiles } from "../speicher/file-locks.ts";
 import { limitAttachments } from "./attachment-limit.ts";
 import { type Delivery, type Envelope, journalReportOf, recordDelivery } from "./deliveries.ts";
@@ -30,7 +30,7 @@ function emlName(betreff: string): string {
 export type Ergebnis = MailImport;
 
 /** Das älteste nicht gelöschte Dokument einer Mail mit diesen Rohdaten */
-async function archivedMail(db: Umgebung["db"] | Transaction, sha256: string): Promise<string | null> {
+async function archivedMail(db: DocumentEnvironment["db"] | Transaction, sha256: string): Promise<string | null> {
   const [found] = await db
     .select({ id: documentsTable.id })
     .from(documentsTable)
@@ -57,7 +57,7 @@ async function addAttachment(
   a: Anhang,
   quelle: "mail" | "api",
 ): Promise<boolean> {
-  const vorhanden = await vorhandenes(tx, a.sha256);
+  const vorhanden = await findExistingDocument(tx, a.sha256);
   if (vorhanden?.id) {
     await tx
       .insert(mailAttachmentLinksTable)
@@ -85,14 +85,14 @@ async function addAttachment(
  * mit Verweis, dazu aus dem SMTP-Journal die Zustellung mit ihrem Umschlag. Alles in einer Transaktion; die Dateien
  * liegen vorher schon unter ihrem Hash. Eine Mail mit denselben Rohdaten kommt nicht doppelt, auch nicht gleichzeitig
  * (etwa bei wiederholtem Import desselben Archivs); eine Zustellung mit neuem Umschlag kommt an das vorhandene Dokument.
- * Liegt ein Anhang schon als Dokument im Archiv (server/dokumente/doppelt.ts), wird er kein zweites: Die Mail verweist
+ * Liegt ein Anhang schon als Dokument im Archiv (server/documents/duplicates.ts), wird er kein zweites: Die Mail verweist
  * in mail_verweise auf das vorhandene. Gelöschte Dokumente zählen dabei nicht. Lässt sich eine Mail nicht zerlegen oder
  * passen ihre Angaben nicht in die Datenbank, kommt sie trotzdem ins Archiv, mit den Angaben, die sich speichern lassen.
  * Bei einem Journalbericht von Exchange ist der Bericht das Original, Angaben und Anhänge sind die der enthaltenen Mail
  * (journal-report.ts). Von sehr vielen Anhängen bleibt ein Teil nur im Original (attachment-limit.ts). Wirft EmptyMailError bei einer leeren Mail.
  */
 export async function mailAufnehmen(
-  { db, speicher }: Umgebung,
+  { db, speicher }: DocumentEnvironment,
   roh: Uint8Array,
   quelle: "mail" | "api",
   akteur: string,
@@ -219,7 +219,7 @@ async function insertReadable<R extends { id: string; neu: boolean }>(
  * einem Archiv überspringt es und zählt sie; eine einzelne leere .eml ist ein EmptyMailError
  */
 export async function importieren(
-  umgebung: Umgebung,
+  umgebung: DocumentEnvironment,
   bytes: Uint8Array,
   akteur: string,
   dateiname: string | null = null,
@@ -228,8 +228,8 @@ export async function importieren(
   const ergebnis: Ergebnis = { neu: [], doppelt: [], anhaengeVorhanden: 0 };
   if (istPst(bytes)) {
     // Die PST selbst ist das Original; die Mails daraus sind aus ihren Feldern gebaut (pst.ts)
-    const r = await aufnehmenEinmal(umgebung, { bytes, dateiname, quelle: "upload", akteur });
-    ergebnis.pst = r.dokument?.id ?? r.vorhanden?.id ?? undefined;
+    const r = await ingestDocumentOnce(umgebung, { bytes, fileName: dateiname, source: "upload", actor: akteur });
+    ergebnis.pst = r.document?.id ?? r.existing?.id ?? undefined;
   }
   const unlesbar = (anzahl: number) => {
     ergebnis.nichtGelesen = (ergebnis.nichtGelesen ?? 0) + anzahl;
@@ -262,7 +262,7 @@ export type MailAnsicht = MailView;
  * Angaben zur Mail eines Dokuments; für einen Anhang die Mail, aus der er stammt. Nach der bestätigten Löschung bleibt
  * der Kopf als Löschnachweis, der Text ist leer (server/db/mail-body.ts)
  */
-export async function mailZuDokument(db: Umgebung["db"], dokumentId: string): Promise<MailAnsicht | null> {
+export async function mailZuDokument(db: DocumentEnvironment["db"], dokumentId: string): Promise<MailAnsicht | null> {
   const [teil] = await db
     .select({ mail: mailAttachmentsTable.mailDokumentId })
     .from(mailAttachmentsTable)

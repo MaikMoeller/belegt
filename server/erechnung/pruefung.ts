@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { XMLParser } from "fast-xml-parser";
 import type { EInvoiceCheck, EInvoiceMessage } from "../../shared/api/documents.ts";
+import { invoiceXmlInWorker } from "../content/content.ts";
+import { sanitizeStoredText } from "../content/invoice.ts";
 import { eInvoiceValidationsTable } from "../db/schema.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
-import { speicherbar } from "../inhalt/erechnung.ts";
-import { eRechnungXmlImKind } from "../inhalt/inhalt.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { loadOriginal } from "../speicher/original.ts";
 import { isUnavailable, unavailable } from "../unavailable.ts";
 
@@ -45,7 +45,7 @@ const parser = new XMLParser({
 type Knoten = Record<string, unknown>;
 const knoten = (k: unknown): Knoten => (k && typeof k === "object" ? (k as Knoten) : {});
 const kurz = (t: unknown) =>
-  speicherbar(
+  sanitizeStoredText(
     String(t ?? "")
       .replace(/\s+/g, " ")
       .trim(),
@@ -119,7 +119,7 @@ async function begrenztLesen(res: Response): Promise<string> {
  * Schickt das XML an den Validator. Antwortet er nicht, mit 429 oder 5xx, ist das vorübergehend (unavailable), außer
  * er ist dabei gesund (GET /server/health): Dann lag es an der Datei (500 bei einer Ausnahme während der Prüfung,
  * CheckHandler.java), und sie stünde sonst in jedem Lauf vorn und hielte alle späteren auf (wie bei Gotenberg,
- * server/ansicht/ansicht.ts). 400 und 422 (das XML lässt sich nicht verarbeiten) sind ein Befund der Datei.
+ * server/preview/preview.ts). 400 und 422 (das XML lässt sich nicht verarbeiten) sind ein Befund der Datei.
  */
 export async function beimDienstPruefen(
   xml: string,
@@ -179,7 +179,7 @@ export async function beimDienstPruefen(
  * ohne Eintrag und versucht es beim nächsten wieder; Dokumente, die vor dem Einschalten kamen, prüft er nachträglich.
  */
 export async function erechnungenPruefen(
-  { db, speicher }: Umgebung,
+  { db, speicher }: DocumentEnvironment,
   url: string,
   { stapel = 10, abfragen }: { stapel?: number; abfragen?: Abfragen } = {},
 ): Promise<{ geprueft: number; ungueltig: number; meldung?: string }> {
@@ -195,7 +195,7 @@ export async function erechnungenPruefen(
     let pruefung: Pruefung;
     try {
       const bytes = await loadOriginal({ db, speicher }, d.sha256);
-      const xml = await eRechnungXmlImKind(bytes, d.mime_type).catch(() => null);
+      const xml = await invoiceXmlInWorker(bytes, d.mime_type).catch(() => null);
       pruefung = xml
         ? await beimDienstPruefen(xml, url, { abfragen })
         : {
@@ -228,7 +228,7 @@ export async function erechnungenPruefen(
 }
 
 /** Die Prüfung einer E-Rechnung, null ohne (keine E-Rechnung, noch nicht geprüft oder ohne Validator) */
-export async function pruefungZu(db: Umgebung["db"], dokumentId: string) {
+export async function pruefungZu(db: DocumentEnvironment["db"], dokumentId: string) {
   const [p] = await db
     .select({
       gueltig: eInvoiceValidationsTable.gueltig,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MBOX_MIME_TYPE } from "./mail-archive.ts";
+import { MBOX_MIME_TYPE } from "../mail-archive.ts";
 import { detectMimeType } from "./mime-type.ts";
 
 const type = (text: string) => detectMimeType(Buffer.from(text, "latin1"));

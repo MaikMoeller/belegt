@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { pruefen } from "../dokumente/dokumente.ts";
+import { listIntegrityFindings } from "../documents/documents.ts";
 import { bypassTriggers, tablesContaining } from "../mail/test-mail-text.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { MIGRATIONS_DIR, runMigrations } from "./migrations.ts";
@@ -51,7 +51,7 @@ describe.skipIf(!testDatenbankUrl)("Migration: Text der Mails getrennt vom Siege
   };
   const bodies = () =>
     sql`select m.betreff, b.text from belegt_mail_bodies() b join mails m using (dokument_id) order by 1`;
-  const problems = () => pruefen(drizzle(sql));
+  const problems = () => listIntegrityFindings(drizzle(sql));
 
   beforeAll(async () => {
     await admin(async (a) => {

@@ -224,7 +224,7 @@ test("ein frisch angelegter Freigabelink bleibt nicht beim Wechsel zu einem ande
 
 test("ein langer Scan sagt, wie viele Seiten die Texterkennung gelesen hat", async ({ page }, info) => {
   const id = await hochladen(page, `langer-scan-${info.project.name}.pdf`, await pdf("Scan"));
-  // Wann der Server das meldet, prüft server/inhalt/inhalt.test.ts; hier steht es an der richtigen Stelle
+  // Wann der Server das meldet, prüft server/content/content.test.ts; hier steht es an der richtigen Stelle
   await page.route(`**/api/dokumente/${id}/inhalt`, (route) =>
     route.fulfill({
       json: {

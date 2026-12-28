@@ -2,10 +2,11 @@ import { bodyLimit } from "hono/body-limit";
 import type { MailReturn, MailView, Suggestions } from "../../shared/api/documents.ts";
 import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
+import { documentVisibilityFor, hasHiddenMail, listVisibleDocumentIds } from "../access/document-visibility.ts";
 import { aiSuggestionFor } from "../ai/suggestions.ts";
-import { laden } from "../dokumente/dokumente.ts";
+import { contentForDocument } from "../content/content.ts";
+import { loadDocument } from "../documents/documents.ts";
 import { listedCorrespondent } from "../einordnung/korrespondent-setzen.ts";
-import { inhaltZu } from "../inhalt/inhalt.ts";
 import { gelerntInSicht, gelerntVorschlagZu } from "../lernen/lernen.ts";
 import { gelerntOhneDoppelte } from "../lernen/reihenfolge.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
@@ -25,7 +26,6 @@ import { MailReturnError, MailReturnInput, returnMail } from "../mail/return-mai
 import { matchingSuggestionFor } from "../matching/suggestions.ts";
 import { istKonflikt, vorschlagImSichtbereich } from "../ordnung/ordnung.ts";
 import { importVorschlagZu } from "../paperless/kern.ts";
-import { hasHiddenMail, sichtbareIds, sichtVon } from "../zugang/sicht.ts";
 
 import { accessReporter } from "./access-log.ts";
 import { type App, type AppEnvironment, akteur, encodeFileName, Id, isOwner, MAX_UPLOAD, readForm } from "./common.ts";
@@ -52,10 +52,10 @@ export function mailRouten(app: App, umgebung: AppEnvironment) {
     const id = Id.safeParse(c.req.param("id"));
     const mail = id.success ? await mailZuDokument(umgebung.db, id.data) : null;
     if (!mail) return c.json({ fehler: "Keine Mail" }, 404);
-    const sicht = sichtVon(c.get("nutzer"));
+    const sicht = documentVisibilityFor(c.get("nutzer"));
     if (!sicht) return c.json(mail);
     // Prüfer und Mitarbeiter sehen von Unterhaltung, Anhängen und Mail nur, was in ihrer Sicht liegt
-    const sichtbar = await sichtbareIds(
+    const sichtbar = await listVisibleDocumentIds(
       umgebung.db,
       [...mail.unterhaltung.map((u) => u.dokumentId), ...mail.anhaenge.map((a) => a.dokumentId), mail.ausMail ?? ""],
       sicht,
@@ -70,18 +70,18 @@ export function mailRouten(app: App, umgebung: AppEnvironment) {
   });
 
   // Umschläge aus dem SMTP-Journal, auch mit BCC; in keine andere Antwort gehören sie hinein. Mitarbeiter und API-Tokens
-  // lehnt schon die Middleware ab: Der Pfad steht nicht in ihren Listen (server/zugang/mitarbeiter.ts, tokens.ts)
+  // lehnt schon die Middleware ab: Der Pfad steht nicht in ihren Listen (server/access/employee-permissions.ts, tokens.ts)
   app.get("/api/dokumente/:id/zustellungen", async (c) => {
     if (!canSeeEnvelopes(c.get("nutzer"))) return c.json({ fehler: "Nicht für diesen Zugang" }, 403);
     const id = Id.safeParse(c.req.param("id"));
-    if (!id.success || !(await laden(umgebung.db, id.data))) return c.json({ fehler: "Nicht gefunden" }, 404);
+    if (!id.success || !(await loadDocument(umgebung.db, id.data))) return c.json({ fehler: "Nicht gefunden" }, 404);
     return c.json(await listDeliveries(umgebung.db, id.data));
   });
 
   // Die Mail aus einem Journalbericht, Byte für Byte, für alle, die sie sehen; der Bericht selbst nennt auch BCC
   app.get("/api/dokumente/:id/enthaltene-mail", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const dokument = id.success ? await laden(umgebung.db, id.data) : null;
+    const dokument = id.success ? await loadDocument(umgebung.db, id.data) : null;
     if (!dokument || !(await journalReportOf(umgebung.db, dokument.id)))
       return c.json({ fehler: "Kein Journalbericht" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)
@@ -143,13 +143,13 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
       vorschlag(umgebung.db, id.data),
       matchingSuggestionFor(umgebung.db, id.data),
       gelerntVorschlagZu(umgebung.db, id.data),
-      inhaltZu(umgebung.db, id.data),
+      contentForDocument(umgebung.db, id.data),
       aiSuggestionFor(umgebung.db, id.data),
       importVorschlagZu(umgebung.db, id.data),
     ]);
     // Ein Mitarbeiter sieht nur Tags, Typen und Korrespondenten seines Sichtbereichs, auch nicht die Namen der Regeln,
     // die übersprungen wurden (server/ordnung/ordnung.ts)
-    const sicht = sichtVon(c.get("nutzer"));
+    const sicht = documentVisibilityFor(c.get("nutzer"));
     const imBereich = <V extends Parameters<typeof vorschlagImSichtbereich>[0]>(v: V | null | undefined) =>
       v ? vorschlagImSichtbereich(v, sicht) : null;
     // Regel, Titel und Begründung stützen sich bei einem Anhang auf seine Mail: nur für Zugänge, die auch sie sehen
@@ -158,14 +158,14 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
     const regel = rule && (rule.art || hasEntries(rule.ordnung)) ? rule : null;
     const gefiltert = imBereich(zuordnungRoh);
     const zuordnung =
-      gefiltert && sicht?.bereich
+      gefiltert && sicht?.scope
         ? gefiltert.tags.length || gefiltert.dokumenttyp || gefiltert.korrespondent
           ? { ...gefiltert, uebersprungen: [] }
           : null
         : gefiltert;
     const gelernt = await gelerntInSicht(umgebung.db, id.data, imBereich(gelerntRoh), sicht);
     const listedName = async (name: string | null) =>
-      sicht?.bereich && name ? ((await listedCorrespondent(umgebung.db, name, sicht))?.name ?? null) : name;
+      sicht?.scope && name ? ((await listedCorrespondent(umgebung.db, name, sicht))?.name ?? null) : name;
     const listed = async <T extends { korrespondent: string | null }>(v: T): Promise<T> => ({
       ...v,
       korrespondent: await listedName(v.korrespondent),

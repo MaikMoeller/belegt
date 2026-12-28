@@ -1,17 +1,16 @@
 import { deleteExpiredAccesses } from "./access-log/access-log.ts";
 import { createAiSuggestions } from "./ai/suggestions.ts";
-import { ansichtenErzeugen } from "./ansicht/ansicht.ts";
 import { archivfassungenErzeugen } from "./archivfassung/archivfassung.ts";
 import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
 import { mailAusEnv, type Versender } from "./benachrichtigungen/versand.ts";
+import { extractPendingContent, removeBccFromTexts } from "./content/content.ts";
+import { isOcrAvailable } from "./content/ocr.ts";
 import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
 import { assertNotNewer } from "./db/migrations.ts";
 import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
 import { readEnv } from "./env.ts";
 import { erechnungenPruefen } from "./erechnung/pruefung.ts";
-import { inhalteErzeugen, removeBccFromTexts } from "./inhalt/inhalt.ts";
-import { ocrVerfuegbar } from "./inhalt/ocr.ts";
 import { klassifikatorLernen } from "./lernen/lernen.ts";
 import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
@@ -20,6 +19,7 @@ import { oauthAusEnv } from "./mail/oauth.ts";
 import { createMatchingSuggestions } from "./matching/suggestions.ts";
 import { ordnerEinlesen, type Zustand } from "./ordner/ordner.ts";
 import { naechsterImport } from "./paperless/ausfuehren.ts";
+import { generatePreviews } from "./preview/preview.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { kettePruefen } from "./pruefung/kette.ts";
 import { onShutdown } from "./shutdown.ts";
@@ -27,9 +27,9 @@ import { speicherAusEnv } from "./speicher/auswahl.ts";
 import { sperrenAbgleichen } from "./speicher/objektsperren.ts";
 import type { SperrbarerSpeicher } from "./speicher/s3.ts";
 import { storageRetryLoop } from "./speicher/storage-retry-loop.ts";
+import { generateThumbnails } from "./thumbnails/thumbnails.ts";
 import { dateiTeilen } from "./trennen/trennen.ts";
 import { checkForUpdate } from "./version-check/version-check.ts";
-import { vorschaubilderErzeugen } from "./vorschaubild/vorschaubild.ts";
 import { zustellen } from "./webhooks/webhooks.ts";
 import { weitergeben } from "./weitergabe/weitergabe.ts";
 import { workflowsAusfuehren } from "./workflows/ausfuehren.ts";
@@ -92,14 +92,14 @@ async function contentProcessingLoop() {
     (err) => console.error(`Blindkopien im Suchtext nicht entfernt: ${errorMessage(err)}`),
   );
   for (;;) {
-    const r = await inhalteErzeugen({ db, speicher: storage }).catch((err) => ({
-      gelesen: 0,
-      fehler: 0,
+    const r = await extractPendingContent({ db, speicher: storage }).catch((err) => ({
+      processed: 0,
+      failed: 0,
       meldung: errorMessage(err),
     }));
-    if (r.gelesen || r.fehler) console.log(`Inhalte: ${r.gelesen} gelesen, ${r.fehler} nicht lesbar`);
+    if (r.processed || r.failed) console.log(`Inhalte: ${r.processed} gelesen, ${r.failed} nicht lesbar`);
     if ("meldung" in r) console.error(`Inhalte: ${r.meldung}`);
-    if (r.gelesen + r.fehler < 20) await Bun.sleep(15_000);
+    if (r.processed + r.failed < 20) await Bun.sleep(15_000);
   }
 }
 
@@ -194,7 +194,7 @@ async function aiSuggestionLoop(config: { url: string; modell: string }) {
 /** Mit VORSCHAU_URL: Ansichten als PDF für Office-Dateien, alle 30 Sekunden */
 async function previewLoop(url: string) {
   for (;;) {
-    const r = await ansichtenErzeugen({ db, speicher: storage }, url).catch((err) => ({
+    const r = await generatePreviews({ db, speicher: storage }, url).catch((err) => ({
       erzeugt: 0,
       fehler: 0,
       meldung: errorMessage(err),
@@ -222,7 +222,7 @@ async function invoiceValidationLoop(url: string) {
 /** Vorschaubilder der ersten Seite, alle 15 Sekunden; bei vollem Stapel gleich weiter */
 async function thumbnailLoop() {
   for (;;) {
-    const r = await vorschaubilderErzeugen({ db, speicher: storage }).catch((err) => ({
+    const r = await generateThumbnails({ db, speicher: storage }).catch((err) => ({
       erzeugt: 0,
       fehler: 0,
       meldung: errorMessage(err),
@@ -384,7 +384,7 @@ await Promise.all([
   accessLogCleanupLoop(),
   versionCheckLoop(),
   thumbnailLoop(),
-  ...(env.ARCHIVFASSUNG && ocrVerfuegbar() ? [archiveCopyLoop()] : []),
+  ...(env.ARCHIVFASSUNG && isOcrAvailable() ? [archiveCopyLoop()] : []),
   ...(lockableStorage ? [objectLockLoop(lockableStorage)] : []),
   ...(env.EINGANG_ORDNER ? [inboxFolderLoop(env.EINGANG_ORDNER)] : []),
   ...(env.TSA_URL ? [timestampLoop(env.TSA_URL)] : []),

@@ -3,11 +3,16 @@ import { z } from "zod";
 import type { Classification, Hold } from "../../shared/api/documents.ts";
 import type { RetentionOverview, RetentionPreview } from "../../shared/api/operations.ts";
 import { RETENTION_KINDS, type RetentionKind, retentionEnd, statutoryYears } from "../../shared/retention.ts";
+import {
+  CORRESPONDENT_REQUIRES_OWNER,
+  changeWithinScope,
+  type DocumentVisibility,
+  ownerRequired,
+} from "../access/document-visibility.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
 import { classificationsTable, holdsTable } from "../db/schema.ts";
-import { changeWithinScope, NEUER_KORRESPONDENT, nurFuerInhaber, type Sicht } from "../zugang/sicht.ts";
 import { korrespondentMitNamen, korrespondentSetzen, listedCorrespondent } from "./korrespondent-setzen.ts";
 import { extensionOver } from "./retention-extension.ts";
 
@@ -46,7 +51,7 @@ export function einordnen(
   eingabe: EinordnungEingabe,
   akteur: string,
   /** Die Sicht eines Mitarbeiters: Läge das Dokument danach außerhalb, wird nichts eingeordnet */
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
 ): Promise<Einordnung> {
   return withActor(db, akteur, (tx) =>
     changeWithinScope(tx, dokumentId, sicht, () => einordnenIn(tx, dokumentId, eingabe, sicht)),
@@ -61,7 +66,7 @@ export async function einordnenIn(
   tx: Transaction,
   dokumentId: string,
   eingabe: EinordnungEingabe,
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
 ): Promise<Einordnung> {
   // Institute unter Aufsicht bewahren Buchungsbelege zehn Jahre auf (Art. 97 § 19a Abs. 3 EGAO)
   const [betrieb] = await tx.execute<{ aufsicht: boolean }>(sql`select aufsicht from einstellungen where id = 1`);
@@ -72,12 +77,13 @@ export async function einordnenIn(
   const name = eingabe.korrespondent?.trim();
   const korrespondent = !name
     ? null
-    : sicht?.bereich
+    : sicht?.scope
       ? await listedCorrespondent(tx, name, sicht, dokumentId)
       : await korrespondentMitNamen(tx, name);
   // Das Formular schickt den Namen aus der letzten Einordnung mit, auch wenn ihn das Dokument nicht mehr hat: Er bleibt
   const kept = name && !korrespondent ? ((await aktuelle(tx, dokumentId))?.korrespondent ?? null) : null;
-  if (name && !korrespondent && kept?.toLowerCase() !== name.toLowerCase()) throw nurFuerInhaber(NEUER_KORRESPONDENT);
+  if (name && !korrespondent && kept?.toLowerCase() !== name.toLowerCase())
+    throw ownerRequired(CORRESPONDENT_REQUIRES_OWNER);
   const [neu] = await tx
     .insert(classificationsTable)
     .values({

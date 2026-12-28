@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -46,8 +46,8 @@ describe.skipIf(!testDatenbankUrl)("Gleicher neuer Name neben einem laufenden Im
   };
   const document = async () => {
     const bytes = new TextEncoder().encode("Neuer Name");
-    const r = await aufnehmenEinmal(t, { bytes, dateiname: "n.txt", quelle: "upload", akteur: "a" });
-    return r.dokument!.id;
+    const r = await ingestDocumentOnce(t, { bytes, fileName: "n.txt", source: "upload", actor: "a" });
+    return r.document!.id;
   };
   const tag = (name: string) => ({ name, farbe: "blau" }) as Parameters<typeof tagAnlegen>[1];
   const party = (name: string) => ({ name, vorgabeArt: null });

@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
 import { beantragen, bestaetigen } from "../loeschung/loeschung.ts";
 import { testApp } from "../test-app.ts";
@@ -15,11 +15,11 @@ describe.skipIf(!testDatenbankUrl)("Protokoll im Datenträger: Dokumente eines f
   afterAll(() => t?.aufraeumen());
 
   const document = async (name: string, entstanden: string) => {
-    const { dokument } = await aufnehmenEinmal(t, {
+    const { document: dokument } = await ingestDocumentOnce(t, {
       bytes: new TextEncoder().encode(name),
-      dateiname: `${name}.txt`,
-      quelle: "upload",
-      akteur: "a",
+      fileName: `${name}.txt`,
+      source: "upload",
+      actor: "a",
     });
     await einordnen(t.db, dokument!.id, { art: "beleg", entstanden }, "a");
     return dokument!.id;

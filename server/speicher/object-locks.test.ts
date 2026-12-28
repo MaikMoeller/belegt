@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { aufnehmenEinmal } from "../dokumente/doppelt.ts";
+import { ingestDocumentOnce } from "../documents/duplicates.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -15,11 +15,11 @@ describe.skipIf(!testDatenbankUrl)("Sperren im Bucket bei Dateien, die sich nich
   it("sperrt alle übrigen, auch wenn mehr scheitern, als in einen Lauf passen", async () => {
     const hashes: string[] = [];
     for (let i = 0; i < 12; i++) {
-      const { dokument } = await aufnehmenEinmal(t, {
+      const { document: dokument } = await ingestDocumentOnce(t, {
         bytes: new TextEncoder().encode(`Sperre ${i}`),
-        dateiname: `${i}.txt`,
-        quelle: "upload",
-        akteur: "a",
+        fileName: `${i}.txt`,
+        source: "upload",
+        actor: "a",
       });
       await einordnen(t.db, dokument!.id, { art: "beleg", entstanden: "2026-01-01" }, "a");
       hashes.push(dokument!.sha256);

@@ -5,13 +5,13 @@ import { PDFDocument } from "pdf-lib";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { lockAuditLog, withActor } from "../db/actor.ts";
-import { checkFiles } from "../dokumente/check-files.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
-import { aufnehmenEinmal, sha256Von } from "../dokumente/doppelt.ts";
+import { checkFiles } from "../documents/check-files.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
+import { ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
 import { einordnen } from "../einordnung/einordnung.ts";
 import { mailAufnehmen } from "../mail/import.ts";
+import { deriveDocuments } from "../page-editing/derivations.ts";
 import { dokumentUebernehmen } from "../paperless/kern.ts";
-import { ableiten } from "../seiten/ableiten.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { beantragen, entfernenNachholen } from "./loeschung.ts";
@@ -25,7 +25,7 @@ const bytesOf = (text: string) => new TextEncoder().encode(text);
 describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnahme", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
   let sql: postgres.Sql;
-  let env: Umgebung;
+  let env: DocumentEnvironment;
   let n = 0;
 
   beforeAll(async () => {
@@ -40,16 +40,16 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
   beforeEach(() => entfernenNachholen(env.db, t.speicher));
 
   const upload = (bytes: Uint8Array, e = env) =>
-    aufnehmenEinmal(e, { bytes, dateiname: `u${++n}.txt`, quelle: "upload", akteur: "a" });
+    ingestDocumentOnce(e, { bytes, fileName: `u${++n}.txt`, source: "upload", actor: "a" });
   const free = async (text = `Frei ${++n}`) => {
-    const { dokument } = await upload(bytesOf(text));
+    const { document: dokument } = await upload(bytesOf(text));
     await einordnen(env.db, dokument!.id, { art: "frei", entstanden: "2026-05-05" }, "a");
     return { ...dokument!, bytes: bytesOf(text) };
   };
   const problems = async () => (await checkFiles(env)).befunde;
 
   /** Der Worker entfernt die Datei einer früheren Löschung genau zwischen Speichern und Zeile der neuen Aufnahme */
-  const removedInBetween = (): Umgebung => {
+  const removedInBetween = (): DocumentEnvironment => {
     const seen = new Set<string>();
     return {
       db: env.db,
@@ -81,7 +81,7 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
     "--g--",
     "",
   ].join("\r\n");
-  const paths: [string, (e: Umgebung) => Promise<unknown>][] = [
+  const paths: [string, (e: DocumentEnvironment) => Promise<unknown>][] = [
     ["beim Hochladen", (e) => upload(bytesOf("kommt gleich wieder"), e)],
     ["als Mail mit Anhang", (e) => mailAufnehmen(e, bytesOf(eml), "mail", "a")],
     [
@@ -96,7 +96,7 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
         const document = {
           id: 1,
           dateiname: "p.txt",
-          pruefsumme: sha256Von(bytes),
+          pruefsumme: sha256Of(bytes),
           titel: "P",
           korrespondent: null,
           dokumenttyp: null,
@@ -116,11 +116,11 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
       async (e) => {
         const pdf = await PDFDocument.create();
         for (const width of [100, 200, 300]) pdf.addPage([width, 200]);
-        const { dokument } = await upload(new Uint8Array(await pdf.save()));
-        const parts = await ableiten(e, {
-          quellen: [dokument!.id],
-          auftrag: { operation: "teilen", nach: 1 } as never,
-          akteur: "a",
+        const { document: dokument } = await upload(new Uint8Array(await pdf.save()));
+        const parts = await deriveDocuments(e, {
+          sourceIds: [dokument!.id],
+          job: { operation: "teilen", nach: 1 } as never,
+          actor: "a",
         });
         expect(parts.length).toBeGreaterThan(1);
       },
@@ -149,7 +149,7 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
     await started.promise;
     const again = await upload(d.bytes);
     await deletion;
-    expect(again.dokument).toBeDefined();
+    expect(again.document).toBeDefined();
     expect(await problems()).toEqual([]);
   });
 

@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { pruefen } from "../dokumente/dokumente.ts";
+import { listIntegrityFindings } from "../documents/documents.ts";
 import { kettePruefen } from "../pruefung/kette.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -53,7 +53,7 @@ describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout
     await t.sql`insert into loeschungen (dokument_id, beantragt_von) values (${id}, 'a')`;
     await expect(t.sql`delete from mail_texts where dokument_id = ${id}`).rejects.toThrow(/bestätigten Löschung/);
     expect((await saved(id)).text).toBe("Original");
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   it("nimmt keine Mail ohne Text und keine mitgebrachte Prüfsumme an", async () => {
@@ -77,7 +77,7 @@ describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout
     await remove(id);
     // Selbst der richtige Text mit dem richtigen Zufallswert kommt nicht zurück
     await expect(insert(id, before.text, before.salt)).rejects.toThrow(/passt zu keiner/);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   it.each([
@@ -88,19 +88,19 @@ describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout
     const id = await addMail("Original");
     const before = await saved(id);
     const [row] = await t.sql`select id from mails where dokument_id = ${id}`;
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
     await bypassTriggers(t.sql, (tx) => tx.unsafe(attack, [id]));
     const expected = [
       { art: "siegel", tabelle: "mails", zeile: row!.id, seq: null, befund: expect.stringMatching(finding) },
     ];
-    expect(await pruefen(t.db)).toEqual(expected);
+    expect(await listIntegrityFindings(t.db)).toEqual(expected);
     // Die tägliche Prüfung speichert denselben Befund
     expect(await kettePruefen(t.db, "test")).toMatchObject({ ok: false, befunde: 1, befundListe: expected });
     await bypassTriggers(t.sql, async (tx) => {
       await tx`delete from mail_texts where dokument_id = ${id}`;
       await tx`insert into mail_texts (dokument_id, text, salt) values (${id}, ${before.text}, ${before.salt})`;
     });
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   it("meldet einen gefälschten Text samt neuer Prüfsumme als Abweichung vom Siegel", async () => {
@@ -114,9 +114,9 @@ describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout
       });
     const [forged] = await t.sql`select belegt_mail_text_checksum(${salt}, 'gefälscht') as sum`;
     await write("gefälscht", forged!.sum);
-    expect(await pruefen(t.db)).toMatchObject([{ art: "abgleich", tabelle: "mails" }]);
+    expect(await listIntegrityFindings(t.db)).toMatchObject([{ art: "abgleich", tabelle: "mails" }]);
     await write(text, before!.text_sha256);
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 
   describe("Eingriffe als Eigentümer oder Superuser, danach zurückgerollt", () => {
@@ -127,7 +127,7 @@ describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout
       try {
         await single.unsafe("begin");
         for (const step of steps) await single.unsafe(step);
-        return (await pruefen(drizzle(single))).map((f) => `${f.tabelle}: ${f.befund}`);
+        return (await listIntegrityFindings(drizzle(single))).map((f) => `${f.tabelle}: ${f.befund}`);
       } finally {
         await single.end();
       }
@@ -206,11 +206,11 @@ describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout
       t.sql,
       (tx) => tx`insert into mail_texts (dokument_id, text, salt) values (${id}, ${text}, ${salt})`,
     );
-    expect(await pruefen(t.db)).toMatchObject([
+    expect(await listIntegrityFindings(t.db)).toMatchObject([
       { art: "siegel", tabelle: "mails", befund: expect.stringMatching(/trotz/) },
     ]);
     // Aufräumen geht auf dem erlaubten Weg: Die Löschung ist bestätigt
     await t.sql`delete from mail_texts where dokument_id = ${id}`;
-    expect(await pruefen(t.db)).toEqual([]);
+    expect(await listIntegrityFindings(t.db)).toEqual([]);
   });
 });

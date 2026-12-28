@@ -2,16 +2,16 @@ import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ansichtenErzeugen } from "../ansicht/ansicht.ts";
 import { archivfassungenErzeugen } from "../archivfassung/archivfassung.ts";
-import { aufnehmen, type Umgebung } from "../dokumente/dokumente.ts";
+import { extractPendingContent } from "../content/content.ts";
+import { isOcrAvailable } from "../content/ocr.ts";
+import { type DocumentEnvironment, ingestDocument } from "../documents/documents.ts";
 import { erechnungenPruefen } from "../erechnung/pruefung.ts";
-import { inhalteErzeugen } from "../inhalt/inhalt.ts";
-import { ocrVerfuegbar } from "../inhalt/ocr.ts";
+import { generatePreviews } from "../preview/preview.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { photoPdf } from "../test-pdf.ts";
-import { vorschaubilderErzeugen } from "../vorschaubild/vorschaubild.ts";
+import { generateThumbnails } from "../thumbnails/thumbnails.ts";
 import { retryStorageErrors } from "./original.ts";
 
 type App = Awaited<ReturnType<typeof testApp>>;
@@ -19,9 +19,9 @@ interface Step {
   table: string;
   /** Bedingung: Der Schritt ist für das Dokument gelungen */
   done: string;
-  file: (n: number) => Promise<{ bytes: Uint8Array; dateiname: string }>;
+  file: (n: number) => Promise<{ bytes: Uint8Array; fileName: string }>;
   prepare?: (t: App, id: string) => Promise<unknown>;
-  run: (env: Umgebung) => Promise<unknown>;
+  run: (env: DocumentEnvironment) => Promise<unknown>;
 }
 
 const docx = (n: number) =>
@@ -29,35 +29,40 @@ const docx = (n: number) =>
     "[Content_Types].xml": strToU8("<Types/>"),
     "word/document.xml": strToU8(`<w:document><w:body><w:p><w:r><w:t>${n}</w:t></w:r></w:p></w:body></w:document>`),
   });
-const pdf = async (n: number) => ({ bytes: await photoPdf({ text: `Seite ${n}` }), dateiname: `${n}.pdf` });
-const text = async (n: number) => ({ bytes: strToU8(`Quittung ${n}`), dateiname: `${n}.txt` });
+const pdf = async (n: number) => ({ bytes: await photoPdf({ text: `Seite ${n}` }), fileName: `${n}.pdf` });
+const text = async (n: number) => ({ bytes: strToU8(`Quittung ${n}`), fileName: `${n}.txt` });
 
 const REPORT = `<rep:report xmlns:rep="http://www.xoev.de/de/validator/varl/1"><rep:scenarioMatched/><rep:assessment><rep:accept/></rep:assessment></rep:report>`;
 const xml = (n: number) =>
   `<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>${n}</ID></Invoice>`;
 
 const STEPS: Record<string, Step> = {
-  Text: { table: "inhalte", done: "fehler is null", file: text, run: (env) => inhalteErzeugen(env, { ocr: false }) },
+  Text: {
+    table: "inhalte",
+    done: "fehler is null",
+    file: text,
+    run: (env) => extractPendingContent(env, { ocr: false }),
+  },
   Vorschaubild: {
     table: "vorschaubilder",
     done: "bild is not null",
     file: pdf,
-    run: (env) => vorschaubilderErzeugen(env),
+    run: (env) => generateThumbnails(env),
   },
   Ansicht: {
     table: "ansichten",
     done: "pdf is not null",
-    file: async (n) => ({ bytes: docx(n), dateiname: `${n}.docx` }),
-    run: async (env) => ansichtenErzeugen(env, "http://v", { abfragen: async () => new Response("%PDF-1.7") }),
+    file: async (n) => ({ bytes: docx(n), fileName: `${n}.docx` }),
+    run: async (env) => generatePreviews(env, "http://v", { abfragen: async () => new Response("%PDF-1.7") }),
   },
   "E-Rechnung": {
     table: "erechnung_pruefungen",
     done: "gueltig",
-    file: async (n) => ({ bytes: strToU8(xml(n)), dateiname: `${n}.xml` }),
+    file: async (n) => ({ bytes: strToU8(xml(n)), fileName: `${n}.xml` }),
     prepare: (t, id) => t.sql`insert into inhalte (dokument_id, erechnung) values (${id}, '{}')`,
     run: (env) => erechnungenPruefen(env, "http://v", { abfragen: async () => new Response(REPORT) }),
   },
-  ...(ocrVerfuegbar() && {
+  ...(isOcrAvailable() && {
     Archivfassung: {
       table: "archivfassungen",
       done: "pdf is not null",
@@ -79,7 +84,7 @@ describe.skipIf(!testDatenbankUrl).each(Object.entries(STEPS))(
       t = await testApp();
       for (const n of [1, 2, 3, 4, 5]) {
         const file = await step.file(n);
-        const d = await aufnehmen(t, { ...file, quelle: "upload", akteur: "system:test" });
+        const d = await ingestDocument(t, { ...file, source: "upload", actor: "system:test" });
         await step.prepare?.(t, d.id);
         docs.push({ ...d, bytes: file.bytes });
       }
@@ -129,16 +134,16 @@ describe.skipIf(!testDatenbankUrl).each(Object.entries(STEPS))(
 it.skipIf(!testDatenbankUrl)("viele unlesbare Dateien stehen nicht dauerhaft vorn", { timeout: 60_000 }, async () => {
   const t = await testApp();
   try {
-    const add = async (n: number) => aufnehmen(t, { ...(await text(n)), quelle: "upload", akteur: "system:test" });
+    const add = async (n: number) => ingestDocument(t, { ...(await text(n)), source: "upload", actor: "system:test" });
     for (let n = 0; n < 25; n++) {
       const path = t.speicher.pfad((await add(n)).sha256);
       await rm(path);
       await mkdir(path);
     }
     const last = await add(99);
-    for (let i = 0; i < 2; i++) await inhalteErzeugen(t, { ocr: false });
+    for (let i = 0; i < 2; i++) await extractPendingContent(t, { ocr: false });
     expect(await t.sql`select fehler from inhalte where dokument_id = ${last.id}`).toEqual([{ fehler: null }]);
-    expect(await inhalteErzeugen(t, { ocr: false })).toEqual({ gelesen: 0, fehler: 0 });
+    expect(await extractPendingContent(t, { ocr: false })).toEqual({ processed: 0, failed: 0 });
   } finally {
     await t.aufraeumen();
   }
@@ -148,12 +153,13 @@ it.skipIf(!testDatenbankUrl)("viele unlesbare Dateien stehen nicht dauerhaft vor
 it.skipIf(!testDatenbankUrl)("ein Speicher, der drosselt, steht nicht am Dokument", { timeout: 60_000 }, async () => {
   const t = await testApp();
   try {
-    for (let n = 0; n < 12; n++) await aufnehmen(t, { ...(await text(n)), quelle: "upload", akteur: "system:test" });
+    for (let n = 0; n < 12; n++)
+      await ingestDocument(t, { ...(await text(n)), source: "upload", actor: "system:test" });
     const calls = { n: 0 };
     const laden = (sha256: string) =>
       calls.n++ % 3 ? Promise.reject(new Error("S3 Lesen: 503 SlowDown")) : t.speicher.laden(sha256);
     const pruefen = () => Promise.reject(new Error("S3 Prüfen: 503 SlowDown"));
-    await inhalteErzeugen({ ...t, speicher: { ...t.speicher, laden, pruefen } }, { ocr: false });
+    await extractPendingContent({ ...t, speicher: { ...t.speicher, laden, pruefen } }, { ocr: false });
     expect(await t.sql`select count(*)::int as n from inhalte where fehler is null`).toEqual([{ n: 12 }]);
   } finally {
     await t.aufraeumen();

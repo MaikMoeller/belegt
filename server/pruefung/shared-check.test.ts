@@ -1,23 +1,24 @@
 import { afterEach, expect, it, vi } from "vitest";
+import type { Finding } from "../../shared/api/operations.ts";
 import type { Database } from "../db/client.ts";
-import { type Befund, pruefen } from "../dokumente/dokumente.ts";
+import { listIntegrityFindings } from "../documents/documents.ts";
 import { sharedCheck } from "./shared-check.ts";
 
-vi.mock("../dokumente/dokumente.ts", () => ({ pruefen: vi.fn() }));
+vi.mock("../documents/documents.ts", () => ({ listIntegrityFindings: vi.fn() }));
 
 /** Läufe, die der Test selbst beendet, in der Reihenfolge ihres Beginns */
 function controlledRuns() {
-  const runs: ReturnType<typeof Promise.withResolvers<Befund[]>>[] = [];
-  vi.mocked(pruefen).mockImplementation(() => {
-    const run = Promise.withResolvers<Befund[]>();
+  const runs: ReturnType<typeof Promise.withResolvers<Finding[]>>[] = [];
+  vi.mocked(listIntegrityFindings).mockImplementation(() => {
+    const run = Promise.withResolvers<Finding[]>();
     runs.push(run);
     return run.promise;
   });
   return runs;
 }
-const finding = (befund: string): Befund => ({ art: "kette", tabelle: "audit_log", zeile: null, seq: 1, befund });
+const finding = (befund: string): Finding => ({ art: "kette", tabelle: "audit_log", zeile: null, seq: 1, befund });
 const settle = () => new Promise((r) => setTimeout(r));
-afterEach(() => vi.mocked(pruefen).mockReset());
+afterEach(() => vi.mocked(listIntegrityFindings).mockReset());
 
 it("wer während eines Laufs fragt, bekommt gemeinsam den nächsten, nie das Ergebnis des laufenden", async () => {
   const runs = controlledRuns();

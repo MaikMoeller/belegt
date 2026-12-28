@@ -21,7 +21,7 @@ async function archivedHashes(db: Database, hashes: string[]): Promise<Set<strin
 /**
  * Hat die Mail mehr Anhänge als MAX_ATTACHMENTS, bleiben die übrigen nur im Original; das steht dann über ihrem Text,
  * und so sehen es alle, die sie öffnen. Dateien kommen vor Bildern aus dem Text dran. Was schon im Archiv liegt, bleibt
- * verknüpft: Wer es nicht sehen darf, sieht auch die Mail nicht (server/zugang/sicht.ts)
+ * verknüpft: Wer es nicht sehen darf, sieht auch die Mail nicht (server/access/document-visibility.ts)
  */
 export async function limitAttachments(db: Database, mail: Mail): Promise<{ mail: Mail; notice: string }> {
   if (mail.anhaenge.length <= MAX_ATTACHMENTS) return { mail, notice: "" };

@@ -55,7 +55,7 @@ export const documentsTable = pgTable(
     groesse: bigint("groesse", { mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
     dateiname: text("dateiname"),
-    /** Woher: QUELLEN in server/dokumente/dokumente.ts (upload, mail, ordner, api, abgeleitet, import) */
+    /** Woher: DOCUMENT_SOURCES in server/documents/documents.ts (upload, mail, ordner, api, abgeleitet, import) */
     quelle: text("quelle").notNull(),
     eingegangenAm: timestamp("eingegangen_am", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -591,7 +591,7 @@ export const shareDownloadsTable = pgTable(
 
 /**
  * Vorschaubild der ersten Seite (PNG oder JPEG, 300 px breit) für Liste und Kacheln: aus PDFs, JPEG und PNG und aus der Ansicht
- * von Office-Dateien; erzeugt der Worker über den Leser für PDFs (server/pdf/leser.ts). Abgeleitet wie ansichten: weder versiegelt noch im Audit-Log,
+ * von Office-Dateien; erzeugt der Worker über den Leser für PDFs (server/pdf/reader.ts). Abgeleitet wie ansichten: weder versiegelt noch im Audit-Log,
  * jederzeit neu erzeugbar, mit der bestätigten Löschung weg (belegt_inhalt_loeschen).
  */
 export const thumbnailsTable = pgTable("vorschaubilder", {
@@ -607,7 +607,7 @@ export const thumbnailsTable = pgTable("vorschaubilder", {
 
 /**
  * Woraus ein Dokument abgeleitet ist: Seiten gedreht, entfernt, geteilt oder mehrere PDFs zusammengefügt
- * (server/seiten/). Das neue Dokument ist ein eigenes Original mit Quelle „abgeleitet“, die Quelle bleibt unverändert.
+ * (server/page-editing/). Das neue Dokument ist ein eigenes Original mit Quelle „abgeleitet“, die Quelle bleibt unverändert.
  * Eine Zeile je Quelle, position ist ihre Reihenfolge beim Zusammenfügen. Versiegelt ab dem Einfügen.
  */
 export const documentDerivationsTable = pgTable(
@@ -622,7 +622,7 @@ export const documentDerivationsTable = pgTable(
       .references(() => documentsTable.id),
     position: smallint("position").notNull().default(1),
     operation: text("operation").notNull(),
-    /** Seiten und Drehungen, wie sie die Operation bekam (server/seiten/seiten.ts) */
+    /** Seiten und Drehungen, wie sie die Operation bekam (server/page-editing/operations.ts) */
     parameter: jsonb("parameter").notNull().default({}),
     akteur: text("akteur").notNull(),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),

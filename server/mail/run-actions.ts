@@ -9,7 +9,7 @@ import {
   mailboxMessagesTable,
   mailboxSourcesTable,
 } from "../db/schema.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { type AbrufOptionen, type Oeffnen, type Ordner, quellenAkteur, type Zugang, zugangZu } from "./abruf.ts";
 import type { MailboxMessageAddress } from "./actions.ts";
 import { isEmptyMail } from "./empty-mail.ts";
@@ -75,7 +75,7 @@ export const requiresDeletionChecks = (q: Pick<MailboxSourceRow, "aktion" | "akt
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 500);
 
 /** Fällige Einträge: offen, Wiederholung erreicht; Löschen erst nach der Wartezeit und gegebenenfalls mit Sperre */
-async function loadDueMessages({ db }: Umgebung, q: MailboxSourceRow, now: Date) {
+async function loadDueMessages({ db }: DocumentEnvironment, q: MailboxSourceRow, now: Date) {
   const requiresDeletion = requiresDeletionChecks(q);
   return db
     .select()
@@ -103,7 +103,7 @@ async function loadDueMessages({ db }: Umgebung, q: MailboxSourceRow, now: Date)
  * gleich. Nach einer bestätigten Löschung bleibt die Zeile in dokumente als Nachweis, und die Datei kann noch im
  * Speicher liegen (Entfernen gescheitert oder nachgeholt, server/loeschung/loeschung.ts); im Archiv ist die Mail nicht.
  */
-async function verifyArchivedMail({ db, speicher }: Umgebung, e: QueuedMail): Promise<Uint8Array> {
+async function verifyArchivedMail({ db, speicher }: DocumentEnvironment, e: QueuedMail): Promise<Uint8Array> {
   const [d] = await db
     .select({ sha256: documentsTable.sha256 })
     .from(documentsTable)
@@ -131,7 +131,7 @@ const addressOf = (e: QueuedMail): MailboxMessageAddress => ({
 
 /** Protokolliert ein Ergebnis und schreibt den Eintrag fort, in einer Transaktion */
 async function recordActionOutcome(
-  { db }: Umgebung,
+  { db }: DocumentEnvironment,
   actor: string,
   q: MailboxSourceRow,
   e: QueuedMail,
@@ -177,7 +177,7 @@ async function recordActionOutcome(
  * Wirft, wenn das Postfach inzwischen deaktiviert oder entfernt ist oder sein Zugang oder seine Aktion geändert wurde:
  * Dieser Lauf arbeitet mit dem Stand von seinem Anfang. Was offen ist, bleibt vorgemerkt, der nächste gilt nach der neuen
  */
-async function assertUnchanged({ db }: Umgebung, q: MailboxSourceRow): Promise<void> {
+async function assertUnchanged({ db }: DocumentEnvironment, q: MailboxSourceRow): Promise<void> {
   await assertActive(db, q.id);
   const [now] = await db.select().from(mailboxSourcesTable).where(eq(mailboxSourcesTable.id, q.id));
   const settings = (r: MailboxSourceRow) =>
@@ -298,7 +298,7 @@ async function jmapAdapter(connection: Zugang, fetchRequest: AbrufOptionen["abfr
  * der betroffenen Einträge.
  */
 export async function runMailboxActions(
-  environment: Umgebung,
+  environment: DocumentEnvironment,
   key: Buffer,
   sourceId: string,
   openMailbox: Oeffnen,

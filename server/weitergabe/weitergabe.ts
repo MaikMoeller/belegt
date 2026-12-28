@@ -4,7 +4,7 @@ import { recordAccesses } from "../access-log/access-log.ts";
 import { decrypt } from "../crypto.ts";
 import { withActor } from "../db/actor.ts";
 import { forwardingsTable, workflowSecretsTable, workflows } from "../db/schema.ts";
-import type { Umgebung } from "../dokumente/dokumente.ts";
+import type { DocumentEnvironment } from "../documents/documents.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
 import type { Aktion } from "../workflows/workflows.ts";
 
@@ -64,7 +64,7 @@ export function platzhalterErsetzen(text: string, a: Angaben): string {
   return text.replace(/\{([a-z]+)\}/g, (ganz, name: string) => werte[name] ?? ganz);
 }
 
-async function angaben(db: Umgebung["db"], dokumentId: string, basisUrl: string) {
+async function angaben(db: DocumentEnvironment["db"], dokumentId: string, basisUrl: string) {
   const [z] = await db.execute<{
     id: string;
     sha256: string;
@@ -136,7 +136,7 @@ const meldung = (err: unknown) =>
  * Die Vormerkung muss länger halten als das Senden selbst (Zeitlimit und Laden der Datei, dafür fünf Minuten mehr); für
  * einen ganzen Stapel liefe sie ab, während die letzte noch auf ihre Antwort wartet.
  */
-async function naechste(db: Umgebung["db"], zeitlimit: number) {
+async function naechste(db: DocumentEnvironment["db"], zeitlimit: number) {
   return withActor(db, AKTEUR, async (tx) => {
     const [z] = await tx.execute<{
       id: string;
@@ -158,12 +158,16 @@ async function naechste(db: Umgebung["db"], zeitlimit: number) {
   });
 }
 
-async function festhalten(db: Umgebung["db"], id: string, werte: Partial<typeof forwardingsTable.$inferInsert>) {
+async function festhalten(
+  db: DocumentEnvironment["db"],
+  id: string,
+  werte: Partial<typeof forwardingsTable.$inferInsert>,
+) {
   await withActor(db, AKTEUR, (tx) => tx.update(forwardingsTable).set(werte).where(eq(forwardingsTable.id, id)));
 }
 
 /** Der Wert der Kopfzeile einer Aktion, entschlüsselt; null ohne */
-async function kopfwertZu(db: Umgebung["db"], schluessel: Buffer, workflowId: string, position: number) {
+async function kopfwertZu(db: DocumentEnvironment["db"], schluessel: Buffer, workflowId: string, position: number) {
   const [g] = await db
     .select({ ciphertext: workflowSecretsTable.ciphertext })
     .from(workflowSecretsTable)
@@ -177,7 +181,7 @@ async function kopfwertZu(db: Umgebung["db"], schluessel: Buffer, workflowId: st
  * entfallen.
  */
 export async function weitergeben(
-  { db, speicher }: Umgebung,
+  { db, speicher }: DocumentEnvironment,
   {
     schluessel,
     basisUrl,
@@ -252,7 +256,7 @@ export async function weitergeben(
 export type Weitergabe = Forwarding;
 
 /** Die Weitergaben eines Dokuments, älteste zuerst */
-export async function weitergabenZu(db: Umgebung["db"], dokumentId: string): Promise<Weitergabe[]> {
+export async function weitergabenZu(db: DocumentEnvironment["db"], dokumentId: string): Promise<Weitergabe[]> {
   const zeilen = await db
     .select({ w: forwardingsTable, aktionen: workflows.aktionen })
     .from(forwardingsTable)

@@ -1,11 +1,11 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isFuzzyShortEnough, isValidRegex } from "../../shared/matching.ts";
+import type { DocumentVisibility } from "../access/document-visibility.ts";
 import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { correspondentsTable, documentCorrespondentsTable, mailRulesTable, workflows } from "../db/schema.ts";
 import type { Korrespondent } from "../einordnung/korrespondent-setzen.ts";
-import type { Sicht } from "../zugang/sicht.ts";
 import { documentCounts } from "./document-counts.ts";
 import { Abgleich, aendertAbgleich, eindeutig, imSichtbereich, konflikt, UNSCHARF_ZU_LANG } from "./ordnung.ts";
 
@@ -42,7 +42,7 @@ export type { Korrespondent };
  */
 export async function korrespondentenListen(
   db: Database,
-  sicht?: Sicht,
+  sicht?: DocumentVisibility,
 ): Promise<(Korrespondent & { anzahl: number })[]> {
   const rows = await db
     .select()
@@ -149,7 +149,7 @@ export function zusammenfuehren(db: Database, id: string, ziel: string, akteur: 
 
 /**
  * Sichtbereiche von Mitarbeitern und offenen Einladungen, die den Korrespondenten erlauben, erlauben danach ziel
- * (server/zugang/sicht.ts). Beim Löschen bleibt die ID stehen: Eine leere Liste schränkte nicht mehr ein.
+ * (server/access/document-visibility.ts). Beim Löschen bleibt die ID stehen: Eine leere Liste schränkte nicht mehr ein.
  */
 async function sichtbereicheUmhaengen(tx: Transaction, id: string, ziel: string) {
   const neu = sql`jsonb_set(sichtbereich, '{korrespondenten}', (
