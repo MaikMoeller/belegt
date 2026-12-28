@@ -1,7 +1,7 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import type { DeliveryOrigin, MailDelivery, MailView } from "../../shared/api/documents.ts";
-import type { Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Transaction } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { mailDeliveries } from "../db/schema.ts";
 
 /** Der SMTP-Umschlag einer Zustellung; sender ist leer beim leeren Absender „<>“ */
@@ -19,7 +19,7 @@ export interface Delivery extends Envelope {
  * SMTP-Retry, legt nichts Neues an. Der Aufrufer hält die Sperre des Hashs der Mail (hashSperren), sonst sähen
  * gleichzeitige Zustellungen einander nicht.
  */
-export async function recordDelivery(tx: Tx, dokumentId: string, delivery: Delivery): Promise<void> {
+export async function recordDelivery(tx: Transaction, dokumentId: string, delivery: Delivery): Promise<void> {
   const values = {
     dokumentId,
     umschlagVon: delivery.sender,
@@ -42,7 +42,7 @@ export async function recordDelivery(tx: Tx, dokumentId: string, delivery: Deliv
 }
 
 /** Die Zustellungen einer Mail, älteste zuerst; nur für Inhaber, Steuerberatung und Prüfer (server/http/mail.ts) */
-export async function listDeliveries(db: Datenbank, dokumentId: string): Promise<MailDelivery[]> {
+export async function listDeliveries(db: Database, dokumentId: string): Promise<MailDelivery[]> {
   return db
     .select()
     .from(mailDeliveries)
@@ -51,7 +51,10 @@ export async function listDeliveries(db: Datenbank, dokumentId: string): Promise
 }
 
 /** Ob das Original eines Dokuments ein Journalbericht ist; sein Text nennt dann auch BCC */
-export async function journalReportOf(db: Datenbank | Tx, dokumentId: string): Promise<MailView["journalbericht"]> {
+export async function journalReportOf(
+  db: Database | Transaction,
+  dokumentId: string,
+): Promise<MailView["journalbericht"]> {
   const [found] = await db
     .select({ origin: mailDeliveries.herkunft })
     .from(mailDeliveries)

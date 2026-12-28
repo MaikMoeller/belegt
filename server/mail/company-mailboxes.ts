@@ -2,9 +2,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { COMPANY_FOLDERS, type CompanyFolder, type CompanyFolderChoice } from "../../shared/api/operations.ts";
 import { decrypt } from "../crypto.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { companyAccess, companyMailboxes, quellen } from "../db/schema.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { companyAccess, companyMailboxes, mailboxSourcesTable } from "../db/schema.ts";
 import type { Ordner } from "./abruf.ts";
 import { companyApp, loadCompanyApp } from "./company-access.ts";
 import { CompanyAccessError } from "./company-access-error.ts";
@@ -21,7 +21,7 @@ const SYNC_INTERVAL_MS = 23 * 3_600_000;
  * steht am Zugang. null: nichts zu tun.
  */
 export async function syncCompanyMailboxes(
-  db: Datenbank,
+  db: Database,
   schluessel: Buffer,
   anbieter: CompanyProvider,
   akteur: string,
@@ -35,7 +35,7 @@ export async function syncCompanyMailboxes(
   if (!z || (nurFaellig && jetzt.getTime() - z.abgeglichenAm.getTime() < SYNC_INTERVAL_MS)) return null;
   try {
     const liste = await COMPANY_PROVIDERS[anbieter].liste(companyApp(schluessel, z), abfragen);
-    await mitAkteur(db, akteur, (tx) => applyDirectory(tx, z.id, liste, { ersteListe: false, jetzt }));
+    await withActor(db, akteur, (tx) => applyDirectory(tx, z.id, liste, { ersteListe: false, jetzt }));
     return { fehler: null };
   } catch (err) {
     const geheim = (() => {
@@ -46,7 +46,7 @@ export async function syncCompanyMailboxes(
       }
     })();
     const fehler = abrufFehler(err, geheim);
-    await mitAkteur(db, akteur, (tx) => recordSyncError(tx, z.id, fehler));
+    await withActor(db, akteur, (tx) => recordSyncError(tx, z.id, fehler));
     return { fehler };
   }
 }
@@ -54,8 +54,8 @@ export async function syncCompanyMailboxes(
 export const SeenInput = z.object({ ids: z.array(z.uuid()).min(1).max(1000) });
 
 /** Der Inhaber hat den Hinweis auf neue oder verschwundene Postfächer gelesen */
-export const markMailboxesSeen = (db: Datenbank, ids: string[], akteur: string) =>
-  mitAkteur(db, akteur, async (tx) => {
+export const markMailboxesSeen = (db: Database, ids: string[], akteur: string) =>
+  withActor(db, akteur, async (tx) => {
     await tx
       .update(companyMailboxes)
       .set({ gesehen: true })
@@ -102,7 +102,7 @@ interface Opened {
  * der Inhaber sie nur wieder einschalten muss.
  */
 export async function connectCompanyMailbox(
-  db: Datenbank,
+  db: Database,
   schluessel: Buffer,
   id: string,
   wahl: CompanyFolderChoice,
@@ -127,14 +127,18 @@ export async function connectCompanyMailbox(
   });
   if ("fehler" in geoeffnet) return geoeffnet;
   const { pfade, quelle } = geoeffnet;
-  return mitAkteur(db, akteur, async (tx) => {
+  return withActor(db, akteur, async (tx) => {
     // Zwei Klicks zugleich nacheinander; die Zeile gibt es nicht mehr, wenn der Zugang inzwischen entfernt ist
     const [da] = await tx.select().from(companyMailboxes).where(eq(companyMailboxes.id, id)).for("update");
     if (!da) return null;
     const angebunden = await tx
-      .select({ ordner: quellen.ordner, alleOrdner: quellen.alleOrdner, aktiv: quellen.aktiv })
-      .from(quellen)
-      .where(eq(quellen.firmenpostfachId, id));
+      .select({
+        ordner: mailboxSourcesTable.ordner,
+        alleOrdner: mailboxSourcesTable.alleOrdner,
+        aktiv: mailboxSourcesTable.aktiv,
+      })
+      .from(mailboxSourcesTable)
+      .where(eq(mailboxSourcesTable.firmenpostfachId, id));
     // „Alle Ordner“ umfasst jeden einzelnen, solange es aktiv ist; umgekehrt kommt es zu einzelnen dazu und lässt deren
     // Ordner aus
     const umfasst = angebunden.some((q) => q.alleOrdner && q.aktiv);
@@ -143,12 +147,15 @@ export async function connectCompanyMailbox(
     if (!umfasst && !neue.length && schonDa.some((q) => !q.aktiv)) return "deaktiviert";
     // Eine deaktivierte Quelle aus einem entfernten Zugang behält ihren Namen; die neue bekommt dann eine Nummer
     const namen = new Set(
-      (await tx.select({ name: quellen.name }).from(quellen).where(eq(quellen.benutzer, da.adresse))).map(
-        (q) => q.name,
-      ),
+      (
+        await tx
+          .select({ name: mailboxSourcesTable.name })
+          .from(mailboxSourcesTable)
+          .where(eq(mailboxSourcesTable.benutzer, da.adresse))
+      ).map((q) => q.name),
     );
     if (neue.length)
-      await tx.insert(quellen).values(
+      await tx.insert(mailboxSourcesTable).values(
         neue.map(([ordner, label]) => ({
           name: freeName(`${da.adresse} (${label})`, namen),
           ...quelle,

@@ -1,9 +1,9 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import type { CompanyMailbox, CompanyMailboxes } from "../../shared/api/operations.ts";
 import { decrypt, encrypt } from "../crypto.ts";
-import { mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { companyAccess, companyMailboxes, quellen } from "../db/schema.ts";
+import { type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { companyAccess, companyMailboxes, mailboxSourcesTable } from "../db/schema.ts";
 import { CompanyAccessError, NO_COMPANY_ACCESS } from "./company-access-error.ts";
 import {
   type AccessDraft,
@@ -43,7 +43,7 @@ const mailboxGone = (anbieter: CompanyProvider) =>
 
 /** Zugang mit entschlüsseltem Geheimnis zu einem Postfach. Ein verschwundenes holt Belegt nicht mehr: Seine Adresse kann neu vergeben sein */
 export async function loadCompanyApp(
-  db: Datenbank,
+  db: Database,
   schluessel: Buffer,
   mailboxId: string,
 ): Promise<{ anbieter: CompanyProvider; app: AnbieterKonfig }> {
@@ -61,13 +61,13 @@ export async function loadCompanyApp(
  * Wirft, wenn das Postfach einer Quelle inzwischen verschwunden oder ihr Zugang entfernt ist: Ein Abruf kann Stunden
  * laufen, seine Verbindung überlebt beides
  */
-export async function assertCompanyMailbox(db: Datenbank, quelleId: string) {
+export async function assertCompanyMailbox(db: Database, quelleId: string) {
   const [p] = await db
     .select({ verschwundenAm: companyMailboxes.verschwundenAm, anbieter: companyAccess.anbieter })
-    .from(quellen)
-    .innerJoin(companyMailboxes, eq(companyMailboxes.id, quellen.firmenpostfachId))
+    .from(mailboxSourcesTable)
+    .innerJoin(companyMailboxes, eq(companyMailboxes.id, mailboxSourcesTable.firmenpostfachId))
     .innerJoin(companyAccess, eq(companyAccess.id, companyMailboxes.zugangId))
-    .where(eq(quellen.id, quelleId));
+    .where(eq(mailboxSourcesTable.id, quelleId));
   if (!p) throw new CompanyAccessError(NO_COMPANY_ACCESS);
   if (p.verschwundenAm) throw mailboxGone(p.anbieter);
 }
@@ -75,11 +75,11 @@ export async function assertCompanyMailbox(db: Datenbank, quelleId: string) {
 /** Noch aktive Postfächer hängen am Zugang; belegt ist der Mandant, wie er eingetragen ist */
 export type InUse = { belegt: string };
 
-const lockAccess = (tx: Tx, anbieter: CompanyProvider) =>
+const lockAccess = (tx: Transaction, anbieter: CompanyProvider) =>
   tx.select().from(companyAccess).where(eq(companyAccess.anbieter, anbieter)).for("update");
 
 /** Auch ein Postfach, das im selben Moment angebunden wird, hält den Zugang (Fremdschlüssel); die Transaktion ist dann zurück */
-async function unlessConnected<T>(db: Datenbank, anbieter: CompanyProvider, tun: () => Promise<T>): Promise<T | InUse> {
+async function unlessConnected<T>(db: Database, anbieter: CompanyProvider, tun: () => Promise<T>): Promise<T | InUse> {
   try {
     return await tun();
   } catch (err) {
@@ -97,16 +97,17 @@ async function unlessConnected<T>(db: Datenbank, anbieter: CompanyProvider, tun:
  * Löscht Zugang, Geheimnis und Liste. Deaktivierte Quellen daraus bleiben ohne Zugang stehen, denn an ihnen hängt das
  * Protokoll der Aktionen. Die Zeile des Zugangs zuerst sperren, wie der Abgleich (company-sync.ts), sonst Deadlock
  */
-async function deleteAccess(tx: Tx, z: AccessRow): Promise<InUse | null> {
+async function deleteAccess(tx: Transaction, z: AccessRow): Promise<InUse | null> {
   const angebunden = await tx
-    .select({ id: quellen.id, aktiv: quellen.aktiv })
-    .from(quellen)
-    .innerJoin(companyMailboxes, eq(companyMailboxes.id, quellen.firmenpostfachId))
+    .select({ id: mailboxSourcesTable.id, aktiv: mailboxSourcesTable.aktiv })
+    .from(mailboxSourcesTable)
+    .innerJoin(companyMailboxes, eq(companyMailboxes.id, mailboxSourcesTable.firmenpostfachId))
     .where(eq(companyMailboxes.zugangId, z.id))
-    .for("update", { of: quellen });
+    .for("update", { of: mailboxSourcesTable });
   if (angebunden.some((q) => q.aktiv)) return { belegt: z.mandant };
   const ids = angebunden.map((q) => q.id);
-  if (ids.length) await tx.update(quellen).set({ firmenpostfachId: null }).where(inArray(quellen.id, ids));
+  if (ids.length)
+    await tx.update(mailboxSourcesTable).set({ firmenpostfachId: null }).where(inArray(mailboxSourcesTable.id, ids));
   await tx.delete(companyAccess).where(eq(companyAccess.id, z.id));
   return null;
 }
@@ -116,7 +117,7 @@ async function deleteAccess(tx: Tx, z: AccessRow): Promise<InUse | null> {
  * anderer Mandant geht nicht, solange Postfächer des bisherigen abgerufen werden.
  */
 export async function saveCompanyAccess(
-  db: Datenbank,
+  db: Database,
   schluessel: Buffer,
   anbieter: CompanyProvider,
   eingabe: AccessDraft,
@@ -128,7 +129,7 @@ export async function saveCompanyAccess(
   if ("fehler" in liste) return liste;
   const felder = { mandant, clientId, ciphertext: encrypt(schluessel, Buffer.from(geheimnis)) };
   return unlessConnected(db, anbieter, () =>
-    mitAkteur(db, akteur, async (tx) => {
+    withActor(db, akteur, async (tx) => {
       const [alt] = await lockAccess(tx, anbieter);
       if (alt?.mandant === mandant) {
         await tx.update(companyAccess).set(felder).where(eq(companyAccess.id, alt.id));
@@ -149,12 +150,12 @@ export async function saveCompanyAccess(
 
 /** Entfernt Zugang, Geheimnis und Liste; InUse, solange noch ein Postfach daraus abgerufen wird */
 export const removeCompanyAccess = (
-  db: Datenbank,
+  db: Database,
   anbieter: CompanyProvider,
   akteur: string,
 ): Promise<"entfernt" | "unbekannt" | InUse> =>
   unlessConnected(db, anbieter, () =>
-    mitAkteur(db, akteur, async (tx) => {
+    withActor(db, akteur, async (tx) => {
       const [z] = await lockAccess(tx, anbieter);
       if (!z) return "unbekannt" as const;
       return (await deleteAccess(tx, z)) ?? ("entfernt" as const);
@@ -162,7 +163,7 @@ export const removeCompanyAccess = (
   );
 
 /** Zugang ohne Geheimnis und die Liste der Postfächer mit ihren angebundenen Ordnern */
-export async function loadCompanyMailboxes(db: Datenbank, anbieter: CompanyProvider): Promise<CompanyMailboxes> {
+export async function loadCompanyMailboxes(db: Database, anbieter: CompanyProvider): Promise<CompanyMailboxes> {
   const [z] = await db.select().from(companyAccess).where(eq(companyAccess.anbieter, anbieter));
   if (!z) return { zugang: null, postfaecher: [] };
   const { ciphertext: _, ...zugang } = z;

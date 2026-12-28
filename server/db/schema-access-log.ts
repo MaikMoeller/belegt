@@ -13,15 +13,15 @@ import {
 } from "drizzle-orm/pg-core";
 import { ACCESS_KINDS } from "../../shared/access-log.ts";
 import { user } from "./auth-schema.ts";
-import { apiTokens, dokumente } from "./schema.ts";
-import { weitergaben } from "./schema-weitergabe.ts";
+import { apiTokens, documentsTable } from "./schema.ts";
+import { forwardingsTable } from "./schema-forwarding.ts";
 
 /*
  * Zugriffsprotokoll (docs/zugaenge.md#zugriffsprotokoll): wer welches Dokument geöffnet oder heruntergeladen hat, nur
  * wenn der Inhaber es einschaltet (server/access-log/).
  */
 
-/** Ob protokolliert wird und wie lange; genau eine Zeile, im Audit-Log. Die App löscht sie nie (server/db/rollen.ts) */
+/** Ob protokolliert wird und wie lange; genau eine Zeile, im Audit-Log. Die App löscht sie nie (server/db/permissions.ts) */
 export const accessLogSettings = pgTable(
   "zugriffsprotokoll_einstellungen",
   {
@@ -50,12 +50,12 @@ export const accesses = pgTable(
     art: text("art", { enum: ACCESS_KINDS }).notNull(),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id, { onDelete: "cascade" }),
+      .references(() => documentsTable.id, { onDelete: "cascade" }),
     /** Wer: genau eins von Person, API-Token und Weitergabe durch einen Workflow */
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     tokenId: uuid("token_id").references(() => apiTokens.id, { onDelete: "cascade" }),
     /** Je Weitergabe ein Eintrag, auch wenn der Worker es mehrmals versucht */
-    weitergabeId: uuid("weitergabe_id").references(() => weitergaben.id, { onDelete: "cascade" }),
+    weitergabeId: uuid("weitergabe_id").references(() => forwardingsTable.id, { onDelete: "cascade" }),
   },
   (t) => [
     index("zugriffe_dokument").on(t.dokumentId, t.zeit),

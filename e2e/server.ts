@@ -12,8 +12,8 @@ import { createApp } from "../server/app.ts";
 import { archivfassungenErzeugen } from "../server/archivfassung/archivfassung.ts";
 import { createAuth } from "../server/auth.ts";
 import { smtpVersender } from "../server/benachrichtigungen/versand.ts";
-import { verbinden } from "../server/db/client.ts";
-import { migrierenMitRechten } from "../server/db/migrieren.ts";
+import { connectDatabase } from "../server/db/client.ts";
+import { migrateAndGrantPermissions } from "../server/db/migrations.ts";
 import { erechnungenPruefen } from "../server/erechnung/pruefung.ts";
 import { inhalteErzeugen } from "../server/inhalt/inhalt.ts";
 import type { Oeffnen } from "../server/mail/abruf.ts";
@@ -58,8 +58,8 @@ const appUrl = new URL(basis);
 appUrl.username = appRolle;
 appUrl.password = "e2e-app";
 
-await migrierenMitRechten(basis, appUrl.toString());
-const { db } = verbinden(appUrl.toString());
+await migrateAndGrantPermissions(basis, appUrl.toString());
+const { db } = connectDatabase(appUrl.toString());
 const verzeichnis = mkdtempSync(join(tmpdir(), "belegt-e2e-"));
 const speicher = dateispeicher({ verzeichnis: () => verzeichnis });
 const schluessel = randomBytes(32);
@@ -139,7 +139,7 @@ const auth = createAuth({
   db,
   secret: "e2e-".repeat(8),
   baseURL: process.env.E2E_APP_URL ?? "http://localhost:5185",
-  einrichtungscode: "e2e-einrichtungscode",
+  setupCode: "e2e-einrichtungscode",
 });
 Bun.serve({
   port,
@@ -147,19 +147,19 @@ Bun.serve({
     db,
     speicher,
     auth,
-    schluessel,
-    importOrdner,
-    speicherOrdner: verzeichnis,
+    encryptionKey: schluessel,
+    importDirectory: importOrdner,
+    storageDirectory: verzeichnis,
     mail,
-    oeffnen,
-    erechnungPruefung: true,
+    openMailbox: oeffnen,
+    invoiceValidation: true,
     // Die Seite, die Belegt im Frame zeigen darf; der Test baut sie im Browser nach (e2e/einbetten.spec.ts)
     embedOrigin: "http://localhost:5199",
     // „Öffnen mit …“: die App fängt der Test im Browser ab (e2e/ansicht.spec.ts)
-    oeffnenMit: { name: "Office im Browser", url: "https://office.example/oeffnen?datei={url}&name={name}" },
+    openWith: { name: "Office im Browser", url: "https://office.example/oeffnen?datei={url}&name={name}" },
     // Google mit nachgebautem Token-Endpunkt; die Anmeldeseite des Anbieters fängt der Test im Browser ab
     oauth: { google: { clientId: "e2e-client", clientSecret: "e2e-geheim" } },
-    abfragen: async (url, init) => {
+    fetchRequest: async (url, init) => {
       if (/^https:\/\/(login\.microsoftonline|graph\.microsoft)\.com\//.test(url)) return microsoftAbfragen(url, init);
       if (istWorkspace(url, init)) return google.abfragen(url, init);
       return Response.json({

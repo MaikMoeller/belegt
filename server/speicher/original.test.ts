@@ -10,7 +10,7 @@ import { inhalteErzeugen } from "../inhalt/inhalt.ts";
 import { ocrVerfuegbar } from "../inhalt/ocr.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { fotoPdf } from "../test-pdf.ts";
+import { photoPdf } from "../test-pdf.ts";
 import { vorschaubilderErzeugen } from "../vorschaubild/vorschaubild.ts";
 import { retryStorageErrors } from "./original.ts";
 
@@ -29,7 +29,7 @@ const docx = (n: number) =>
     "[Content_Types].xml": strToU8("<Types/>"),
     "word/document.xml": strToU8(`<w:document><w:body><w:p><w:r><w:t>${n}</w:t></w:r></w:p></w:body></w:document>`),
   });
-const pdf = async (n: number) => ({ bytes: await fotoPdf({ text: `Seite ${n}` }), dateiname: `${n}.pdf` });
+const pdf = async (n: number) => ({ bytes: await photoPdf({ text: `Seite ${n}` }), dateiname: `${n}.pdf` });
 const text = async (n: number) => ({ bytes: strToU8(`Quittung ${n}`), dateiname: `${n}.txt` });
 
 const REPORT = `<rep:report xmlns:rep="http://www.xoev.de/de/validator/varl/1"><rep:scenarioMatched/><rep:assessment><rep:accept/></rep:assessment></rep:report>`;

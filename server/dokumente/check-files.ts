@@ -1,7 +1,7 @@
 import type { Speichereintrag } from "@speicherstadt/gobd-kern/dateispeicher";
 import { sql } from "drizzle-orm";
 import type { Finding, UnusedFiles } from "../../shared/api/operations.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import type { Umgebung } from "./dokumente.ts";
 
 /** So alt muss eine Datei sein, um als ohne Dokument zu gelten: Eine laufende Aufnahme speichert sie vor der Zeile */
@@ -14,7 +14,7 @@ interface ListableStore {
   auflisten(): AsyncIterable<Speichereintrag | { art: "objekt"; name: string; geaendert: Date }>;
 }
 
-const isDeleted = async (db: Datenbank, id: string) =>
+const isDeleted = async (db: Database, id: string) =>
   (await db.execute(sql`select 1 from loeschungen where dokument_id = ${id} and bestaetigt_am is not null`)).length > 0;
 
 /**
@@ -58,7 +58,7 @@ export async function checkFiles(
 }
 
 /** Namen der Dateien, die im Speicher liegen sollen: zu einem Dokument oder zum Entfernen vorgemerkt */
-async function expectedNames(db: Datenbank, store: ListableStore): Promise<Set<string>> {
+async function expectedNames(db: Database, store: ListableStore): Promise<Set<string>> {
   const rows = await db.execute<{ sha256: string }>(sql`
     select d.sha256 from dokumente d
      where not exists (select 1 from loeschungen l where l.dokument_id = d.id and l.bestaetigt_am is not null)
@@ -70,7 +70,7 @@ async function expectedNames(db: Datenbank, store: ListableStore): Promise<Set<s
  * Dateien, zu denen kein Dokument gehört, etwa nach einer abgebrochenen Aufnahme oder aus einer Löschung, deren Prozess
  * vor dem Entfernen endete. Kein Befund, denn am Archiv fehlt nichts; Belegt nennt sie und löscht sie nicht von selbst.
  */
-async function unusedFiles(db: Datenbank, store: ListableStore): Promise<UnusedFiles> {
+async function unusedFiles(db: Database, store: ListableStore): Promise<UnusedFiles> {
   const before = await expectedNames(db, store);
   const limit = Date.now() - GRACE_MS;
   const candidates: string[] = [];

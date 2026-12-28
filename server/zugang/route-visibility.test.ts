@@ -18,7 +18,7 @@ import { zugangAnlegen } from "../test-zugaenge.ts";
 
 /** Diese Routen laufen nicht mit, mit Grund */
 const LEFT_OUT: Record<string, string> = {
-  "GET /*": "Dateien der Oberfläche, keine Dokumente (server/http/statisch.test.ts)",
+  "GET /*": "Dateien der Oberfläche, keine Dokumente (server/http/static.test.ts)",
   "POST /teilen": "Weiterleitung der Oberfläche für das Teilen-Menü am Handy",
   "GET /api/auth/*": "Better Auth, kennt keine Dokumente (server/auth.test.ts)",
   "POST /api/auth/*": "Better Auth; Abmelden beendete die Sitzung dieses Tests",

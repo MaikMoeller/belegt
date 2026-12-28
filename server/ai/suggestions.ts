@@ -1,6 +1,6 @@
 import { asc, eq, inArray, sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
-import { dokumenttypen, kiVorschlaege, korrespondenten, tags } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import { aiSuggestionsTable, correspondentsTable, documentTypesTable, tags } from "../db/schema.ts";
 import { LEGACY_OFFICE_MIME_TYPES } from "../documents/mime-type.ts";
 import { inhaltZu, LESBAR, textZu } from "../inhalt/inhalt.ts";
 import { mailZuDokument } from "../mail/import.ts";
@@ -18,7 +18,7 @@ const LEGACY_OFFICE_TYPES = sql`array[${sql.join(
  * Vorschlag auf sie, ohne käme er nie.
  */
 export async function createAiSuggestions(
-  db: Datenbank,
+  db: Database,
   config: AiConfig,
   {
     stapel: batchSize = 5,
@@ -53,13 +53,17 @@ export async function createAiSuggestions(
     ? {
         tags: (await db.select({ name: tags.name }).from(tags).orderBy(asc(tags.name)).limit(200)).map((t) => t.name),
         dokumenttypen: (
-          await db.select({ name: dokumenttypen.name }).from(dokumenttypen).orderBy(asc(dokumenttypen.name)).limit(200)
+          await db
+            .select({ name: documentTypesTable.name })
+            .from(documentTypesTable)
+            .orderBy(asc(documentTypesTable.name))
+            .limit(200)
         ).map((t) => t.name),
         korrespondenten: (
           await db
-            .select({ name: korrespondenten.name })
-            .from(korrespondenten)
-            .orderBy(asc(korrespondenten.name))
+            .select({ name: correspondentsTable.name })
+            .from(correspondentsTable)
+            .orderBy(asc(correspondentsTable.name))
             .limit(200)
         ).map((k) => k.name),
       }
@@ -90,12 +94,12 @@ export async function createAiSuggestions(
         config,
         fetchFn,
       );
-      await db.insert(kiVorschlaege).values({ dokumentId: d.id, vorschlag: suggestion, modell: config.modell });
+      await db.insert(aiSuggestionsTable).values({ dokumentId: d.id, vorschlag: suggestion, modell: config.modell });
       created++;
     } catch (err) {
       const message = (err instanceof Error ? err.message : "KI nicht erreichbar").split("\n")[0]!.slice(0, 300);
       await db
-        .insert(kiVorschlaege)
+        .insert(aiSuggestionsTable)
         .values({ dokumentId: d.id, modell: config.modell, fehler: message })
         .onConflictDoNothing();
       failed++;
@@ -108,8 +112,8 @@ export async function createAiSuggestions(
  * Der Vorschlag mit Tags, Dokumenttyp und Korrespondent, wie es sie heute gibt (IDs und Farben); was seitdem gelöscht
  * wurde, fällt weg
  */
-export async function aiSuggestionFor(db: Datenbank, documentId: string) {
-  const [k] = await db.select().from(kiVorschlaege).where(eq(kiVorschlaege.dokumentId, documentId));
+export async function aiSuggestionFor(db: Database, documentId: string) {
+  const [k] = await db.select().from(aiSuggestionsTable).where(eq(aiSuggestionsTable.dokumentId, documentId));
   if (!k?.vorschlag) return null;
   const v = ModelSuggestion.safeParse(k.vorschlag);
   if (!v.success) return null;
@@ -123,15 +127,15 @@ export async function aiSuggestionFor(db: Datenbank, documentId: string) {
       : [],
     v.data.dokumenttyp
       ? db
-          .select({ id: dokumenttypen.id, name: dokumenttypen.name })
-          .from(dokumenttypen)
-          .where(sql`lower(${dokumenttypen.name}) = lower(${v.data.dokumenttyp})`)
+          .select({ id: documentTypesTable.id, name: documentTypesTable.name })
+          .from(documentTypesTable)
+          .where(sql`lower(${documentTypesTable.name}) = lower(${v.data.dokumenttyp})`)
       : [],
     v.data.korrespondent
       ? db
-          .select({ id: korrespondenten.id, name: korrespondenten.name })
-          .from(korrespondenten)
-          .where(sql`lower(${korrespondenten.name}) = lower(${v.data.korrespondent})`)
+          .select({ id: correspondentsTable.id, name: correspondentsTable.name })
+          .from(correspondentsTable)
+          .where(sql`lower(${correspondentsTable.name}) = lower(${v.data.korrespondent})`)
       : [],
   ]);
   const { tags: _t, dokumenttyp: _d, ...rest } = v.data;

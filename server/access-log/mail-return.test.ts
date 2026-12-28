@@ -35,7 +35,7 @@ describe.skipIf(!testDatenbankUrl)("Zugriffsprotokoll beim Zurücklegen einer Ma
     t.sql`select ergebnis, meldung, beendet_am is not null as beendet from zurueckgelegte_mails where dokument_id = ${id}`;
 
   beforeAll(async () => {
-    t = await testApp({ oeffnen: p.oeffnen, abfragen: j.abfragen });
+    t = await testApp({ openMailbox: p.oeffnen, fetchRequest: j.abfragen });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());

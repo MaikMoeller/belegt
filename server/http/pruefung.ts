@@ -14,9 +14,9 @@ import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeits
 import { schnitt } from "../zugang/pruefer.ts";
 import { accessReporter } from "./access-log.ts";
 
-import { type App, type AppUmgebung, akteur, Id, nurInhaber, VERSION, Zeitraum } from "./gemeinsam.ts";
+import { type App, type AppEnvironment, akteur, DateRangeInput, Id, isOwner, VERSION } from "./common.ts";
 
-export function pruefungRouten(app: App, umgebung: AppUmgebung) {
+export function pruefungRouten(app: App, umgebung: AppEnvironment) {
   // Angaben zum Betrieb: lesen dürfen Inhaber und Steuerberatung, ändern nur der Inhaber
   app.get("/api/einstellungen", async (c) => c.json(await einstellungenLaden(umgebung.db)));
 
@@ -29,21 +29,21 @@ export function pruefungRouten(app: App, umgebung: AppUmgebung) {
   app.get("/api/verfahrensdoku", async (c) =>
     c.json(
       await verfahrensdoku(umgebung.db, {
-        abrufMinuten: umgebung.abrufMinuten ?? 5,
+        abrufMinuten: umgebung.pollIntervalMinutes ?? 5,
         version: VERSION,
-        objektsperre: umgebung.objektsperre ?? false,
-        s3Verschluesselt: umgebung.s3Verschluesselt ?? false,
-        kiModell: umgebung.kiModell,
-        eingangsordner: umgebung.eingangsordner ?? false,
-        trennblattCode: umgebung.trennblattCode,
-        erechnungPruefung: umgebung.erechnungPruefung ?? false,
+        objektsperre: umgebung.objectLock ?? false,
+        s3Verschluesselt: umgebung.s3Encrypted ?? false,
+        kiModell: umgebung.aiModel && { modell: umgebung.aiModel.model, host: umgebung.aiModel.host },
+        eingangsordner: umgebung.inboxFolder ?? false,
+        trennblattCode: umgebung.separatorSheetCode,
+        erechnungPruefung: umgebung.invoiceValidation ?? false,
         mail: !!umgebung.mail,
       }),
     ),
   );
 
   app.get("/api/export", async (c) => {
-    const zeitraum = Zeitraum.safeParse({ von: c.req.query("von"), bis: c.req.query("bis") });
+    const zeitraum = DateRangeInput.safeParse({ von: c.req.query("von"), bis: c.req.query("bis") });
     if (!zeitraum.success || zeitraum.data.von > zeitraum.data.bis)
       return c.json({ fehler: "Zeitraum mit von und bis (JJJJ-MM-TT) angeben" }, 400);
     // Der Prüfer bekommt nur den Teil, der in seinem Zeitraum liegt
@@ -53,7 +53,7 @@ export function pruefungRouten(app: App, umgebung: AppUmgebung) {
     // Für den Prüfer nur die Einträge des Audit-Logs zu Dokumenten seiner Freigabe
     const stream = await exportZ3(umgebung, teil, {
       onlyPeriodDocuments: !!freigabe,
-      mailboxes: nurInhaber(c.get("nutzer")),
+      mailboxes: isOwner(c.get("nutzer")),
       onDocuments: accessReporter(c, umgebung.db, "z3"),
     });
     return c.body(stream, 200, {

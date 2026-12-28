@@ -57,7 +57,7 @@ describe.skipIf(!testDatenbankUrl)("Mail zurücklegen bei allen Ordnern gegen Po
   const folder = (user: string, name = ZIEL) => [...(p.konto(user).ordner.get(name)?.mails.values() ?? [])];
 
   beforeAll(async () => {
-    t = await testApp({ oeffnen: p.oeffnen });
+    t = await testApp({ openMailbox: p.oeffnen });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());

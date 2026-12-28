@@ -4,7 +4,7 @@ import { join } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testDatenbankUrl } from "../test-db.ts";
-import { MIGRATIONEN, migrieren } from "./migrieren.ts";
+import { MIGRATIONS_DIR, runMigrations } from "./migrations.ts";
 
 /*
  * „Cc“ an der versiegelten Tabelle mails (drizzle/0063_mail_zustellungen.sql): Mails aus dem Bestand behalten Siegel und
@@ -40,14 +40,14 @@ describe.skipIf(!testDatenbankUrl)("Migration: Cc und Zustellungen an Mails aus 
 
   /** Stand vor einer Migration: dieselben Dateien, das Journal ohne sie und alles danach */
   async function standVor(tag: string) {
-    const journal = JSON.parse(await readFile(join(MIGRATIONEN, "meta", "_journal.json"), "utf8"));
+    const journal = JSON.parse(await readFile(join(MIGRATIONS_DIR, "meta", "_journal.json"), "utf8"));
     const bis = journal.entries.findIndex((e: { tag: string }) => e.tag === tag);
     expect(bis).toBeGreaterThan(0);
     await writeFile(
       join(ordner, "meta", "_journal.json"),
       JSON.stringify({ ...journal, entries: journal.entries.slice(0, bis) }),
     );
-    await migrieren(ziel, ordner);
+    await runMigrations(ziel, ordner);
   }
 
   beforeAll(async () => {
@@ -56,7 +56,7 @@ describe.skipIf(!testDatenbankUrl)("Migration: Cc und Zustellungen an Mails aus 
       await a`create database ${a(name)}`;
     });
     ordner = await mkdtemp(join(tmpdir(), "belegt-migration-"));
-    await cp(MIGRATIONEN, ordner, { recursive: true });
+    await cp(MIGRATIONS_DIR, ordner, { recursive: true });
     sql = postgres(ziel, { max: 1, onnotice: () => {} });
   });
   afterAll(async () => {
@@ -75,7 +75,7 @@ describe.skipIf(!testDatenbankUrl)("Migration: Cc und Zustellungen an Mails aus 
     const ketteVorher = await sql`select seq, row_hash from audit_log order by seq`;
     expect(await befunde()).toEqual([]);
 
-    await migrieren(ziel);
+    await runMigrations(ziel);
 
     expect(await befunde()).toEqual([]);
     expect(await sql`select dokument_id, kopie from mails order by betreff`).toEqual([
@@ -132,7 +132,7 @@ describe.skipIf(!testDatenbankUrl)("Migration: Cc und Zustellungen an Mails aus 
     await deliver();
     const before = await sql`select * from seals order by id`;
 
-    await migrieren(ziel);
+    await runMigrations(ziel);
 
     expect(await sql`select herkunft from mail_zustellungen`).toEqual([{ herkunft: "umschlag" }]);
     expect(await sql`select * from seals where id <= ${before.at(-1)!.id} order by id`).toEqual(before);

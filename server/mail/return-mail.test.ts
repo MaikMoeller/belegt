@@ -60,7 +60,7 @@ describe.skipIf(!testDatenbankUrl)("Mail zurücklegen gegen Postgres", () => {
            where dokument_id = ${id} order by begonnen_am`;
 
   beforeAll(async () => {
-    t = await testApp({ oeffnen: p.oeffnen, abfragen: j.abfragen });
+    t = await testApp({ openMailbox: p.oeffnen, fetchRequest: j.abfragen });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());

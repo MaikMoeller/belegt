@@ -1,9 +1,9 @@
 import { type SQL, sql } from "drizzle-orm";
 import type { Scope } from "../../shared/roles.ts";
 import type { AccessDateRange } from "../access/invitations.ts";
-import type { Angemeldet } from "../auth.ts";
-import { lockAuditLog, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { AuthenticatedUser } from "../auth.ts";
+import { lockAuditLog, type Transaction } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { isArchiveReference, isArchiveRow } from "../documents/mail-archive.ts";
 
 /*
@@ -18,7 +18,7 @@ export type Sicht =
   | { zeitraum?: undefined; bereich: Scope; nutzerId: string };
 
 /** Die Sicht eines Zugangs; undefined heißt: sieht alles */
-export function sichtVon(n: Pick<Angemeldet, "id" | "zeitraum" | "sichtbereich">): Sicht | undefined {
+export function sichtVon(n: Pick<AuthenticatedUser, "id" | "zeitraum" | "sichtbereich">): Sicht | undefined {
   if (n.zeitraum) return { zeitraum: n.zeitraum };
   if (n.sichtbereich) return { bereich: n.sichtbereich, nutzerId: n.id };
   return undefined;
@@ -190,7 +190,7 @@ export function fremdeMail(spalte: string, sicht?: Sicht, rows: Rows = "many"): 
 }
 
 /** Ob das Dokument ein Anhang einer Mail ist, die die Sicht nicht sieht (fremdeMail) */
-export async function hasHiddenMail(db: Datenbank | Tx, id: string, sicht?: Sicht): Promise<boolean> {
+export async function hasHiddenMail(db: Database | Transaction, id: string, sicht?: Sicht): Promise<boolean> {
   if (!sicht) return false;
   const [row] = await db.execute<{ hidden: boolean }>(
     sql`select ${fremdeMail("d.id", sicht, "few")} as hidden from dokumente d where d.id = ${id}`,
@@ -224,7 +224,7 @@ function basisBedingung(spalte: string, sicht: Sicht): SQL {
 }
 
 /** Welche der Dokumente der Zugang sieht; ohne Sicht alle, die es gibt */
-export async function sichtbareIds(db: Datenbank | Tx, ids: string[], sicht?: Sicht): Promise<Set<string>> {
+export async function sichtbareIds(db: Database | Transaction, ids: string[], sicht?: Sicht): Promise<Set<string>> {
   const gueltig = [...new Set(ids.filter((id) => UUID.test(id)))];
   if (!gueltig.length) return new Set();
   const zeilen = await db.execute<{ id: string }>(sql`
@@ -247,7 +247,7 @@ export const OEFFNET_MAIL =
   "Danach würdest du eine Mail sehen, die nicht in deinem Sichtbereich liegt; diese Änderung kann nur der Inhaber vornehmen.";
 
 /** Die sichtbaren unter allen Mails, in denen das Dokument steckt; die Sicht auf andere ändert sein Ordnen nicht */
-async function visibleMailsWith(tx: Tx, id: string, sicht: Sicht): Promise<Set<string>> {
+async function visibleMailsWith(tx: Transaction, id: string, sicht: Sicht): Promise<Set<string>> {
   const rows = await tx.execute<{ id: string }>(sql`
     select m.id from ${once(sql`with recursive sb_u (id) as (
         select sb_l.mail from ${LINKS} sb_l where sb_l.file = ${id}::uuid
@@ -264,7 +264,12 @@ async function visibleMailsWith(tx: Tx, id: string, sicht: Sicht): Promise<Set<s
  * schon vorher, damit zwischen dem Blick davor und dem danach keine andere abschließt, und für alle in derselben
  * Reihenfolge (lockAuditLog).
  */
-export async function changeWithinScope<T>(tx: Tx, id: string, sicht: Sicht | undefined, change: () => Promise<T>) {
+export async function changeWithinScope<T>(
+  tx: Transaction,
+  id: string,
+  sicht: Sicht | undefined,
+  change: () => Promise<T>,
+) {
   await lockAuditLog(tx);
   if (!sicht?.bereich) return change();
   const before = await visibleMailsWith(tx, id, sicht);

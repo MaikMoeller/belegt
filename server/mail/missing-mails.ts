@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 
 /**
  * Wie viele Mails je Quelle beim Abruf nicht ankamen und noch fehlen; Quellen ohne solche fehlen. Belegt merkt sie sich
@@ -8,7 +8,7 @@ import type { Datenbank } from "../db/client.ts";
  * diese Quelle sie holt). Bei IMAP nur eine später
  * angelegte: Von einer älteren weiß Belegt nicht, ob sie eine Mail schon überging, als es sich fehlende noch nicht merkte
  */
-export async function missingMails(db: Datenbank): Promise<Map<string, number>> {
+export async function missingMails(db: Database): Promise<Map<string, number>> {
   const zeilen = await db.execute<{ id: string; zahl: number }>(sql`
     with staende as (
       select id as quelle_id, ordner, uid_validity, letzte_uid from quellen where art = 'imap' and not alle_ordner

@@ -77,7 +77,7 @@ describe.skipIf(!testDatenbankUrl)("Zurücklegen: Archivieren fällt nie aus, ge
            where dokument_id = ${id} order by begonnen_am`;
 
   beforeAll(async () => {
-    t = await testApp({ oeffnen, abfragen: j.abfragen });
+    t = await testApp({ openMailbox: oeffnen, fetchRequest: j.abfragen });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterEach(() => {

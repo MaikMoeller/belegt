@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
-import { MAX_UPLOAD } from "./gemeinsam.ts";
+import { MAX_UPLOAD } from "./common.ts";
 
 const MIB = 1024 * 1024;
 
@@ -36,7 +36,7 @@ describe.skipIf(!testDatenbankUrl)("Größe einer Anfrage gegen Postgres", { tim
   const addresses = new WeakMap<Request, string>();
   beforeAll(async () => {
     importFolder = await mkdtemp(join(tmpdir(), "belegt-body-"));
-    t = await testApp({ importOrdner: importFolder, clientIp: (req) => addresses.get(req) });
+    t = await testApp({ importDirectory: importFolder, clientIp: (req) => addresses.get(req) });
     owner = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(async () => {

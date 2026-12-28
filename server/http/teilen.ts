@@ -4,7 +4,7 @@ import { laden } from "../dokumente/dokumente.ts";
 import { abrufFesthalten, einloesenGeteilt, geteilteListen, TAGE, teilen, widerrufen } from "../freigabe/teilen.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
-import { type App, type AppUmgebung, akteur, dateinameKodiert, Id } from "./gemeinsam.ts";
+import { type App, type AppEnvironment, akteur, encodeFileName, Id } from "./common.ts";
 
 const Eingabe = z.object({ tage: z.union(TAGE.map((t) => z.literal(t))) });
 
@@ -23,7 +23,7 @@ const text = (meldung: string, status: 404 | 409 | 410) =>
  * Teilen per Link: anlegen, auflisten und widerrufen nur der Inhaber mit seiner Sitzung; die Datei über den Link holt
  * jeder, der ihn hat, ohne Anmeldung, und jeder Abruf wird festgehalten.
  */
-export function teilenRouten(app: App, umgebung: AppUmgebung) {
+export function teilenRouten(app: App, umgebung: AppEnvironment) {
   const basis = String(umgebung.auth.options.baseURL).replace(/\/$/, "");
   // Nur der Inhaber gibt ein Original an Dritte; die Steuerberatung und Prüfer lesen nur, ein API-Token teilt nicht
   const inhaber = (n: { role: string; token?: unknown }) => n.role === "inhaber" && !n.token;
@@ -76,7 +76,7 @@ export function teilenRouten(app: App, umgebung: AppUmgebung) {
       return text("Das Dokument ist nach Ablauf seiner Frist gelöscht.", 410);
     const kopf = {
       "Content-Type": dokument.mimeType,
-      "Content-Disposition": `attachment; filename*=UTF-8''${dateinameKodiert(dokument.dateiname ?? dokument.sha256)}`,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeFileName(dokument.dateiname ?? dokument.sha256)}`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",

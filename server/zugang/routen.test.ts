@@ -23,7 +23,7 @@ const ROUTEN: Record<string, "offen" | "dokument" | "sicht" | "verboten"> = {
   "POST /api/passwort/:token": "offen",
   "GET /api/freigabe/:token": "offen",
   "GET /api/geteilt/:token": "offen",
-  // Die Oberfläche (statisch.ts): Dateien aus dist, keine Dokumente; /api reicht sie an die Routen oben weiter
+  // Die Oberfläche (static.ts): Dateien aus dist, keine Dokumente; /api reicht sie an die Routen oben weiter
   "GET /*": "offen",
   "POST /teilen": "offen",
 

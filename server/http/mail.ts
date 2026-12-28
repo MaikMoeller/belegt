@@ -28,18 +28,9 @@ import { importVorschlagZu } from "../paperless/kern.ts";
 import { hasHiddenMail, sichtbareIds, sichtVon } from "../zugang/sicht.ts";
 
 import { accessReporter } from "./access-log.ts";
-import {
-  type App,
-  type AppUmgebung,
-  akteur,
-  dateinameKodiert,
-  Id,
-  MAX_UPLOAD,
-  nurInhaber,
-  readForm,
-} from "./gemeinsam.ts";
+import { type App, type AppEnvironment, akteur, encodeFileName, Id, isOwner, MAX_UPLOAD, readForm } from "./common.ts";
 
-function mailImportRoute(app: App, umgebung: AppUmgebung) {
+function mailImportRoute(app: App, umgebung: AppEnvironment) {
   app.post(
     "/api/mails",
     bodyLimit({ maxSize: MAX_UPLOAD, onError: (c) => c.json({ fehler: "Datei zu groß" }, 413) }),
@@ -54,7 +45,7 @@ function mailImportRoute(app: App, umgebung: AppUmgebung) {
   );
 }
 
-export function mailRouten(app: App, umgebung: AppUmgebung) {
+export function mailRouten(app: App, umgebung: AppEnvironment) {
   mailImportRoute(app, umgebung);
 
   app.get("/api/dokumente/:id/mail", async (c) => {
@@ -103,7 +94,7 @@ export function mailRouten(app: App, umgebung: AppUmgebung) {
       return c.json({ fehler: `${WITHHELD.bcc}; frag den Inhaber des Archivs`, code: "bcc" }, 403);
     return c.body(new Uint8Array(contained), 200, {
       "Content-Type": "message/rfc822",
-      "Content-Disposition": `attachment; filename*=UTF-8''${dateinameKodiert(dokument.dateiname ?? dokument.sha256)}`,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeFileName(dokument.dateiname ?? dokument.sha256)}`,
       "X-Content-Type-Options": "nosniff",
     });
   });
@@ -114,12 +105,12 @@ export function mailRouten(app: App, umgebung: AppUmgebung) {
 }
 
 /** Legt eine archivierte Mail in ein eingerichtetes Postfach zurück: nur der Inhaber mit Sitzung */
-function returnRoute(app: App, umgebung: AppUmgebung) {
+function returnRoute(app: App, umgebung: AppEnvironment) {
   app.post("/api/dokumente/:id/zuruecklegen", async (c) => {
-    if (!nurInhaber(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
+    if (!isOwner(c.get("nutzer"))) return c.json({ fehler: "Nur für den Inhaber" }, 403);
     const id = Id.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ fehler: "Nicht gefunden" }, 404);
-    const { schluessel, oeffnen, oauth, abfragen } = umgebung;
+    const { encryptionKey: schluessel, openMailbox: oeffnen, oauth, fetchRequest: abfragen } = umgebung;
     if (!schluessel || !oeffnen) return c.json({ fehler: "BELEGT_SCHLUESSEL fehlt auf dem Server" }, 503);
     const input = MailReturnInput.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ fehler: "Postfach fehlt", details: input.error.issues }, 400);
@@ -143,7 +134,7 @@ const hasEntries = (o: ResolvedSuggestion | null) =>
   !!o && (o.tags.length > 0 || !!o.dokumenttyp || !!o.korrespondent || o.felder.length > 0);
 
 /** Alle Vorschläge zu einem Dokument, soweit der Zugang sie sieht */
-function suggestionRoute(app: App, umgebung: AppUmgebung) {
+function suggestionRoute(app: App, umgebung: AppEnvironment) {
   app.get("/api/dokumente/:id/vorschlag", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
     if (!id.success) return c.json({ fehler: "Nicht gefunden" }, 404);
@@ -200,7 +191,7 @@ function suggestionRoute(app: App, umgebung: AppUmgebung) {
 }
 
 /** Regeln für Vorschläge: Liste, anlegen, ein- und ausschalten */
-function ruleRoutes(app: App, umgebung: AppUmgebung) {
+function ruleRoutes(app: App, umgebung: AppEnvironment) {
   app.get("/api/regeln", async (c) => c.json(await regelnListen(umgebung.db)));
 
   app.post("/api/regeln", async (c) => {

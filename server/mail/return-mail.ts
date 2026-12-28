@@ -4,9 +4,9 @@ import { z } from "zod";
 import { ACCESS_NOT_LOGGED } from "../../shared/access-log.ts";
 import { type MailReturn, RETURN_FOLDER, sameFolderName } from "../../shared/api/documents.ts";
 import { canWriteToMailbox } from "../../shared/mailbox-kinds.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { mails, quellen } from "../db/schema.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { emailsTable, mailboxSourcesTable } from "../db/schema.ts";
 import { returnedMails } from "../db/schema-mail.ts";
 import { laden, type Umgebung } from "../dokumente/dokumente.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
@@ -61,7 +61,10 @@ interface MailToReturn extends Omit<MailToPlace, "knownAddresses"> {
 /** Die Mail aus dem Archiv, ihr Hash geprüft; aus einem Journalbericht die enthaltene, denn der Bericht nennt BCC */
 async function loadMail({ db, speicher }: Umgebung, documentId: string): Promise<MailToReturn> {
   const document = await laden(db, documentId);
-  const [mail] = await db.select({ sentAt: mails.gesendetAm }).from(mails).where(eq(mails.dokumentId, documentId));
+  const [mail] = await db
+    .select({ sentAt: emailsTable.gesendetAm })
+    .from(emailsTable)
+    .where(eq(emailsTable.dokumentId, documentId));
   if (!document || !mail) throw new MailReturnError(404, "Keine Mail");
   if ((await fuerDokument(db, documentId))?.bestaetigtAm)
     throw new MailReturnError(410, "Die Mail ist im Archiv gelöscht");
@@ -94,14 +97,14 @@ async function loadMail({ db, speicher }: Umgebung, documentId: string): Promise
   };
 }
 
-type MailboxRow = typeof quellen.$inferSelect;
+type MailboxRow = typeof mailboxSourcesTable.$inferSelect;
 
 /**
  * Löscht oder verschiebt diese Quelle Mails aus dem Ordner? Holt sie alle Ordner ab, gilt das für jeden, auch einen, den
  * sie noch nicht kennt; frei sind dann der Zielordner ihrer Aktion und was sie auslässt. „Aus dem Archiv“ ist immer frei:
  * Dort läuft keine Aktion (abruf.ts, run-actions.ts)
  */
-async function clearsFolder(db: Datenbank, store: MailboxStore, c: MailboxRow, folder: Ordner): Promise<boolean> {
+async function clearsFolder(db: Database, store: MailboxStore, c: MailboxRow, folder: Ordner): Promise<boolean> {
   if (store.isReturnFolder(folder)) return false;
   // Über JMAP und IMAP heißt derselbe Ordner gleich, seine ID ist aber eine andere
   if (!c.alleOrdner) return store.isConfigured(folder, c.ordner) || sameFolderName(folder.pfad, c.ordner);
@@ -111,7 +114,7 @@ async function clearsFolder(db: Datenbank, store: MailboxStore, c: MailboxRow, f
 }
 
 /** Der Zielordner; gesperrt, solange eine Quelle desselben Postfachs dort abholt und danach löscht oder verschiebt */
-async function targetFolder(db: Datenbank, store: MailboxStore, q: MailboxRow, wanted: string | null) {
+async function targetFolder(db: Database, store: MailboxStore, q: MailboxRow, wanted: string | null) {
   const folder: Ordner | undefined = wanted
     ? (await store.folders()).find((o) => o.id === wanted)
     : await store.ensureFolder(RETURN_FOLDER);
@@ -125,8 +128,8 @@ async function targetFolder(db: Datenbank, store: MailboxStore, q: MailboxRow, w
   if (!wanted) return folder;
   const clearing = await db
     .select()
-    .from(quellen)
-    .where(and(sameMailbox(quellen, q), inArray(quellen.aktion, ["loeschen", "verschieben"])));
+    .from(mailboxSourcesTable)
+    .where(and(sameMailbox(mailboxSourcesTable, q), inArray(mailboxSourcesTable.aktion, ["loeschen", "verschieben"])));
   for (const c of clearing)
     if (await clearsFolder(db, store, c, folder))
       throw new MailReturnError(
@@ -137,8 +140,8 @@ async function targetFolder(db: Datenbank, store: MailboxStore, q: MailboxRow, w
 }
 
 /** Hält den Versuch fest, bevor etwas ins Postfach geht; ein offener von früher ist abgebrochen, denn die Sperre ist frei */
-function beginReturn(db: Datenbank, actor: string, mail: MailToReturn, q: MailboxRow, folder: Ordner) {
-  return mitAkteur(db, actor, async (tx) => {
+function beginReturn(db: Database, actor: string, mail: MailToReturn, q: MailboxRow, folder: Ordner) {
+  return withActor(db, actor, async (tx) => {
     await tx
       .update(returnedMails)
       .set({ ergebnis: "fehler", meldung: "Unterbrochen, Ergebnis unbekannt", beendetAm: new Date() })
@@ -176,7 +179,7 @@ export function describeStoreError(err: unknown, secrets: string[]): string {
 }
 
 /** Frühere Versuche mit demselben Ziel: wo die Mail danach lag, und ob einer ohne Ergebnis endete */
-async function earlierAttempts(db: Datenbank, mail: MailToReturn, q: MailboxRow, folder: Ordner) {
+async function earlierAttempts(db: Database, mail: MailToReturn, q: MailboxRow, folder: Ordner) {
   const earlier = await db
     .select()
     .from(returnedMails)
@@ -230,7 +233,7 @@ async function returnTo(
   await assertHeld();
   const id = await beginReturn(db, actor, mail, q, folder);
   const finish = (values: Partial<typeof returnedMails.$inferInsert>) =>
-    mitAkteur(db, actor, (tx) =>
+    withActor(db, actor, (tx) =>
       tx
         .update(returnedMails)
         .set({ ...values, beendetAm: new Date() })
@@ -286,7 +289,7 @@ export async function returnMail(
 ): Promise<MailReturn> {
   const { db } = environment;
   const mail = await loadMail(environment, documentId);
-  const [q] = await db.select().from(quellen).where(eq(quellen.id, input.quelleId));
+  const [q] = await db.select().from(mailboxSourcesTable).where(eq(mailboxSourcesTable.id, input.quelleId));
   if (!q) throw new MailReturnError(404, "Das Postfach gibt es nicht");
   if (!canWriteToMailbox(q))
     throw new MailReturnError(409, "Dieses Postfach darf Belegt nur lesen. Wähle ein anderes.");

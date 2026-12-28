@@ -61,7 +61,7 @@ describe.skipIf(!testDatenbankUrl)("Mails mit Bcc im Original gegen Postgres", {
 
   beforeAll(async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    t = await testApp({ oeffnenMit: { name: "App", url: "https://app.example/?u={url}" } });
+    t = await testApp({ openWith: { name: "App", url: "https://app.example/?u={url}" } });
     owner = (await t.registrieren("anna@example.org")).cookie;
     const employee = (email: string, sichtbereich: Partial<Scope>) =>
       zugangAnlegen(t, owner, email, { rolle: "mitarbeiter", recht: "lesen", sichtbereich });

@@ -4,7 +4,7 @@ import type { Scope } from "../../shared/roles.ts";
 import { listAccess } from "../access/invitations.ts";
 import { loadTwoFactorPolicy, loadTwoFactorStates, type UserTwoFactorState } from "../access/two-factor.ts";
 import { loadAccessLogSettings } from "../access-log/access-log.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 
 const ROLLE: Record<string, string> = {
   inhaber: "Inhaber",
@@ -21,7 +21,7 @@ function zweiFaktorText(s: UserTwoFactorState | undefined): string {
 }
 
 /** Anmeldung und Pflicht zum zweiten Faktor */
-async function anmeldungBeschreiben(db: Datenbank): Promise<string> {
+async function anmeldungBeschreiben(db: Database): Promise<string> {
   const pflicht = await loadTwoFactorPolicy(db);
   const fuer = pflicht.map((r) => ROLLE[r]).join(", ");
   return [
@@ -36,7 +36,7 @@ async function anmeldungBeschreiben(db: Datenbank): Promise<string> {
 const tag = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
 
 /** Ob Zugriffe protokolliert werden und wie lange die Einträge bleiben */
-async function describeAccessLog(db: Datenbank): Promise<string> {
+async function describeAccessLog(db: Database): Promise<string> {
   const { an, tage } = await loadAccessLogSettings(db);
   const deleted = `löscht Belegt nach ${countLabel(tage, "Tag", "Tagen")}`;
   const backup =
@@ -47,7 +47,7 @@ async function describeAccessLog(db: Datenbank): Promise<string> {
 }
 
 /** Anmeldung, zweiter Faktor und Zugriffsprotokoll für Abschnitt 6 */
-export const zugriffBeschreiben = (db: Datenbank): Promise<string[]> =>
+export const zugriffBeschreiben = (db: Database): Promise<string[]> =>
   Promise.all([anmeldungBeschreiben(db), describeAccessLog(db)]);
 
 /** Der Sichtbereich eines Mitarbeiters in Worten, mit den heutigen Namen von Tags, Typen und Korrespondenten */
@@ -76,7 +76,7 @@ export function sichtbereichText(b: Scope, namen: Map<string, string>): string {
 }
 
 /** Die Zugänge für Abschnitt 6 der Verfahrensdokumentation, Mitarbeiter mit Recht und Sichtbereich */
-export async function zugaengeBeschreiben(db: Datenbank): Promise<string[]> {
+export async function zugaengeBeschreiben(db: Database): Promise<string[]> {
   const [{ zugaenge }, namen] = await Promise.all([
     listAccess(db),
     db.execute<{ id: string; name: string }>(sql`

@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, notExists, sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
-import { companyAccess, companyMailboxes, quellen } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import { companyAccess, companyMailboxes, mailboxSourcesTable } from "../db/schema.ts";
 import type { DirectoryMailbox } from "./microsoft-directory.ts";
 
 /*
@@ -8,7 +8,7 @@ import type { DirectoryMailbox } from "./microsoft-directory.ts";
  * eine: Was abgerufen wird, wählt der Inhaber (company-mailboxes.ts), und Archiviertes bleibt in jedem Fall.
  */
 
-type Tx = Parameters<Parameters<Datenbank["transaction"]>[0]>[0];
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type MailboxRow = typeof companyMailboxes.$inferSelect;
 
 /** Verschwunden, bestätigt und ohne Quelle: Name und Adresse werden nicht mehr gebraucht */
@@ -19,7 +19,12 @@ export const dropForgottenMailboxes = (tx: Tx) =>
       and(
         isNotNull(companyMailboxes.verschwundenAm),
         companyMailboxes.gesehen,
-        notExists(tx.select({ id: quellen.id }).from(quellen).where(eq(quellen.firmenpostfachId, companyMailboxes.id))),
+        notExists(
+          tx
+            .select({ id: mailboxSourcesTable.id })
+            .from(mailboxSourcesTable)
+            .where(eq(mailboxSourcesTable.firmenpostfachId, companyMailboxes.id)),
+        ),
       ),
     );
 
@@ -66,14 +71,14 @@ export async function applyDirectory(
     // Dasselbe Postfach unter neuer Adresse: Der Stand des Abrufs (UID) gilt weiter
     if (alt.adresse !== p.adresse)
       await tx
-        .update(quellen)
+        .update(mailboxSourcesTable)
         .set({
           benutzer: p.adresse,
           // „anna@firma.de (Posteingang)“ folgt mit; einen selbst gewählten Namen lässt Belegt
-          name: sql`case when starts_with(${quellen.name}, ${alt.adresse})
-                         then ${p.adresse} || substr(${quellen.name}, length(${alt.adresse}) + 1) else ${quellen.name} end`,
+          name: sql`case when starts_with(${mailboxSourcesTable.name}, ${alt.adresse})
+                         then ${p.adresse} || substr(${mailboxSourcesTable.name}, length(${alt.adresse}) + 1) else ${mailboxSourcesTable.name} end`,
         })
-        .where(eq(quellen.firmenpostfachId, alt.id));
+        .where(eq(mailboxSourcesTable.firmenpostfachId, alt.id));
   }
   const da = new Set(liste.map((p) => p.externeId));
   const weg = bekannte.filter((p) => !p.verschwundenAm && !da.has(p.externeId)).map((p) => p.id);

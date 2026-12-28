@@ -5,7 +5,7 @@ import { retryStorageErrors } from "../speicher/original.ts";
 import { type Abfragen, s3Speicher } from "../speicher/s3.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { fotoPdf } from "../test-pdf.ts";
+import { photoPdf } from "../test-pdf.ts";
 import { inhalteErzeugen } from "./inhalt.ts";
 
 /** Ein Ausfall des Speichers liegt nicht am Dokument: Der Text kommt, sobald der Speicher wieder antwortet */
@@ -73,7 +73,7 @@ describe.skipIf(!testDatenbankUrl)("Text bei ausgefallenem Speicher", { timeout:
 
   it("meldet einen vollen Datenträger, ohne ihn am Dokument festzuhalten", async () => {
     await inhalteErzeugen(t, { ocr: false });
-    const bytes = await fotoPdf({ text: "Voll" });
+    const bytes = await photoPdf({ text: "Voll" });
     const d = await aufnehmen(t, { bytes, dateiname: "voll.pdf", quelle: "upload", akteur: "system:test" });
     const full = () => Promise.reject(Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" }));
     const leser = new Proxy({} as PdfReader, { get: () => full });

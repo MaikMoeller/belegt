@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { DeliveryOrigin } from "../../shared/api/documents.ts";
-import { dokumente } from "./schema.ts";
+import { documentsTable } from "./schema.ts";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
@@ -26,7 +26,7 @@ export const mailTexts = pgTable(
   {
     dokumentId: uuid("dokument_id")
       .primaryKey()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     text: text("text").notNull(),
     /** Geht in die Prüfsumme ein und mit dem Text verloren: Ohne ihn ließe sich ein kurzer Text durch Probieren erraten */
     salt: bytea("salt").notNull(),
@@ -47,7 +47,7 @@ export const mailDeliveries = pgTable(
     /** Das Dokument der Mail */
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     /** Absender aus MAIL FROM; leer beim leeren Absender „<>“ einer Unzustellbarkeitsmeldung (RFC 5321, 4.5.5) */
     umschlagVon: text("umschlag_von").notNull(),
     /** Empfänger aus RCPT TO, jeder einmal, sortiert: Ihre Reihenfolge sagt nichts aus */
@@ -78,7 +78,7 @@ export const returnedMails = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     host: text("host").notNull(),
     benutzer: text("benutzer").notNull(),
     /** Pfad zum Anzeigen */
@@ -120,7 +120,7 @@ export const returnedMails = pgTable(
 export const returnLocks = pgTable("zuruecklegen_sperren", {
   dokumentId: uuid("dokument_id")
     .primaryKey()
-    .references(() => dokumente.id),
+    .references(() => documentsTable.id),
   inhaber: uuid("inhaber").notNull(),
   seit: timestamp("seit", { withTimezone: true }).notNull().defaultNow(),
 });

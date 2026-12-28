@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { ExistingDocument } from "../../shared/api/documents.ts";
-import { mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
 import { type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 import { type Dokument, type Eingang, type Umgebung, zeileAnlegen } from "./dokumente.ts";
@@ -23,7 +23,11 @@ export const sha256Von = (bytes: Uint8Array) => createHash("sha256").update(byte
  * Das älteste nicht gelöschte Dokument mit diesem Original, null ohne. Mit eingeschränkter Sicht das älteste, das der
  * Zugang sieht; sieht er keins, nur dass es eins gibt, ohne ID und Archivnummer.
  */
-export async function vorhandenes(db: Datenbank | Tx, sha256: string, sicht?: Sicht): Promise<Vorhanden | null> {
+export async function vorhandenes(
+  db: Database | Transaction,
+  sha256: string,
+  sicht?: Sicht,
+): Promise<Vorhanden | null> {
   const [z] = await db.execute<{ id: string; asn: string; sichtbar: boolean }>(sql`
     select d.id, a.nummer as asn, ${sichtBedingung("d.id", sicht, "few")} as sichtbar
       from dokumente d join archivnummern a on a.dokument_id = d.id
@@ -46,7 +50,7 @@ export async function aufnehmenEinmal(umgebung: Umgebung, eingang: Eingang, sich
   const schon = await vorhandenes(umgebung.db, sha256, sicht);
   if (schon) return { vorhanden: schon };
   await umgebung.speicher.speichern(eingang.bytes);
-  return mitAkteur(umgebung.db, eingang.akteur, async (tx) => {
+  return withActor(umgebung.db, eingang.akteur, async (tx) => {
     await keepFiles(tx, umgebung.speicher, [{ sha256, bytes: eingang.bytes }]);
     const inzwischen = await vorhandenes(tx, sha256, sicht);
     if (inzwischen) return { vorhanden: inzwischen };

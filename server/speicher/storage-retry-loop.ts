@@ -1,8 +1,8 @@
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { retryStorageErrors } from "./original.ts";
 
 /** Dokumente, deren Datei sich nicht lesen ließ, stündlich noch einmal; das erste Mal beim Start des Workers */
-export async function storageRetryLoop(db: Datenbank) {
+export async function storageRetryLoop(db: Database) {
   for (;;) {
     await retryStorageErrors(db).then(
       (count) => count && console.log(`Speicher: ${count} Fehler freigegeben, die Dokumente kommen noch einmal dran`),

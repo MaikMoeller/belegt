@@ -102,7 +102,7 @@ describe.skipIf(!testDatenbankUrl)("Fehlende Mails bei IMAP gegen Postgres", () 
   let t: Awaited<ReturnType<typeof testApp>>;
   let cookie: string;
   beforeAll(async () => {
-    t = await testApp({ oeffnen: imapOeffnen });
+    t = await testApp({ openMailbox: imapOeffnen });
     cookie = (await t.registrieren("a@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());

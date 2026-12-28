@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { benachrichtigungen, user } from "../db/schema.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { notificationsTable, user } from "../db/schema.ts";
 import { type Lage, type Meldung, meldungenSammeln } from "./anlaesse.ts";
 import { laden as einstellungenLaden } from "./einstellungen.ts";
 import type { Versender } from "./versand.ts";
@@ -17,14 +17,14 @@ const AKTEUR = "system:benachrichtigungen";
 const WIEDERHOLEN_MS = 3_600_000;
 
 export interface Umgebung {
-  db: Datenbank;
+  db: Database;
   versender: Versender;
   /** Adresse von Belegt für die Links (BETTER_AUTH_URL) */
   basisUrl: string;
 }
 
 /** Inhaber (wenn eingestellt) und weitere Empfänger, ohne doppelte */
-async function empfaengerLaden(db: Datenbank, anInhaber: boolean, weitere: string[]): Promise<string[]> {
+async function empfaengerLaden(db: Database, anInhaber: boolean, weitere: string[]): Promise<string[]> {
   const inhaber = anInhaber
     ? await db
         .select({ email: user.email })
@@ -35,18 +35,18 @@ async function empfaengerLaden(db: Datenbank, anInhaber: boolean, weitere: strin
 }
 
 /** Ob dieselbe Meldung im selben Zustand schon hinausging (oder vor kurzem scheiterte) */
-async function schonGemeldet(db: Datenbank, m: Meldung, jetzt: Date): Promise<boolean> {
+async function schonGemeldet(db: Database, m: Meldung, jetzt: Date): Promise<boolean> {
   const [letzte] = await db
-    .select({ am: benachrichtigungen.gesendetAm, ok: benachrichtigungen.ok })
-    .from(benachrichtigungen)
+    .select({ am: notificationsTable.gesendetAm, ok: notificationsTable.ok })
+    .from(notificationsTable)
     .where(
       and(
-        eq(benachrichtigungen.anlass, m.anlass),
-        eq(benachrichtigungen.zustand, m.zustand),
-        gt(benachrichtigungen.gesendetAm, new Date(jetzt.getTime() - (m.abstandStunden ?? 24) * 3_600_000)),
+        eq(notificationsTable.anlass, m.anlass),
+        eq(notificationsTable.zustand, m.zustand),
+        gt(notificationsTable.gesendetAm, new Date(jetzt.getTime() - (m.abstandStunden ?? 24) * 3_600_000)),
       ),
     )
-    .orderBy(desc(benachrichtigungen.gesendetAm))
+    .orderBy(desc(notificationsTable.gesendetAm))
     .limit(1);
   if (!letzte) return false;
   return letzte.ok || jetzt.getTime() - letzte.am.getTime() < WIEDERHOLEN_MS;
@@ -75,8 +75,8 @@ export async function senden(
     .versender({ an: eintrag.empfaenger, betreff: eintrag.betreff, text })
     .then(() => null)
     .catch((err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300));
-  await mitAkteur(u.db, AKTEUR, (tx) =>
-    tx.insert(benachrichtigungen).values({ ...eintrag, gesendetAm: am, ok: fehler === null, fehler }),
+  await withActor(u.db, AKTEUR, (tx) =>
+    tx.insert(notificationsTable).values({ ...eintrag, gesendetAm: am, ok: fehler === null, fehler }),
   );
   return fehler;
 }
@@ -129,10 +129,10 @@ export async function testmail(u: Umgebung): Promise<{ empfaenger: string[]; feh
 }
 
 /** Die letzten gesendeten Benachrichtigungen für die Seite */
-export async function protokoll(db: Datenbank, limit = 50) {
+export async function protokoll(db: Database, limit = 50) {
   return db
     .select()
-    .from(benachrichtigungen)
-    .orderBy(desc(benachrichtigungen.gesendetAm), desc(benachrichtigungen.id))
+    .from(notificationsTable)
+    .orderBy(desc(notificationsTable.gesendetAm), desc(notificationsTable.id))
     .limit(limit);
 }

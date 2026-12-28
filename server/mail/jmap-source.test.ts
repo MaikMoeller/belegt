@@ -55,7 +55,7 @@ describe.skipIf(!testDatenbankUrl)("JMAP-Abruf unter Störungen", () => {
     (await t.sql`select betreff from mails where betreff in ${t.sql(subjects)}`).map((m) => m.betreff as string);
 
   beforeAll(async () => {
-    t = await testApp({ oeffnen: noImap, abfragen: (url, init) => current.request(url, init) });
+    t = await testApp({ openMailbox: noImap, fetchRequest: (url, init) => current.request(url, init) });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());

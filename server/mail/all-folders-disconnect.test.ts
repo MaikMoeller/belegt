@@ -10,7 +10,7 @@ describe.skipIf(!testDatenbankUrl)("Alle Ordner nach einem Verbindungsabbruch", 
   let t: Awaited<ReturnType<typeof testApp>>;
   let cookie: string;
   beforeAll(async () => {
-    t = await testApp({ oeffnen: p.oeffnen });
+    t = await testApp({ openMailbox: p.oeffnen });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(() => t?.aufraeumen());

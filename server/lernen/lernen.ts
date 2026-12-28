@@ -1,8 +1,8 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import type { LearnedSuggestion } from "../../shared/api/documents.ts";
 import type { RetentionKind } from "../../shared/retention.ts";
-import type { Datenbank } from "../db/client.ts";
-import { dokumenttypen, klassifikator, korrespondenten, tags } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import { classifierTable, correspondentsTable, documentTypesTable, tags } from "../db/schema.ts";
 import { attributeJoins, attributeText, textFor } from "../matching/attributes.ts";
 import { hasHiddenMail, type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 import { type Beispiel, lernen, type Modell, type Treffer, vorhersagen, woerterAus } from "./klassifikator.ts";
@@ -18,7 +18,7 @@ import { type Beispiel, lernen, type Modell, type Treffer, vorhersagen, woerterA
 const MAX_BEISPIELE = 5000;
 
 /** Stand, aus dem gelernt wurde: der letzte Eintrag im Audit-Log (Einordnungen, Ordnung, Regeln, Löschungen) */
-async function aktuellerStand(db: Datenbank): Promise<{ stand: string; loeschungen: number }> {
+async function aktuellerStand(db: Database): Promise<{ stand: string; loeschungen: number }> {
   const [z] = await db.execute<{ seq: string | null; loeschungen: string }>(sql`
     select (select max(seq) from audit_log)::text as seq,
            (select count(*) from loeschungen where bestaetigt_am is not null) as loeschungen`);
@@ -26,7 +26,7 @@ async function aktuellerStand(db: Datenbank): Promise<{ stand: string; loeschung
 }
 
 /** Eingeordnete, nicht gelöschte Dokumente mit Art und den Korrespondenten, Typen und Tags, die „automatisch“ lernen */
-async function beispieleLaden(db: Datenbank): Promise<Beispiel[]> {
+async function beispieleLaden(db: Database): Promise<Beispiel[]> {
   const zeilen = await db.execute<{
     text: string;
     art: string;
@@ -65,38 +65,38 @@ async function beispieleLaden(db: Datenbank): Promise<Beispiel[]> {
  * Postgres das Modell (belegt_klassifikator_aktuell); der nächste Lauf lernt ohne das Dokument.
  */
 export async function klassifikatorLernen(
-  db: Datenbank,
+  db: Database,
   { immer = false }: { immer?: boolean } = {},
 ): Promise<{ gelernt: boolean; beispiele: number }> {
   const { stand, loeschungen } = await aktuellerStand(db);
-  const [bisher] = await db.select({ stand: klassifikator.stand }).from(klassifikator);
+  const [bisher] = await db.select({ stand: classifierTable.stand }).from(classifierTable);
   if (!immer && bisher?.stand === stand) return { gelernt: false, beispiele: 0 };
   const beispiele = await beispieleLaden(db);
   const modell = lernen(beispiele);
   if (!modell) {
-    await db.delete(klassifikator);
+    await db.delete(classifierTable);
     return { gelernt: false, beispiele: beispiele.length };
   }
   const zeile = { id: 1, modell, beispiele: beispiele.length, stand, loeschungen, trainiertAm: new Date() };
   const geschrieben = await db
-    .insert(klassifikator)
+    .insert(classifierTable)
     .values(zeile)
-    .onConflictDoUpdate({ target: klassifikator.id, set: zeile })
-    .returning({ id: klassifikator.id });
+    .onConflictDoUpdate({ target: classifierTable.id, set: zeile })
+    .returning({ id: classifierTable.id });
   return { gelernt: geschrieben.length > 0, beispiele: beispiele.length };
 }
 
 /** Das Modell, je Prozess einmal je Training geladen */
 let zwischenspeicher: { am: number; modell: Modell } | null = null;
 
-async function modellLaden(db: Datenbank): Promise<Modell | null> {
-  const [z] = await db.select({ am: klassifikator.trainiertAm }).from(klassifikator);
+async function modellLaden(db: Database): Promise<Modell | null> {
+  const [z] = await db.select({ am: classifierTable.trainiertAm }).from(classifierTable);
   if (!z) {
     zwischenspeicher = null;
     return null;
   }
   if (zwischenspeicher?.am !== z.am.getTime()) {
-    const [voll] = await db.select({ modell: klassifikator.modell }).from(klassifikator);
+    const [voll] = await db.select({ modell: classifierTable.modell }).from(classifierTable);
     if (!voll) return null;
     zwischenspeicher = { am: z.am.getTime(), modell: voll.modell as Modell };
   }
@@ -113,7 +113,7 @@ const erklaerung = ({ sicherheit, anzahl, woerter }: Treffer): Erklaerung => ({ 
  * Was der Klassifikator für ein Dokument vorschlägt, mit heutigen Namen. Korrespondenten, Typen und Tags, die es nicht
  * mehr gibt oder die nicht mehr „automatisch“ lernen, fallen weg. null ohne Modell oder ohne Vorschlag.
  */
-export async function gelerntVorschlagZu(db: Datenbank, dokumentId: string): Promise<GelernterVorschlag | null> {
+export async function gelerntVorschlagZu(db: Database, dokumentId: string): Promise<GelernterVorschlag | null> {
   const modell = await modellLaden(db);
   if (!modell) return null;
   const text = await textFor(db, dokumentId);
@@ -123,15 +123,15 @@ export async function gelerntVorschlagZu(db: Datenbank, dokumentId: string): Pro
   const [k, ty, t] = await Promise.all([
     v.korrespondent
       ? db
-          .select({ id: korrespondenten.id, name: korrespondenten.name })
-          .from(korrespondenten)
-          .where(sql`${eq(korrespondenten.id, v.korrespondent.wert)} and ${auto}`)
+          .select({ id: correspondentsTable.id, name: correspondentsTable.name })
+          .from(correspondentsTable)
+          .where(sql`${eq(correspondentsTable.id, v.korrespondent.wert)} and ${auto}`)
       : [],
     v.dokumenttyp
       ? db
-          .select({ id: dokumenttypen.id, name: dokumenttypen.name })
-          .from(dokumenttypen)
-          .where(sql`${eq(dokumenttypen.id, v.dokumenttyp.wert)} and ${auto}`)
+          .select({ id: documentTypesTable.id, name: documentTypesTable.name })
+          .from(documentTypesTable)
+          .where(sql`${eq(documentTypesTable.id, v.dokumenttyp.wert)} and ${auto}`)
       : [],
     v.tags.length
       ? db
@@ -161,7 +161,7 @@ export async function gelerntVorschlagZu(db: Datenbank, dokumentId: string): Pro
  * Sicht nicht sieht, fallen die Wörter weg, denn sie können aus Absender und Betreff der Mail stammen (attributeText)
  */
 export async function gelerntInSicht(
-  db: Datenbank,
+  db: Database,
   dokumentId: string,
   v: GelernterVorschlag | null,
   sicht: Sicht | undefined,
@@ -208,9 +208,9 @@ export async function gelerntInSicht(
 }
 
 /** Wann und aus wie vielen Dokumenten zuletzt gelernt wurde (Verfahrensdokumentation); null ohne Modell */
-export async function klassifikatorStand(db: Datenbank): Promise<{ am: Date; beispiele: number } | null> {
+export async function klassifikatorStand(db: Database): Promise<{ am: Date; beispiele: number } | null> {
   const [z] = await db
-    .select({ am: klassifikator.trainiertAm, beispiele: klassifikator.beispiele })
-    .from(klassifikator);
+    .select({ am: classifierTable.trainiertAm, beispiele: classifierTable.beispiele })
+    .from(classifierTable);
   return z ?? null;
 }

@@ -6,7 +6,7 @@ import { TOO_MANY_MAIL_FILTERS } from "../../shared/mail-search.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { ansichtZu, hatAnsicht } from "../ansicht/ansicht.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
-import type { Angemeldet } from "../auth.ts";
+import type { AuthenticatedUser } from "../auth.ts";
 import { MAIL_ARCHIVE_UPLOAD } from "../documents/mail-archive.ts";
 import { anzahl, laden, listen, verlauf, vormalsAnders } from "../dokumente/dokumente.ts";
 import { aufnehmenEinmal, sha256Von, type Vorhanden, vorhandenes } from "../dokumente/doppelt.ts";
@@ -48,22 +48,22 @@ import { isHiddenArchive } from "./archive-upload.ts";
 
 import {
   type App,
-  type AppUmgebung,
+  type AppEnvironment,
   akteur,
-  dateinameKodiert,
+  encodeFileName,
   heute,
   Id,
+  isOwner,
   MAX_UPLOAD,
-  nurInhaber,
   readForm,
-} from "./gemeinsam.ts";
+} from "./common.ts";
 import { originalRoute } from "./original.ts";
 
 /** Wie beim Verlauf: Prüfer sehen keine Notizen, Mitarbeiter nur Ableitungen in ihrer Sicht */
-const nachweisSicht = (n: Angemeldet) => ({
+const nachweisSicht = (n: AuthenticatedUser) => ({
   notizen: !n.zeitraum,
   sicht: sichtVon(n),
-  mailboxes: nurInhaber(n),
+  mailboxes: isOwner(n),
 });
 
 /** Nummer einer Seite der Liste, ab 1 */
@@ -77,7 +77,7 @@ type ListQuery = Parameters<typeof listen>[1];
 
 /** Eine Seite der Liste mit der Trefferzahl; mit zu vielen Angaben zu Mails nur deren Meldung */
 async function listPage(
-  db: AppUmgebung["db"],
+  db: AppEnvironment["db"],
   query: Parameters<typeof anzahl>[1],
   page: Pick<ListQuery, "limit" | "versatz" | "sortierung">,
 ) {
@@ -94,7 +94,7 @@ async function listPage(
  * Mehrere Dokumente als ZIP (server/export/selection.ts). GET, damit der Browser die Datei selbst herunterlädt und jede
  * lesende Rolle sie bekommt
  */
-function zipRoute(app: App, umgebung: AppUmgebung) {
+function zipRoute(app: App, umgebung: AppEnvironment) {
   app.get("/api/dokumente/zip", async (c) => {
     const ids = z
       .array(Id)
@@ -118,7 +118,7 @@ function zipRoute(app: App, umgebung: AppUmgebung) {
   });
 }
 
-export function dokumenteRouten(app: App, umgebung: AppUmgebung) {
+export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
   // Teilen kostet CPU: höchstens zwei Stapel zugleich, vier warten. Ungeteilt aufnehmen wäre keine Ausweichlösung,
   // denn ein aufgenommener Stapel bleibt als Original; darüber hinaus antwortet der Upload mit 503
   const teilenTor = begrenzt(2, 4);
@@ -154,7 +154,7 @@ export function dokumenteRouten(app: App, umgebung: AppUmgebung) {
       const name = datei.name || "scan.pdf";
       const geteilt = await teilenTor(async () => ({
         teile: await dateiTeilen(bytes, name, {
-          code: umgebung.trennblattCode ?? TRENNBLATT_CODE,
+          code: umgebung.separatorSheetCode ?? TRENNBLATT_CODE,
           zeitlimit: 2 * 60_000,
         }).catch(() => null),
       }));
@@ -177,7 +177,7 @@ export function dokumenteRouten(app: App, umgebung: AppUmgebung) {
 
   /** Ein Trennblatt zum Ausdrucken: Belegt teilt gescannte Stapel an dieser Seite */
   app.get("/api/trennblatt.pdf", async (c) =>
-    c.body(new Uint8Array(await trennblattPdf(umgebung.trennblattCode ?? TRENNBLATT_CODE)), 200, {
+    c.body(new Uint8Array(await trennblattPdf(umgebung.separatorSheetCode ?? TRENNBLATT_CODE)), 200, {
       "Content-Type": "application/pdf",
       "Content-Disposition": "attachment; filename=trennblatt.pdf",
     }),
@@ -322,7 +322,7 @@ export function dokumenteRouten(app: App, umgebung: AppUmgebung) {
     const name = `${(dokument.dateiname ?? dokument.sha256).replace(/\.[^.]*$/, "")} (Ansicht).pdf`;
     return c.body(new Uint8Array(pdf), 200, {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename*=UTF-8''${dateinameKodiert(name)}`,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeFileName(name)}`,
       "X-Content-Type-Options": "nosniff",
     });
   });
@@ -339,7 +339,7 @@ export function dokumenteRouten(app: App, umgebung: AppUmgebung) {
     const name = `${(dokument.dateiname ?? dokument.sha256).replace(/\.[^.]*$/, "")} (durchsuchbar).pdf`;
     return c.body(new Uint8Array(pdf), 200, {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename*=UTF-8''${dateinameKodiert(name)}`,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeFileName(name)}`,
       "X-Content-Type-Options": "nosniff",
     });
   });

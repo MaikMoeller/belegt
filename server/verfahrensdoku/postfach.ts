@@ -1,6 +1,6 @@
 import type { CompanyMailboxes } from "../../shared/api/operations.ts";
 import { countLabel } from "../../shared/count.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { type QuelleOhneGeheimnis, listen as quellenListen } from "../mail/abruf.ts";
 import { loadCompanyMailboxes } from "../mail/company-access.ts";
 import { COMPANY_PROVIDERS, type CompanyProvider } from "../mail/company-providers.ts";
@@ -79,7 +79,7 @@ function companyMailboxParagraph({ zugang, postfaecher }: CompanyMailboxes): str
 
 /** Absätze und Liste der Postfächer für „2. Erfassung“; ein leerer Absatz entfällt dort */
 export async function describeMailboxes(
-  db: Datenbank,
+  db: Database,
   abrufMinuten: number,
 ): Promise<{ absaetze: string[]; liste: string[] }> {
   const [quellen, firma] = await Promise.all([

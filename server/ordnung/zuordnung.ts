@@ -1,16 +1,16 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { BulkResult, Organization } from "../../shared/api/organization.ts";
-import { mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import {
-  dokumentDokumenttypen,
-  dokumente,
-  dokumentKorrespondenten,
-  dokumentTags,
-  dokumenttypen,
-  feldwerte,
-  korrespondenten,
+  correspondentsTable,
+  documentCorrespondentsTable,
+  documentDocumentTypesTable,
+  documentsTable,
+  documentTagsTable,
+  documentTypesTable,
+  fieldValuesTable,
   tags,
 } from "../db/schema.ts";
 import { aktuelle, EinordnungEingabe, einordnenIn } from "../einordnung/einordnung.ts";
@@ -63,25 +63,25 @@ export const Sammlung = z.intersection(z.object({ ids: z.array(Id).min(1).max(50
 export type Ordnung = Organization;
 
 /** Tags, Dokumenttyp, Korrespondent und Feldwerte eines Dokuments */
-export async function ordnungZu(db: Datenbank, dokumentId: string): Promise<Ordnung> {
+export async function ordnungZu(db: Database, dokumentId: string): Promise<Ordnung> {
   const [t, typ, korr, werte, alleFelder] = await Promise.all([
     db
       .select({ id: tags.id, name: tags.name, farbe: tags.farbe })
-      .from(dokumentTags)
-      .innerJoin(tags, eq(tags.id, dokumentTags.tagId))
-      .where(eq(dokumentTags.dokumentId, dokumentId))
+      .from(documentTagsTable)
+      .innerJoin(tags, eq(tags.id, documentTagsTable.tagId))
+      .where(eq(documentTagsTable.dokumentId, dokumentId))
       .orderBy(sql`lower(${tags.name})`),
     db
-      .select({ id: dokumenttypen.id, name: dokumenttypen.name, vorgabeArt: dokumenttypen.vorgabeArt })
-      .from(dokumentDokumenttypen)
-      .innerJoin(dokumenttypen, eq(dokumenttypen.id, dokumentDokumenttypen.dokumenttypId))
-      .where(eq(dokumentDokumenttypen.dokumentId, dokumentId)),
+      .select({ id: documentTypesTable.id, name: documentTypesTable.name, vorgabeArt: documentTypesTable.vorgabeArt })
+      .from(documentDocumentTypesTable)
+      .innerJoin(documentTypesTable, eq(documentTypesTable.id, documentDocumentTypesTable.dokumenttypId))
+      .where(eq(documentDocumentTypesTable.dokumentId, dokumentId)),
     db
-      .select({ id: korrespondenten.id, name: korrespondenten.name })
-      .from(dokumentKorrespondenten)
-      .innerJoin(korrespondenten, eq(korrespondenten.id, dokumentKorrespondenten.korrespondentId))
-      .where(eq(dokumentKorrespondenten.dokumentId, dokumentId)),
-    db.select().from(feldwerte).where(eq(feldwerte.dokumentId, dokumentId)),
+      .select({ id: correspondentsTable.id, name: correspondentsTable.name })
+      .from(documentCorrespondentsTable)
+      .innerJoin(correspondentsTable, eq(correspondentsTable.id, documentCorrespondentsTable.korrespondentId))
+      .where(eq(documentCorrespondentsTable.dokumentId, dokumentId)),
+    db.select().from(fieldValuesTable).where(eq(fieldValuesTable.dokumentId, dokumentId)),
     felderListen(db),
   ]);
   const wertJeFeld = new Map(werte.map((w) => [w.feldId, w]));
@@ -98,7 +98,7 @@ export async function ordnungZu(db: Datenbank, dokumentId: string): Promise<Ordn
 }
 
 /** Prüft eine Änderung vorab: Tags, Typ und Felder gibt es, jeder Wert passt zu seinem Feld */
-async function vorbereiten(tx: Tx, a: Aenderung) {
+async function vorbereiten(tx: Transaction, a: Aenderung) {
   const ids = [...new Set([...a.tagsHinzu, ...a.tagsWeg])];
   if (ids.length) {
     const da = await tx.select({ id: tags.id }).from(tags).where(inArray(tags.id, ids));
@@ -106,16 +106,16 @@ async function vorbereiten(tx: Tx, a: Aenderung) {
   }
   if (a.dokumenttyp) {
     const [typ] = await tx
-      .select({ id: dokumenttypen.id })
-      .from(dokumenttypen)
-      .where(eq(dokumenttypen.id, a.dokumenttyp));
+      .select({ id: documentTypesTable.id })
+      .from(documentTypesTable)
+      .where(eq(documentTypesTable.id, a.dokumenttyp));
     if (!typ) throw konflikt("Unbekannter Dokumenttyp");
   }
   if (a.korrespondent) {
     const [k] = await tx
-      .select({ id: korrespondenten.id })
-      .from(korrespondenten)
-      .where(eq(korrespondenten.id, a.korrespondent));
+      .select({ id: correspondentsTable.id })
+      .from(correspondentsTable)
+      .where(eq(correspondentsTable.id, a.korrespondent));
     if (!k) throw konflikt("Unbekannter Korrespondent");
   }
   const jeId = new Map<string, Feld>((await felderListen(tx)).map((f) => [f.id, f]));
@@ -145,7 +145,7 @@ function meldung(err: unknown): string {
   return "Nicht möglich";
 }
 
-async function eingangstag(tx: Tx, id: string): Promise<string | null> {
+async function eingangstag(tx: Transaction, id: string): Promise<string | null> {
   const [d] = await tx.execute<{ tag: string }>(
     sql`select (eingegangen_am at time zone 'Europe/Berlin')::date::text as tag from dokumente where id = ${id}`,
   );
@@ -154,7 +154,7 @@ async function eingangstag(tx: Tx, id: string): Promise<string | null> {
 
 /** Wendet eine geprüfte Änderung auf ein Dokument an */
 async function anwenden(
-  tx: Tx,
+  tx: Transaction,
   id: string,
   a: Aenderung,
   werte: Awaited<ReturnType<typeof vorbereiten>>,
@@ -163,33 +163,36 @@ async function anwenden(
   const tag = await eingangstag(tx, id);
   if (!tag) throw new Error("Nicht gefunden");
   if (a.tagsWeg.length)
-    await tx.delete(dokumentTags).where(and(eq(dokumentTags.dokumentId, id), inArray(dokumentTags.tagId, a.tagsWeg)));
+    await tx
+      .delete(documentTagsTable)
+      .where(and(eq(documentTagsTable.dokumentId, id), inArray(documentTagsTable.tagId, a.tagsWeg)));
   for (const tagId of a.tagsHinzu)
-    await tx.insert(dokumentTags).values({ dokumentId: id, tagId }).onConflictDoNothing();
-  if (a.dokumenttyp === null) await tx.delete(dokumentDokumenttypen).where(eq(dokumentDokumenttypen.dokumentId, id));
+    await tx.insert(documentTagsTable).values({ dokumentId: id, tagId }).onConflictDoNothing();
+  if (a.dokumenttyp === null)
+    await tx.delete(documentDocumentTypesTable).where(eq(documentDocumentTypesTable.dokumentId, id));
   else if (a.dokumenttyp)
     await tx
-      .insert(dokumentDokumenttypen)
+      .insert(documentDocumentTypesTable)
       .values({ dokumentId: id, dokumenttypId: a.dokumenttyp })
       .onConflictDoUpdate({
-        target: dokumentDokumenttypen.dokumentId,
+        target: documentDocumentTypesTable.dokumentId,
         set: { dokumenttypId: a.dokumenttyp, geaendertAm: sql`now()` },
         // Gleicher Typ: keine Änderung, kein Eintrag im Audit-Log
-        setWhere: sql`${dokumentDokumenttypen.dokumenttypId} is distinct from excluded.dokumenttyp_id`,
+        setWhere: sql`${documentDocumentTypesTable.dokumenttypId} is distinct from excluded.dokumenttyp_id`,
       });
   if (a.korrespondent && !(await isListed(tx, a.korrespondent, sicht, id))) throw nurFuerInhaber(NEUER_KORRESPONDENT);
   if (a.korrespondent !== undefined) await korrespondentSetzen(tx, id, a.korrespondent);
   for (const { feldId, spalten } of werte) {
-    const wo = and(eq(feldwerte.dokumentId, id), eq(feldwerte.feldId, feldId));
-    if (!spalten) await tx.delete(feldwerte).where(wo);
+    const wo = and(eq(fieldValuesTable.dokumentId, id), eq(fieldValuesTable.feldId, feldId));
+    if (!spalten) await tx.delete(fieldValuesTable).where(wo);
     else
       await tx
-        .insert(feldwerte)
+        .insert(fieldValuesTable)
         .values({ dokumentId: id, feldId, ...spalten })
         .onConflictDoUpdate({
-          target: [feldwerte.dokumentId, feldwerte.feldId],
+          target: [fieldValuesTable.dokumentId, fieldValuesTable.feldId],
           set: { ...spalten, geaendertAm: sql`now()` },
-          setWhere: sql`(${feldwerte.wertText}, ${feldwerte.wertZahl}, ${feldwerte.wertDatum}, ${feldwerte.wertBool})
+          setWhere: sql`(${fieldValuesTable.wertText}, ${fieldValuesTable.wertZahl}, ${fieldValuesTable.wertDatum}, ${fieldValuesTable.wertBool})
             is distinct from (excluded.wert_text, excluded.wert_zahl, excluded.wert_datum, excluded.wert_bool)`,
         });
   }
@@ -211,7 +214,7 @@ async function anwenden(
  * Eine ungültige Änderung (unbekannter Tag, falscher Wert) wirft vorab einen Konflikt.
  */
 export async function sammeln(
-  db: Datenbank,
+  db: Database,
   ids: string[],
   a: Aenderung,
   akteur: string,
@@ -221,12 +224,12 @@ export async function sammeln(
   const ergebnisse: Ergebnis[] = [];
   const zurueck = Symbol("zurück");
   try {
-    await mitAkteur(db, akteur, async (tx) => {
+    await withActor(db, akteur, async (tx) => {
       const werte = await vorbereiten(tx, a);
       for (const id of [...new Set(ids)]) {
         try {
           const r = await tx.transaction((sp) =>
-            changeWithinScope(sp as Tx, id, sicht, () => anwenden(sp as Tx, id, a, werte, sicht)),
+            changeWithinScope(sp as Transaction, id, sicht, () => anwenden(sp as Transaction, id, a, werte, sicht)),
           );
           ergebnisse.push({ id, ok: true, eingeordnet: r.eingeordnet });
         } catch (err) {
@@ -243,16 +246,16 @@ export async function sammeln(
 }
 
 /** Prüft eine Änderung, ohne sie anzuwenden (Aktionen eines Workflows beim Anlegen); wirft einen Konflikt */
-export async function aenderungPruefen(tx: Tx, a: Aenderung): Promise<void> {
+export async function aenderungPruefen(tx: Transaction, a: Aenderung): Promise<void> {
   await vorbereiten(tx, a);
 }
 
 /** Wendet eine Änderung in einer laufenden Transaktion mit Akteur auf ein Dokument an (Aktionen eines Workflows) */
-export async function aenderungAnwenden(tx: Tx, id: string, a: Aenderung): Promise<{ eingeordnet: boolean }> {
+export async function aenderungAnwenden(tx: Transaction, id: string, a: Aenderung): Promise<{ eingeordnet: boolean }> {
   return anwenden(tx, id, a, await vorbereiten(tx, a));
 }
 
 /** Ob ein Dokument existiert (für 404 vor einer Änderung) */
-export async function gibtEs(db: Datenbank, id: string): Promise<boolean> {
-  return (await db.select({ id: dokumente.id }).from(dokumente).where(eq(dokumente.id, id))).length > 0;
+export async function gibtEs(db: Database, id: string): Promise<boolean> {
+  return (await db.select({ id: documentsTable.id }).from(documentsTable).where(eq(documentsTable.id, id))).length > 0;
 }

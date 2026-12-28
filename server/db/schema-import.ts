@@ -13,7 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { RetentionKind } from "../../shared/retention.ts";
-import { dokumente } from "./schema.ts";
+import { documentsTable } from "./schema.ts";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
@@ -24,7 +24,7 @@ const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
  */
 
 /** Eine Instanz von Paperless-ngx, aus der der Worker über die REST-API importiert; das Token nur verschlüsselt */
-export const paperlessQuellen = pgTable(
+export const paperlessSourcesTable = pgTable(
   "paperless_quellen",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -44,12 +44,12 @@ export const paperlessQuellen = pgTable(
  * Ein Lauf: über die API einer Quelle oder aus einem hochgeladenen Export (ZIP im Importordner). Der Worker setzt den
  * Stand; abbrechen bittet ihn, nach dem laufenden Dokument aufzuhören. Die Zahlen stehen in import_eintraege.
  */
-export const importe = pgTable(
+export const importRunsTable = pgTable(
   "importe",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     art: text("art", { enum: ["api", "export"] }).notNull(),
-    quelleId: uuid("quelle_id").references(() => paperlessQuellen.id),
+    quelleId: uuid("quelle_id").references(() => paperlessSourcesTable.id),
     /** Name der hochgeladenen Datei (Export) */
     dateiname: text("dateiname"),
     status: text("status", { enum: ["wartet", "laeuft", "fertig", "abgebrochen", "fehler"] })
@@ -81,16 +81,16 @@ export const importe = pgTable(
  * Vorschlag für die Einordnung. pruefsumme ist die aus Paperless-ngx (MD5 oder SHA-256), sha256 die des geladenen
  * Originals.
  */
-export const importEintraege = pgTable(
+export const importEntriesTable = pgTable(
   "import_eintraege",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     importId: uuid("import_id")
       .notNull()
-      .references(() => importe.id),
+      .references(() => importRunsTable.id),
     paperlessId: integer("paperless_id").notNull(),
     ergebnis: text("ergebnis", { enum: ["uebernommen", "doppelt", "fehler"] }).notNull(),
-    dokumentId: uuid("dokument_id").references(() => dokumente.id),
+    dokumentId: uuid("dokument_id").references(() => documentsTable.id),
     pruefsumme: text("pruefsumme"),
     sha256: text("sha256"),
     grund: text("grund"),
@@ -112,7 +112,7 @@ export const importEintraege = pgTable(
  * Dokumenttyp oder Tag aus Paperless-ngx (Name, ohne Groß- und Kleinschreibung) → Art: Ein passendes Dokument wird beim
  * Import gleich eingeordnet. Freiwillig fehlt, denn dafür braucht es ein Datum.
  */
-export const importZuordnungen = pgTable(
+export const importMappingsTable = pgTable(
   "import_zuordnungen",
   {
     id: uuid("id").primaryKey().defaultRandom(),

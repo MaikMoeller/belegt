@@ -1,8 +1,14 @@
 import { sha256Of } from "@speicherstadt/gobd-kern/dateispeicher";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { isReturnFolder, RETURN_FOLDER } from "../../shared/api/documents.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import { dokumente, mails, postfachAktionen, postfachMails, quellen } from "../db/schema.ts";
+import { withActor } from "../db/actor.ts";
+import {
+  documentsTable,
+  emailsTable,
+  mailboxActionsTable,
+  mailboxMessagesTable,
+  mailboxSourcesTable,
+} from "../db/schema.ts";
 import type { Umgebung } from "../dokumente/dokumente.ts";
 import { type AbrufOptionen, type Oeffnen, type Ordner, quellenAkteur, type Zugang, zugangZu } from "./abruf.ts";
 import type { MailboxMessageAddress } from "./actions.ts";
@@ -30,8 +36,8 @@ export interface Bearbeiten {
  * (postfach_aktionen, wächst nur an); ein Fehler wird höchstens MAX_ATTEMPTS-mal wiederholt.
  */
 
-type MailboxSourceRow = typeof quellen.$inferSelect;
-type QueuedMail = typeof postfachMails.$inferSelect;
+type MailboxSourceRow = typeof mailboxSourcesTable.$inferSelect;
+type QueuedMail = typeof mailboxMessagesTable.$inferSelect;
 type ActionOutcome = "ausgefuehrt" | "entfallen" | "fehler";
 
 export const MAX_ATTEMPTS = 5;
@@ -73,22 +79,22 @@ async function loadDueMessages({ db }: Umgebung, q: MailboxSourceRow, now: Date)
   const requiresDeletion = requiresDeletionChecks(q);
   return db
     .select()
-    .from(postfachMails)
+    .from(mailboxMessagesTable)
     .where(
       and(
-        eq(postfachMails.quelleId, q.id),
-        eq(postfachMails.status, "offen"),
-        lte(postfachMails.naechsterVersuch, now),
+        eq(mailboxMessagesTable.quelleId, q.id),
+        eq(mailboxMessagesTable.status, "offen"),
+        lte(mailboxMessagesTable.naechsterVersuch, now),
         requiresDeletion
-          ? lte(postfachMails.archiviertAm, new Date(now.getTime() - q.loeschenWarteStunden * 3_600_000))
+          ? lte(mailboxMessagesTable.archiviertAm, new Date(now.getTime() - q.loeschenWarteStunden * 3_600_000))
           : undefined,
         requiresDeletion && q.loeschenNachSperre
-          ? sql`exists (select 1 from objektsperren o where o.sha256 = ${postfachMails.sha256}
+          ? sql`exists (select 1 from objektsperren o where o.sha256 = ${mailboxMessagesTable.sha256}
                          and o.bis >= (${now.toISOString()}::timestamptz at time zone 'Europe/Berlin')::date)`
           : undefined,
       ),
     )
-    .orderBy(asc(postfachMails.erstelltAm), asc(postfachMails.id))
+    .orderBy(asc(mailboxMessagesTable.erstelltAm), asc(mailboxMessagesTable.id))
     .limit(BATCH_SIZE);
 }
 
@@ -99,13 +105,13 @@ async function loadDueMessages({ db }: Umgebung, q: MailboxSourceRow, now: Date)
  */
 async function verifyArchivedMail({ db, speicher }: Umgebung, e: QueuedMail): Promise<Uint8Array> {
   const [d] = await db
-    .select({ sha256: dokumente.sha256 })
-    .from(dokumente)
-    .innerJoin(mails, eq(mails.dokumentId, dokumente.id))
+    .select({ sha256: documentsTable.sha256 })
+    .from(documentsTable)
+    .innerJoin(emailsTable, eq(emailsTable.dokumentId, documentsTable.id))
     .where(
       and(
-        eq(dokumente.id, e.dokumentId),
-        sql`not exists (select 1 from loeschungen l where l.dokument_id = ${dokumente.id} and l.bestaetigt_am is not null)`,
+        eq(documentsTable.id, e.dokumentId),
+        sql`not exists (select 1 from loeschungen l where l.dokument_id = ${documentsTable.id} and l.bestaetigt_am is not null)`,
       ),
     );
   if (!d || d.sha256 !== e.sha256) throw new Error("Die Mail liegt nicht im Archiv");
@@ -141,8 +147,8 @@ async function recordActionOutcome(
         : finalFailure || attempts >= MAX_ATTEMPTS
           ? "fehlgeschlagen"
           : "offen";
-  await mitAkteur(db, actor, async (tx) => {
-    await tx.insert(postfachAktionen).values({
+  await withActor(db, actor, async (tx) => {
+    await tx.insert(mailboxActionsTable).values({
       postfachMailId: e.id,
       quelleId: q.id,
       dokumentId: e.dokumentId,
@@ -156,14 +162,14 @@ async function recordActionOutcome(
       meldung: message,
     });
     await tx
-      .update(postfachMails)
+      .update(mailboxMessagesTable)
       .set({
         status,
         versuche: attempts,
         letzterFehler: result === "fehler" ? message : e.letzterFehler,
         naechsterVersuch: status === "offen" ? new Date(now.getTime() + retryDelay(attempts)) : e.naechsterVersuch,
       })
-      .where(and(eq(postfachMails.id, e.id), eq(postfachMails.status, "offen")));
+      .where(and(eq(mailboxMessagesTable.id, e.id), eq(mailboxMessagesTable.status, "offen")));
   });
 }
 
@@ -173,7 +179,7 @@ async function recordActionOutcome(
  */
 async function assertUnchanged({ db }: Umgebung, q: MailboxSourceRow): Promise<void> {
   await assertActive(db, q.id);
-  const [now] = await db.select().from(quellen).where(eq(quellen.id, q.id));
+  const [now] = await db.select().from(mailboxSourcesTable).where(eq(mailboxSourcesTable.id, q.id));
   const settings = (r: MailboxSourceRow) =>
     JSON.stringify([
       [r.host, r.port, r.benutzer, r.aktion, r.aktionZiel, r.aktionZielPapierkorb],
@@ -299,7 +305,7 @@ export async function runMailboxActions(
   { now = new Date(), ...options }: AbrufOptionen & { now?: Date } = {},
 ): Promise<MailboxActionResult> {
   const result: MailboxActionResult = { ausgefuehrt: 0, entfallen: 0, fehler: 0 };
-  const [q] = await environment.db.select().from(quellen).where(eq(quellen.id, sourceId));
+  const [q] = await environment.db.select().from(mailboxSourcesTable).where(eq(mailboxSourcesTable.id, sourceId));
   if (!q?.aktiv) return result;
   const actor = quellenAkteur(q);
   const processed = new Set<string>();
@@ -312,8 +318,8 @@ export async function runMailboxActions(
   if (q.aktion === "keine") {
     const pending = await environment.db
       .select()
-      .from(postfachMails)
-      .where(and(eq(postfachMails.quelleId, q.id), eq(postfachMails.status, "offen")))
+      .from(mailboxMessagesTable)
+      .where(and(eq(mailboxMessagesTable.quelleId, q.id), eq(mailboxMessagesTable.status, "offen")))
       .limit(BATCH_SIZE);
     for (const e of pending) await record(e, "entfallen", "Keine Aktion mehr eingestellt");
     return result;

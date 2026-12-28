@@ -1,5 +1,5 @@
-import type { Datenbank } from "../db/client.ts";
-import type { quellen } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import type { mailboxSourcesTable } from "../db/schema.ts";
 import { CompanyAccessError } from "./company-access-error.ts";
 import { type GmailOptions, GmailThrottledError, isRefusal, openGmail } from "./gmail.ts";
 import { drainQueue, enqueue, markFetched, SLICE_MS } from "./mail-queue.ts";
@@ -11,7 +11,7 @@ export const GMAIL_READ_ONLY =
 const FULL_LIST_MS = 24 * 3_600_000;
 
 type SourceRow = Pick<
-  typeof quellen.$inferSelect,
+  typeof mailboxSourcesTable.$inferSelect,
   "id" | "benutzer" | "ordner" | "alleOrdner" | "jmapStand" | "vollabgleichAm"
 >;
 
@@ -22,7 +22,7 @@ export interface GmailSteps {
 
 /** Holt neue Mails einer Quelle aus Google Workspace über die Warteschlange (mail-queue.ts) */
 export async function fetchGmailSource(
-  db: Datenbank,
+  db: Database,
   q: SourceRow,
   geheimnis: string,
   { aufnehmen, speichern }: GmailSteps,

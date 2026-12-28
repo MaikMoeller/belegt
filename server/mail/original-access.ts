@@ -1,6 +1,6 @@
 import { canSeeEnvelopes } from "../../shared/roles.ts";
-import type { Angemeldet } from "../auth.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { AuthenticatedUser } from "../auth.ts";
+import type { Database } from "../db/client.ts";
 import { hidesBcc, looksLikeMail } from "./bcc.ts";
 import { journalReportOf } from "./deliveries.ts";
 
@@ -10,7 +10,7 @@ import { journalReportOf } from "./deliveries.ts";
  */
 
 /** Wer das Original bekommen soll; null: Dritte (Link zum Teilen, „Öffnen mit …“, Workflow) */
-export type Reader = Pick<Angemeldet, "role" | "token" | "sichtbereich"> | null;
+export type Reader = Pick<AuthenticatedUser, "role" | "token" | "sichtbereich"> | null;
 
 /** Warum es das Original nicht gibt: ein Journalbericht, oder Blindkopien im Original oder ein unklarer Kopf */
 export type Withheld = "journalbericht" | "bcc";
@@ -32,7 +32,7 @@ const NEVER_MAIL = /^(application\/pdf|image\/)/;
 
 /** Warum reader das Original nicht bekommt; null: Er bekommt es. load holt es nur, wenn das nötig ist */
 export async function originalWithheld(
-  db: Datenbank,
+  db: Database,
   document: { id: string; mimeType: string; dateiname: string | null },
   reader: Reader,
   load: () => Promise<Uint8Array | null>,

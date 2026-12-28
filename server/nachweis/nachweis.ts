@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { type Ereignis, laden, verlauf } from "../dokumente/dokumente.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 
@@ -36,7 +36,7 @@ export interface Nachweis {
   pruefung: { ok: boolean; geprueftAm: string; befunde: number } | null;
 }
 
-async function deletionOf(db: Datenbank, id: string): Promise<Nachweis["loeschung"]> {
+async function deletionOf(db: Database, id: string): Promise<Nachweis["loeschung"]> {
   const l = await fuerDokument(db, id);
   if (!l?.bestaetigtAm || !l.bestaetigtVon) return null;
   const [entry] = await db.execute<{ seq: string }>(sql`
@@ -51,7 +51,7 @@ async function deletionOf(db: Datenbank, id: string): Promise<Nachweis["loeschun
 }
 
 export async function nachweisZu(
-  db: Datenbank,
+  db: Database,
   id: string,
   options: Parameters<typeof verlauf>[2] = {},
 ): Promise<Nachweis | null> {

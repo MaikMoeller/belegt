@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { VersionCheck } from "../../shared/api/health.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { versionCheckSettings, versionCheckState } from "../db/schema.ts";
 import { VERSION } from "../runtime.ts";
 
@@ -81,7 +81,7 @@ export async function fetchNewestVersion(get: Fetch = fetch, { timeoutMs = TIMEO
  * Fragt nach, wenn der Hinweis an ist und der letzte Versuch einen Tag her ist. Der Versuch steht vor der Anfrage in der
  * Datenbank: So fragt auch nach einem Fehler, einem Neustart oder mit zwei Workern niemand öfter.
  */
-export async function checkForUpdate(db: Datenbank, get?: Fetch): Promise<void> {
+export async function checkForUpdate(db: Database, get?: Fetch): Promise<void> {
   const due = await db.execute(sql`
     insert into versionspruefung (id, versucht_am)
     select 1, now() from versionspruefung_einstellungen where id = 1 and an
@@ -98,7 +98,7 @@ export async function checkForUpdate(db: Datenbank, get?: Fetch): Promise<void> 
 
 export const VersionCheckInput = z.object({ an: z.boolean() });
 
-export async function loadVersionCheck(db: Datenbank): Promise<VersionCheck> {
+export async function loadVersionCheck(db: Database): Promise<VersionCheck> {
   const [settings] = await db.select().from(versionCheckSettings).where(eq(versionCheckSettings.id, 1));
   const [last] = settings?.an ? await db.select().from(versionCheckState).where(eq(versionCheckState.id, 1)) : [];
   const newest = last?.neueste;
@@ -111,8 +111,8 @@ export async function loadVersionCheck(db: Datenbank): Promise<VersionCheck> {
 }
 
 /** Schaltet den Hinweis ein oder aus; steht mit Person im Audit-Log */
-export async function saveVersionCheck(db: Datenbank, an: boolean, actor: string): Promise<VersionCheck> {
-  await mitAkteur(db, actor, (tx) =>
+export async function saveVersionCheck(db: Database, an: boolean, actor: string): Promise<VersionCheck> {
+  await withActor(db, actor, (tx) =>
     tx
       .insert(versionCheckSettings)
       .values({ id: 1, an })
@@ -122,7 +122,7 @@ export async function saveVersionCheck(db: Datenbank, an: boolean, actor: string
 }
 
 /** Für Abschnitt 7 der Verfahrensdokumentation: nichts, solange der Hinweis aus ist */
-export async function describeVersionCheck(db: Datenbank): Promise<string[]> {
+export async function describeVersionCheck(db: Database): Promise<string[]> {
   return (await loadVersionCheck(db)).an
     ? [
         "Einmal am Tag fragt der Server bei GitHub (api.github.com) die öffentliche Liste der Versionen von Belegt ab und zeigt dem Inhaber eine neuere an. Übertragen werden dabei keine Angaben zum Betrieb, zur Installation oder zu Dokumenten; GitHub sieht die IP-Adresse des Servers. Updates spielt Belegt nicht selbst ein. Ein- und Ausschalten stehen mit Akteur im Protokoll.",

@@ -1,4 +1,4 @@
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { type Befund, pruefen } from "../dokumente/dokumente.ts";
 
 interface Runs {
@@ -7,14 +7,14 @@ interface Runs {
   /** Der Lauf, der noch nicht begonnen hat */
   waiting?: Promise<Befund[]>;
 }
-const runsByDatabase = new WeakMap<Datenbank, Runs>();
+const runsByDatabase = new WeakMap<Database, Runs>();
 
 /**
  * Prüft Hash-Kette, Kopf und Siegel wie pruefen, aber höchstens einmal zugleich: Jeder Lauf liest das ganze Audit-Log
  * und hält so lange eine Verbindung. Wer während eines Laufs fragt, bekommt mit allen anderen Wartenden den nächsten.
  * Das Ergebnis gilt so immer für einen Lauf, der nach der Frage begann, nie für einen älteren Stand.
  */
-export function sharedCheck(db: Datenbank): Promise<Befund[]> {
+export function sharedCheck(db: Database): Promise<Befund[]> {
   const runs = runsByDatabase.get(db) ?? { last: Promise.resolve() };
   runsByDatabase.set(db, runs);
   if (runs.waiting) return runs.waiting;

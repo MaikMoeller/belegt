@@ -1,8 +1,8 @@
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
-import type { Datenbank } from "../db/client.ts";
-import { dokumenttypen, korrespondenten, tags } from "../db/schema.ts";
+import type { Database } from "../db/client.ts";
+import { correspondentsTable, documentTypesTable, tags } from "../db/schema.ts";
 import { felderListen, feldwertAus, feldwertSpalten, konflikt } from "./ordnung.ts";
 
 /*
@@ -26,23 +26,23 @@ export type OrdnungsVorschlag = z.infer<typeof OrdnungsVorschlag>;
 export type AufgeloesterVorschlag = ResolvedSuggestion;
 
 /** Prüft einen Vorschlag beim Anlegen einer Regel und gibt ihn mit gespeicherten Werten zurück (Betrag in Cent) */
-export async function vorschlagPruefen(db: Datenbank, o: OrdnungsVorschlag): Promise<OrdnungsVorschlag> {
+export async function vorschlagPruefen(db: Database, o: OrdnungsVorschlag): Promise<OrdnungsVorschlag> {
   if (o.tags.length) {
     const da = await db.select({ id: tags.id }).from(tags).where(inArray(tags.id, o.tags));
     if (da.length !== new Set(o.tags).size) throw konflikt("Unbekannter Tag");
   }
   if (o.dokumenttyp) {
     const da = await db
-      .select({ id: dokumenttypen.id })
-      .from(dokumenttypen)
-      .where(inArray(dokumenttypen.id, [o.dokumenttyp]));
+      .select({ id: documentTypesTable.id })
+      .from(documentTypesTable)
+      .where(inArray(documentTypesTable.id, [o.dokumenttyp]));
     if (!da.length) throw konflikt("Unbekannter Dokumenttyp");
   }
   if (o.korrespondent) {
     const da = await db
-      .select({ id: korrespondenten.id })
-      .from(korrespondenten)
-      .where(inArray(korrespondenten.id, [o.korrespondent]));
+      .select({ id: correspondentsTable.id })
+      .from(correspondentsTable)
+      .where(inArray(correspondentsTable.id, [o.korrespondent]));
     if (!da.length) throw konflikt("Unbekannter Korrespondent");
   }
   const jeId = new Map((await felderListen(db)).map((f) => [f.id, f]));
@@ -63,7 +63,7 @@ export async function vorschlagPruefen(db: Datenbank, o: OrdnungsVorschlag): Pro
 }
 
 /** Der Vorschlag mit Namen; Gelöschtes und Werte, die nicht mehr passen (etwa eine entfernte Option), fallen weg */
-export async function vorschlagAufloesen(db: Datenbank, roh: unknown): Promise<AufgeloesterVorschlag | null> {
+export async function vorschlagAufloesen(db: Database, roh: unknown): Promise<AufgeloesterVorschlag | null> {
   const o = OrdnungsVorschlag.safeParse(roh ?? {});
   if (!o.success) return null;
   const { tags: tagIds, dokumenttyp, korrespondent, felder } = o.data;
@@ -73,15 +73,15 @@ export async function vorschlagAufloesen(db: Datenbank, roh: unknown): Promise<A
       : [],
     dokumenttyp
       ? db
-          .select({ id: dokumenttypen.id, name: dokumenttypen.name })
-          .from(dokumenttypen)
-          .where(inArray(dokumenttypen.id, [dokumenttyp]))
+          .select({ id: documentTypesTable.id, name: documentTypesTable.name })
+          .from(documentTypesTable)
+          .where(inArray(documentTypesTable.id, [dokumenttyp]))
       : [],
     korrespondent
       ? db
-          .select({ id: korrespondenten.id, name: korrespondenten.name })
-          .from(korrespondenten)
-          .where(inArray(korrespondenten.id, [korrespondent]))
+          .select({ id: correspondentsTable.id, name: correspondentsTable.name })
+          .from(correspondentsTable)
+          .where(inArray(correspondentsTable.id, [korrespondent]))
       : [],
     felder.length ? felderListen(db) : [],
   ]);

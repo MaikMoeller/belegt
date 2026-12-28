@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { sammeln } from "../ordnung/zuordnung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -127,12 +127,12 @@ describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeo
       mailadressen: ["mia-c@example.org"],
       nurEigeneMails: false,
     };
-    const db = drizzle(t.sql) as unknown as Datenbank;
+    const db = drizzle(t.sql) as unknown as Database;
     const change = { tagsHinzu: [project], tagsWeg: [], felder: [] };
     // Der Inhaber nimmt den Tag weg, seine Transaktion läuft noch, während die Änderung des Mitarbeiters beginnt
     await organize(own.files[0]!, { tagsHinzu: [project] });
     expect(await sichtbareIds(db, [foreign.id], { bereich, nutzerId: "x" })).toEqual(new Set([foreign.id]));
-    const pending = await mitAkteur(t.db, "inhaber", async (tx) => {
+    const pending = await withActor(t.db, "inhaber", async (tx) => {
       await tx.execute(sql`delete from dokument_tags where dokument_id = ${own.files[0]!}`);
       const change1 = sammeln(db, [own.files[0]!], change, "mia", { bereich, nutzerId: "x" });
       await new Promise((ok) => setTimeout(ok, 500));
@@ -185,7 +185,7 @@ describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeo
       if (i) await organize(m.id, { tagsHinzu: [tags[0]!] });
       await mail(message(i ? "mia-g" : "tom", `huelle-${i}`, [eml("innen", r), pdf(`${i}-extra`)]));
     }
-    const db = drizzle(t.sql) as unknown as Datenbank;
+    const db = drizzle(t.sql) as unknown as Database;
     const all = (await t.sql<{ id: string }[]>`select id from dokumente`).map((d) => d.id);
     const pick = (n: number) => tags.filter((_, i) => (n >> i) & 1);
     for (const mailadressen of [[], ["mia-g@example.org"], ["chef@example.org", "x@example.org"]])
@@ -303,7 +303,7 @@ describe.skipIf(!testDatenbankUrl)("Gemeinsame Anhänge gegen Postgres", { timeo
       nutzerId: "x",
       bereich: { tags: [project], dokumenttypen: [], korrespondenten: [], ohneTags: [], ohneOrdnung: false },
     };
-    const db = drizzle(t.sql) as unknown as Datenbank;
+    const db = drizzle(t.sql) as unknown as Database;
     const many = await db.execute<{ id: string }>(
       sql`select d.id from dokumente d where ${sichtBedingung("d.id", sicht)}`,
     );

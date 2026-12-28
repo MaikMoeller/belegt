@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { dokumente, quellen } from "./schema.ts";
+import { documentsTable, mailboxSourcesTable } from "./schema.ts";
 
 /*
  * Aktionen im Postfach nach dem Abholen (server/mail/actions.ts, docs/eingang.md#nach-dem-abholen). Vorbild ist
@@ -24,16 +24,16 @@ import { dokumente, quellen } from "./schema.ts";
  * Eine abgeholte Mail, an der noch eine Aktion aussteht oder ausstand. Eingetragen erst, nachdem die Mail im Archiv liegt
  * (Transaktion festgeschrieben); IMAP über Ordner, UIDVALIDITY und UID, JMAP über die Email-ID. Im Audit-Log.
  */
-export const postfachMails = pgTable(
+export const mailboxMessagesTable = pgTable(
   "postfach_mails",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     quelleId: uuid("quelle_id")
       .notNull()
-      .references(() => quellen.id),
+      .references(() => mailboxSourcesTable.id),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     sha256: text("sha256").notNull(),
     /** Ordner beim Abholen; ändert sich der Ordner der Quelle, gilt die UID weiter für diesen */
     ordner: text("ordner").notNull(),
@@ -67,19 +67,19 @@ export const postfachMails = pgTable(
  * Protokoll jeder Aktion im Postfach: was mit welcher Mail geschah, wann und mit welchem Ergebnis. Wächst nur an
  * (Trigger belegt_append_only) und steht im Audit-Log.
  */
-export const postfachAktionen = pgTable(
+export const mailboxActionsTable = pgTable(
   "postfach_aktionen",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     postfachMailId: uuid("postfach_mail_id")
       .notNull()
-      .references(() => postfachMails.id),
+      .references(() => mailboxMessagesTable.id),
     quelleId: uuid("quelle_id")
       .notNull()
-      .references(() => quellen.id),
+      .references(() => mailboxSourcesTable.id),
     dokumentId: uuid("dokument_id")
       .notNull()
-      .references(() => dokumente.id),
+      .references(() => documentsTable.id),
     aktion: text("aktion", { enum: ["keine", "gelesen", "markieren", "verschieben", "loeschen"] }).notNull(),
     ziel: text("ziel"),
     ordner: text("ordner").notNull(),
@@ -107,7 +107,7 @@ export const gmailMessages = pgTable(
   {
     quelleId: uuid("quelle_id")
       .notNull()
-      .references(() => quellen.id, { onDelete: "cascade" }),
+      .references(() => mailboxSourcesTable.id, { onDelete: "cascade" }),
     gmailId: text("gmail_id").notNull(),
     geholt: boolean("geholt").notNull().default(false),
     /** Vor dem Inhalt die Labels nachsehen */
@@ -130,7 +130,7 @@ export const missingImapMails = pgTable(
   {
     quelleId: uuid("quelle_id")
       .notNull()
-      .references(() => quellen.id, { onDelete: "cascade" }),
+      .references(() => mailboxSourcesTable.id, { onDelete: "cascade" }),
     ordner: text("ordner").notNull(),
     /** Für den Schlüssel: Ein langer Pfad passt in keinen Index */
     ordnerHash: text("ordner_hash").notNull().generatedAlwaysAs(sql`md5(ordner)`),

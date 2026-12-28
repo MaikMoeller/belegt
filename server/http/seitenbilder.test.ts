@@ -6,7 +6,7 @@ import { bildMasse } from "../archivfassung/bildmasse.ts";
 import { pdfLeser } from "../pdf/leser.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
-import { bombePdf, passwortPdf, speicherPdf } from "../test-pdf.ts";
+import { bombPdf, memoryPdf, passwordPdf } from "../test-pdf.ts";
 import { tokenAnlegen, zugangAnlegen } from "../test-zugaenge.ts";
 
 /** Ein PDF mit einer Zeile Text je Seite; der Titel macht jedes zu einer eigenen Datei */
@@ -40,7 +40,7 @@ describe.skipIf(!testDatenbankUrl)("Seiten eines PDFs für die Vorschau, gegen P
       body: JSON.stringify({ art: "beleg", entstanden }),
     });
   beforeAll(async () => {
-    t = await testApp({ pdfLeser: leser });
+    t = await testApp({ pdfReader: leser });
     cookie = (await t.registrieren("anna@example.org")).cookie;
   });
   afterAll(async () => {
@@ -120,7 +120,7 @@ describe.skipIf(!testDatenbankUrl)("Seiten eines PDFs für die Vorschau, gegen P
   });
 
   it("sagt bei einem PDF mit Passwort und bei einem beschädigten, warum es keine Vorschau gibt", async () => {
-    const gesperrt = await hoch(await passwortPdf(), "gesperrt.pdf");
+    const gesperrt = await hoch(await passwordPdf(), "gesperrt.pdf");
     for (const pfad of ["seiten", "seiten/1", "seiten/1/text", "suche?q=Rechnung"]) {
       const res = await als(`/api/dokumente/${gesperrt.id}/${pfad}`);
       expect(res.status, pfad).toBe(422);
@@ -136,7 +136,7 @@ describe.skipIf(!testDatenbankUrl)("Seiten eines PDFs für die Vorschau, gegen P
   });
 
   it("Angriff: Ein PDF, das ewig rechnet, endet an der Zeitgrenze, ohne Server und andere Dokumente aufzuhalten", async () => {
-    const bombe = await hoch(await bombePdf(), "bombe.pdf");
+    const bombe = await hoch(await bombPdf(), "bombe.pdf");
     const gut = await hoch(await pdf("Unbeteiligt"), "gut.pdf");
     const start = Date.now();
     const haengt = als(`/api/dokumente/${bombe.id}/seiten/1?breite=900`);
@@ -235,11 +235,11 @@ describe.skipIf(!testDatenbankUrl)("Speichergrenze des Lesers, gegen Postgres", 
     // der Arbeitsprozess für ein gewöhnliches PDF braucht (gut 100 MiB), und der Auftrag dauert länger als die 100 ms
     // zwischen zwei Messungen: Der Test hängt nicht davon ab, wie schnell der Rechner ist
     const knapp = pdfLeser({ maxMemoryBytes: 256 * 1024 * 1024 });
-    const t = await testApp({ pdfLeser: knapp });
+    const t = await testApp({ pdfReader: knapp });
     try {
       const cookie = (await t.registrieren("anna@example.org")).cookie;
       const f = new FormData();
-      f.append("datei", new File([new Uint8Array(await speicherPdf())], "speicher.pdf"));
+      f.append("datei", new File([new Uint8Array(await memoryPdf())], "speicher.pdf"));
       const d = (await (await t.anfrage("/api/dokumente", { method: "POST", body: f }, cookie)).json()) as {
         id: string;
       };
@@ -295,7 +295,7 @@ describe.skipIf(!testDatenbankUrl)(
   () => {
     it("Angriff: Eine Person hat höchstens 60 Aufträge offen; die Aufträge anderer kommen trotzdem an", async () => {
       const { leser, zustand, frei } = steuerbarerLeser();
-      const t = await testApp({ pdfLeser: leser });
+      const t = await testApp({ pdfReader: leser });
       try {
         const anna = (await t.registrieren("anna@example.org")).cookie;
         const f = new FormData();
@@ -332,7 +332,7 @@ describe.skipIf(!testDatenbankUrl)(
     it("Angriff: Ein PDF, das der Leser als zu groß ablehnt, lädt er einmal, nicht für jede Seite und Breite neu", async () => {
       const { leser, zustand, frei } = steuerbarerLeser();
       frei();
-      const t = await testApp({ pdfLeser: leser });
+      const t = await testApp({ pdfReader: leser });
       try {
         const anna = (await t.registrieren("anna@example.org")).cookie;
         const f = new FormData();
@@ -362,7 +362,7 @@ describe.skipIf(!testDatenbankUrl)(
     it("Was mit 503 und Retry-After abgelehnt ist, geht beim nächsten Versuch wieder an den Leser", async () => {
       const { leser, zustand, frei } = steuerbarerLeser();
       frei();
-      const t = await testApp({ pdfLeser: leser });
+      const t = await testApp({ pdfReader: leser });
       try {
         const anna = (await t.registrieren("anna@example.org")).cookie;
         const f = new FormData();

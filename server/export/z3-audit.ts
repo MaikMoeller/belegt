@@ -1,6 +1,6 @@
 import type { BeschriebeneTabelle } from "@speicherstadt/gobd-kern/beschreibung";
 import { sql } from "drizzle-orm";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import type { ExportDateRange } from "./z3.ts";
 import { columnNames, csvHeader, csvLines } from "./z3-csv.ts";
 import { ORGANIZATION_AUDIT_TABLES } from "./z3-organization.ts";
@@ -87,7 +87,7 @@ export type AuditBlock = { seqs: number[]; documents: string[] };
  * Zeitraum selbst geschah
  */
 export async function selectAuditLog(
-  db: Datenbank,
+  db: Database,
   { von, bis }: ExportDateRange,
   { until, onlyPeriodDocuments }: { until: number; onlyPeriodDocuments: boolean },
 ): Promise<AuditBlock[]> {
@@ -127,7 +127,7 @@ type AuditRow = {
 
 /** protokoll.csv, ein Block nach dem anderen */
 export async function* auditLogCsv(
-  db: Datenbank,
+  db: Database,
   blocks: AuditBlock[],
   { mailboxes }: { mailboxes: boolean },
 ): AsyncGenerator<string> {

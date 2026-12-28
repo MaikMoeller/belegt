@@ -1,5 +1,5 @@
 import { type Anlass, laden } from "../benachrichtigungen/einstellungen.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { describeVersionCheck } from "../version-check/version-check.ts";
 
 /*
@@ -18,7 +18,7 @@ const ANLASS: Record<Anlass, string> = {
   workflow: "fehlgeschlagene Workflows und aufgegebene Weitergaben",
 };
 
-async function benachrichtigungenBeschreiben(db: Datenbank, eingerichtet: boolean): Promise<string> {
+async function benachrichtigungenBeschreiben(db: Database, eingerichtet: boolean): Promise<string> {
   if (!eingerichtet)
     return "Benachrichtigungen per Mail sind nicht eingerichtet (kein SMTP-Server); Fehler von Sicherung, Abruf und Prüfung zeigt Belegt nur auf der Startseite und unter „Prüfung“.";
   const e = await laden(db);
@@ -30,7 +30,7 @@ async function benachrichtigungenBeschreiben(db: Datenbank, eingerichtet: boolea
 }
 
 /** Was Belegt von sich aus meldet, für Abschnitt 7: Mails und, wenn eingeschaltet, neue Versionen */
-export const describeNotices = async (db: Datenbank, mail: boolean): Promise<string[]> => [
+export const describeNotices = async (db: Database, mail: boolean): Promise<string[]> => [
   await benachrichtigungenBeschreiben(db, mail),
   ...(await describeVersionCheck(db)),
 ];

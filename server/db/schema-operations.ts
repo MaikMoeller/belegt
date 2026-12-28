@@ -14,7 +14,7 @@ import {
 
 /**
  * Ergebnis je Lauf des Backup-Containers (deploy/backup): Sicherung oder Test-Restore. Den Eintrag schreibt der
- * Container mit dem Eigentümerzugang; die App liest nur (server/db/rollen.ts). Nur ergänzen, mit Audit-Log.
+ * Container mit dem Eigentümerzugang; die App liest nur (server/db/permissions.ts). Nur ergänzen, mit Audit-Log.
  */
 export const backupStatus = pgTable(
   "backup_status",
@@ -41,9 +41,9 @@ export const backupStatus = pgTable(
 
 /**
  * Benachrichtigungen per Mail (docs/betrieb.md#benachrichtigungen): je Anlass an oder aus mit Schwellen, Empfänger.
- * Genau eine Zeile, protokolliert; die App ändert sie, löscht sie aber nie (server/db/rollen.ts).
+ * Genau eine Zeile, protokolliert; die App ändert sie, löscht sie aber nie (server/db/permissions.ts).
  */
-export const benachrichtigungEinstellungen = pgTable(
+export const notificationSettingsTable = pgTable(
   "benachrichtigung_einstellungen",
   {
     id: smallint("id").primaryKey().default(1),
@@ -62,7 +62,7 @@ export const benachrichtigungEinstellungen = pgTable(
  * Jede gesendete (oder gescheiterte) Benachrichtigung: Anlass, Zustand (zum Entprellen), Empfänger und Betreff, nie der
  * Text. Nur ergänzen, mit Audit-Log.
  */
-export const benachrichtigungen = pgTable(
+export const notificationsTable = pgTable(
   "benachrichtigungen",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
@@ -85,7 +85,7 @@ export const benachrichtigungen = pgTable(
  * der Inhaber auf Wunsch. Die Startseite zeigt den letzten Lauf, statt bei jedem Aufruf zu prüfen. Nur ergänzen, mit
  * Audit-Log.
  */
-export const kettenpruefungen = pgTable(
+export const chainChecksTable = pgTable(
   "kettenpruefungen",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
@@ -108,7 +108,7 @@ export const kettenpruefungen = pgTable(
 
 /**
  * Hinweis auf neue Versionen (docs/betrieb.md#neue-version): ob Belegt danach fragt. Genau eine Zeile, protokolliert; die
- * App ändert sie, löscht sie aber nie (server/db/rollen.ts).
+ * App ändert sie, löscht sie aber nie (server/db/permissions.ts).
  */
 export const versionCheckSettings = pgTable(
   "versionspruefung_einstellungen",

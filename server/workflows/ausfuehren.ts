@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { conditionsMet, type DocumentAttributes, needsText, type WorkflowTrigger } from "../../shared/workflows.ts";
-import { lockAuditLog, mitAkteur, type Tx } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
+import { lockAuditLog, type Transaction, withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
 import { mailBody } from "../db/mail-body.ts";
-import { notizen, webhookEreignisse, weitergaben, workflowLaeufe } from "../db/schema.ts";
+import { forwardingsTable, notesTable, webhookEventsTable, workflowRunsTable } from "../db/schema.ts";
 import { aktuelle, einordnenIn } from "../einordnung/einordnung.ts";
 import { LESBAR } from "../inhalt/inhalt.ts";
 import { ocrVerfuegbar } from "../inhalt/ocr.ts";
@@ -36,7 +36,7 @@ interface Ereignis {
 }
 
 /** Ereignisse, für die noch mindestens ein aktiver Workflow aussteht, älteste zuerst */
-async function offeneEreignisse(db: Datenbank, stapel: number): Promise<Ereignis[]> {
+async function offeneEreignisse(db: Database, stapel: number): Promise<Ereignis[]> {
   const zeilen = await db.execute<{ id: string; dokument_id: string; art: string; zeitpunkt: Date }>(sql`
     select e.id, e.dokument_id, e.art, e.zeitpunkt from webhook_ereignisse e
      where e.art in ('dokument.aufgenommen', 'dokument.eingeordnet')
@@ -56,7 +56,7 @@ async function offeneEreignisse(db: Datenbank, stapel: number): Promise<Ereignis
 }
 
 /** Ob der Text eines Dokuments gelesen ist oder es keinen gibt, den der Worker liest */
-async function textBereit(db: Datenbank, dokumentId: string, ocr: boolean): Promise<boolean> {
+async function textBereit(db: Database, dokumentId: string, ocr: boolean): Promise<boolean> {
   const [z] = await db.execute<{ bereit: boolean }>(sql`
     select not (d.mime_type = any(${ARRAY(LESBAR)}) or (${ocr} and d.mime_type = any(${ARRAY(BILDER)})))
            or exists (select 1 from inhalte i where i.dokument_id = d.id) as bereit
@@ -65,7 +65,11 @@ async function textBereit(db: Datenbank, dokumentId: string, ocr: boolean): Prom
 }
 
 /** Was die Bedingungen prüfen; den Text nur, wenn eine ihn braucht */
-async function merkmale(db: Datenbank | Tx, dokumentId: string, mitText: boolean): Promise<DocumentAttributes | null> {
+async function merkmale(
+  db: Database | Transaction,
+  dokumentId: string,
+  mitText: boolean,
+): Promise<DocumentAttributes | null> {
   const [d] = await db.execute<{
     quelle: string;
     dateiname: string | null;
@@ -86,7 +90,7 @@ async function merkmale(db: Datenbank | Tx, dokumentId: string, mitText: boolean
                                                  ${mailBody(sql`d.id`)}) end as text
       from dokumente d where d.id = ${dokumentId}`);
   if (!d) return null;
-  const mail = await mailZuDokument(db as Datenbank, dokumentId);
+  const mail = await mailZuDokument(db as Database, dokumentId);
   return {
     quelle: d.quelle,
     dateiname: d.dateiname,
@@ -103,7 +107,7 @@ async function merkmale(db: Datenbank | Tx, dokumentId: string, mitText: boolean
 }
 
 /** Tag der Entstehung für eine Einordnung durch einen Workflow: Eingang oder Datum der E-Rechnung */
-async function entstehung(tx: Tx, dokumentId: string, quelle: "eingang" | "erechnung"): Promise<string> {
+async function entstehung(tx: Transaction, dokumentId: string, quelle: "eingang" | "erechnung"): Promise<string> {
   const [z] = await tx.execute<{ eingang: string; rechnung: string | null }>(sql`
     select (d.eingegangen_am at time zone 'Europe/Berlin')::date::text as eingang,
            (select i.erechnung ->> 'datum' from inhalte i where i.dokument_id = d.id) as rechnung
@@ -116,7 +120,7 @@ const leer = { tagsHinzu: [], tagsWeg: [], felder: [] };
 
 /** Eine Aktion in der Transaktion des Workflows; gibt zurück, was geschah (für das Protokoll) */
 async function aktionAusfuehren(
-  tx: Tx,
+  tx: Transaction,
   w: Workflow,
   dokumentId: string,
   a: Aktion,
@@ -151,15 +155,15 @@ async function aktionAusfuehren(
       return { art: a.art, als: a.als, entstanden: e.entstanden, fristBis: e.fristBis };
     }
     case "webhook":
-      await tx.insert(webhookEreignisse).values({ art: "dokument.workflow", dokumentId, workflow: w.name });
+      await tx.insert(webhookEventsTable).values({ art: "dokument.workflow", dokumentId, workflow: w.name });
       return { art: a.art };
     case "notiz":
-      await tx.insert(notizen).values({ dokumentId, text: a.text, erstelltVon: `workflow:${w.name}` });
+      await tx.insert(notesTable).values({ dokumentId, text: a.text, erstelltVon: `workflow:${w.name}` });
       return { art: a.art };
     // Gesendet wird im Hintergrund mit Wiederholung (server/weitergabe/); hier nur vorgemerkt, einmal je Aktion
     case "senden":
       await tx
-        .insert(weitergaben)
+        .insert(forwardingsTable)
         .values({ workflowId: w.id, workflowName: w.name, position, dokumentId })
         .onConflictDoNothing();
       return { art: a.art, ziel: new URL(a.url).host };
@@ -178,15 +182,17 @@ function meldung(err: unknown): string {
 type Ergebnis = "ausgefuehrt" | "trifft_nicht" | "angehalten" | "fehler";
 
 /** Führt einen zutreffenden Workflow aus: Aktionen und Lauf in einer Transaktion, sonst der Fehler als Lauf */
-async function ausfuehren(db: Datenbank, w: Workflow, e: Ereignis): Promise<Ergebnis> {
+async function ausfuehren(db: Database, w: Workflow, e: Ereignis): Promise<Ergebnis> {
   const lauf = { workflowId: w.id, workflowName: w.name, dokumentId: e.dokumentId, ausloeser: e.ausloeser };
   try {
-    await mitAkteur(db, `workflow:${w.name}`, async (tx) => {
+    await withActor(db, `workflow:${w.name}`, async (tx) => {
       await lockAuditLog(tx);
       const getan = [];
       for (const [position, a] of w.aktionen.entries())
         getan.push(await aktionAusfuehren(tx, w, e.dokumentId, a, position));
-      await tx.insert(workflowLaeufe).values({ ...lauf, ereignisId: e.id, ergebnis: "ausgefuehrt", aktionen: getan });
+      await tx
+        .insert(workflowRunsTable)
+        .values({ ...lauf, ereignisId: e.id, ergebnis: "ausgefuehrt", aktionen: getan });
     });
     return "ausgefuehrt";
   } catch (err) {
@@ -195,8 +201,8 @@ async function ausfuehren(db: Datenbank, w: Workflow, e: Ereignis): Promise<Erge
   }
 }
 
-async function protokollieren(db: Datenbank, w: Workflow, lauf: typeof workflowLaeufe.$inferInsert) {
-  await mitAkteur(db, `workflow:${w.name}`, (tx) => tx.insert(workflowLaeufe).values(lauf).onConflictDoNothing());
+async function protokollieren(db: Database, w: Workflow, lauf: typeof workflowRunsTable.$inferInsert) {
+  await withActor(db, `workflow:${w.name}`, (tx) => tx.insert(workflowRunsTable).values(lauf).onConflictDoNothing());
 }
 
 /**
@@ -205,7 +211,7 @@ async function protokollieren(db: Datenbank, w: Workflow, lauf: typeof workflowL
  * gelesen, wartet das ganze Ereignis, damit Reihenfolge und Anhalten gelten.
  */
 export async function workflowsAusfuehren(
-  db: Datenbank,
+  db: Database,
   { stapel = 50, ocr = ocrVerfuegbar() }: { stapel?: number; ocr?: boolean } = {},
 ): Promise<{ ausgefuehrt: number; fehler: number; wartet: number }> {
   const zaehler = { ausgefuehrt: 0, fehler: 0, wartet: 0 };

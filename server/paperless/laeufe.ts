@@ -5,9 +5,9 @@ import { z } from "zod";
 import type { ImportError, ImportRun, PaperlessSource } from "../../shared/api/paperless.ts";
 import { RETENTION_KINDS } from "../../shared/retention.ts";
 import { encrypt } from "../crypto.ts";
-import { mitAkteur } from "../db/akteur.ts";
-import type { Datenbank } from "../db/client.ts";
-import { importe, importZuordnungen, paperlessQuellen } from "../db/schema.ts";
+import { withActor } from "../db/actor.ts";
+import type { Database } from "../db/client.ts";
+import { importMappingsTable, importRunsTable, paperlessSourcesTable } from "../db/schema.ts";
 import { adresseAus } from "./api.ts";
 
 /*
@@ -41,25 +41,27 @@ export const ZuordnungEingabe = z.object({
 
 export type PaperlessQuelle = PaperlessSource;
 
-const ohneGeheimnis = ({ ciphertext: _, ...q }: typeof paperlessQuellen.$inferSelect): PaperlessQuelle => q;
+const ohneGeheimnis = ({ ciphertext: _, ...q }: typeof paperlessSourcesTable.$inferSelect): PaperlessQuelle => q;
 
 export async function quelleAnlegen(
-  db: Datenbank,
+  db: Database,
   schluessel: Buffer,
   e: z.infer<typeof QuelleEingabe>,
   akteur: string,
 ): Promise<PaperlessQuelle> {
-  const [neu] = await mitAkteur(db, akteur, (tx) =>
+  const [neu] = await withActor(db, akteur, (tx) =>
     tx
-      .insert(paperlessQuellen)
+      .insert(paperlessSourcesTable)
       .values({ name: e.name, url: e.url, ciphertext: encrypt(schluessel, Buffer.from(e.token)) })
       .returning(),
   );
   return ohneGeheimnis(neu!);
 }
 
-export async function quellenListen(db: Datenbank): Promise<PaperlessQuelle[]> {
-  return (await db.select().from(paperlessQuellen).orderBy(asc(paperlessQuellen.erstelltAm))).map(ohneGeheimnis);
+export async function quellenListen(db: Database): Promise<PaperlessQuelle[]> {
+  return (await db.select().from(paperlessSourcesTable).orderBy(asc(paperlessSourcesTable.erstelltAm))).map(
+    ohneGeheimnis,
+  );
 }
 
 const OFFEN = ["wartet", "laeuft"] as const;
@@ -69,21 +71,21 @@ export const belegt = (meldung: string) => Object.assign(new Error(meldung), { b
 export const istBelegt = (err: unknown): err is Error & { belegt: true } => err instanceof Error && "belegt" in err;
 
 /** Startet einen Lauf über die API; läuft für die Quelle schon einer, ein Konflikt */
-export async function apiLaufStarten(db: Datenbank, quelleId: string, akteur: string) {
-  return mitAkteur(db, akteur, async (tx) => {
+export async function apiLaufStarten(db: Database, quelleId: string, akteur: string) {
+  return withActor(db, akteur, async (tx) => {
     // Sperre je Quelle, damit zwei Klicks nicht zwei Läufe anlegen
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`belegt_import:${quelleId}`}, 0))`);
     const [q] = await tx
-      .select({ id: paperlessQuellen.id })
-      .from(paperlessQuellen)
-      .where(eq(paperlessQuellen.id, quelleId));
+      .select({ id: paperlessSourcesTable.id })
+      .from(paperlessSourcesTable)
+      .where(eq(paperlessSourcesTable.id, quelleId));
     if (!q) return null;
     const [offen] = await tx
-      .select({ id: importe.id })
-      .from(importe)
-      .where(and(eq(importe.quelleId, quelleId), inArray(importe.status, [...OFFEN])));
+      .select({ id: importRunsTable.id })
+      .from(importRunsTable)
+      .where(and(eq(importRunsTable.quelleId, quelleId), inArray(importRunsTable.status, [...OFFEN])));
     if (offen) throw belegt("Für diese Quelle läuft schon ein Import");
-    const [lauf] = await tx.insert(importe).values({ art: "api", quelleId, gestartetVon: akteur }).returning();
+    const [lauf] = await tx.insert(importRunsTable).values({ art: "api", quelleId, gestartetVon: akteur }).returning();
     return lauf!;
   });
 }
@@ -93,14 +95,14 @@ export async function apiLaufStarten(db: Datenbank, quelleId: string, akteur: st
  * (in derselben Transaktion): Der Worker findet nie einen Lauf ohne seine Datei.
  */
 export async function exportLaufAnlegen(
-  db: Datenbank,
+  db: Database,
   dateiname: string | null,
   akteur: string,
   ablegen: (importId: string) => Promise<void>,
 ) {
-  return mitAkteur(db, akteur, async (tx) => {
+  return withActor(db, akteur, async (tx) => {
     const [lauf] = await tx
-      .insert(importe)
+      .insert(importRunsTable)
       .values({ art: "export", dateiname: dateiname?.slice(0, 300) || null, gestartetVon: akteur })
       .returning();
     await ablegen(lauf!.id);
@@ -117,7 +119,7 @@ export const exportEntfernen = (ordner: string | undefined, importId: string) =>
 export type Lauf = ImportRun;
 
 /** Die Läufe, neueste zuerst, mit ihren Zahlen */
-export async function laeufeListen(db: Datenbank, { limit = 50 }: { limit?: number } = {}): Promise<Lauf[]> {
+export async function laeufeListen(db: Database, { limit = 50 }: { limit?: number } = {}): Promise<Lauf[]> {
   const zeilen = await db.execute<{
     id: string;
     art: Lauf["art"];
@@ -172,7 +174,7 @@ export async function laeufeListen(db: Datenbank, { limit = 50 }: { limit?: numb
 }
 
 /** Fehler eines Laufs mit Grund, in der Reihenfolge der Paperless-IDs */
-export async function fehlerListen(db: Datenbank, importId: string): Promise<ImportError[]> {
+export async function fehlerListen(db: Database, importId: string): Promise<ImportError[]> {
   const zeilen = await db.execute<{ paperless_id: number; titel: string | null; grund: string }>(sql`
     select paperless_id, titel, grund from import_eintraege
      where import_id = ${importId} and ergebnis = 'fehler' order by paperless_id limit 1000`);
@@ -183,38 +185,44 @@ export async function fehlerListen(db: Datenbank, importId: string): Promise<Imp
  * Bricht einen Lauf ab: wartet er noch, sofort (und der Export wird entfernt); läuft er, hört der Worker nach dem
  * laufenden Dokument auf. false, wenn es keinen offenen Lauf mit dieser ID gibt.
  */
-export async function abbrechen(db: Datenbank, importId: string, akteur: string, importOrdner?: string) {
-  const sofort = await mitAkteur(db, akteur, (tx) =>
+export async function abbrechen(db: Database, importId: string, akteur: string, importOrdner?: string) {
+  const sofort = await withActor(db, akteur, (tx) =>
     tx
-      .update(importe)
+      .update(importRunsTable)
       .set({ status: "abgebrochen", abbrechenVon: akteur, beendetAm: sql`now()` })
-      .where(and(eq(importe.id, importId), eq(importe.status, "wartet")))
-      .returning({ id: importe.id, art: importe.art }),
+      .where(and(eq(importRunsTable.id, importId), eq(importRunsTable.status, "wartet")))
+      .returning({ id: importRunsTable.id, art: importRunsTable.art }),
   );
   if (sofort[0]) {
     if (sofort[0].art === "export") await exportEntfernen(importOrdner, importId);
     return true;
   }
-  const spaeter = await mitAkteur(db, akteur, (tx) =>
+  const spaeter = await withActor(db, akteur, (tx) =>
     tx
-      .update(importe)
+      .update(importRunsTable)
       .set({ abbrechenVon: akteur })
-      .where(and(eq(importe.id, importId), eq(importe.status, "laeuft"), sql`${importe.abbrechenVon} is null`))
-      .returning({ id: importe.id }),
+      .where(
+        and(
+          eq(importRunsTable.id, importId),
+          eq(importRunsTable.status, "laeuft"),
+          sql`${importRunsTable.abbrechenVon} is null`,
+        ),
+      )
+      .returning({ id: importRunsTable.id }),
   );
   return spaeter.length > 0;
 }
 
-export async function zuordnungenListen(db: Datenbank) {
+export async function zuordnungenListen(db: Database) {
   return db
     .select()
-    .from(importZuordnungen)
-    .orderBy(asc(importZuordnungen.art), asc(sql`lower(${importZuordnungen.name})`));
+    .from(importMappingsTable)
+    .orderBy(asc(importMappingsTable.art), asc(sql`lower(${importMappingsTable.name})`));
 }
 
-export async function zuordnungAnlegen(db: Datenbank, e: z.infer<typeof ZuordnungEingabe>, akteur: string) {
+export async function zuordnungAnlegen(db: Database, e: z.infer<typeof ZuordnungEingabe>, akteur: string) {
   try {
-    const [neu] = await mitAkteur(db, akteur, (tx) => tx.insert(importZuordnungen).values(e).returning());
+    const [neu] = await withActor(db, akteur, (tx) => tx.insert(importMappingsTable).values(e).returning());
     return neu!;
   } catch (err) {
     const c = err as { code?: string; cause?: { code?: string } };
@@ -223,14 +231,14 @@ export async function zuordnungAnlegen(db: Datenbank, e: z.infer<typeof Zuordnun
   }
 }
 
-export async function zuordnungLoeschen(db: Datenbank, id: string, akteur: string): Promise<boolean> {
-  const weg = await mitAkteur(db, akteur, (tx) =>
-    tx.delete(importZuordnungen).where(eq(importZuordnungen.id, id)).returning({ id: importZuordnungen.id }),
+export async function zuordnungLoeschen(db: Database, id: string, akteur: string): Promise<boolean> {
+  const weg = await withActor(db, akteur, (tx) =>
+    tx.delete(importMappingsTable).where(eq(importMappingsTable.id, id)).returning({ id: importMappingsTable.id }),
   );
   return weg.length > 0;
 }
 
 /** Für die Verfahrensdokumentation: abgeschlossene und laufende Läufe mit Zahlen, älteste zuerst */
-export async function laeufeFuerVerfahrensdoku(db: Datenbank) {
+export async function laeufeFuerVerfahrensdoku(db: Database) {
   return (await laeufeListen(db, { limit: 500 })).filter((l) => l.status !== "wartet").reverse();
 }

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Similar } from "../../shared/api/documents.ts";
-import type { Datenbank } from "../db/client.ts";
+import type { Database } from "../db/client.ts";
 import { runWithoutJit } from "../db/run-without-jit.ts";
 import { foreignFiles, idList, ids, latestClassification, ownText, rowsOf } from "../dokumente/search.ts";
 import { nichtGeloescht } from "../loeschung/loeschung.ts";
@@ -16,7 +16,7 @@ import { fremdeMail, type Sicht, sichtBedingung } from "../zugang/sicht.ts";
 
 /** Bis zu limit ähnliche Dokumente, ohne gelöschte; mit Sicht (Prüfer, Mitarbeiter) nur solche darin */
 export async function similarDocuments(
-  db: Datenbank,
+  db: Database,
   id: string,
   { limit = 5, sicht: scope }: { limit?: number; sicht?: Sicht } = {},
 ): Promise<Similar[]> {

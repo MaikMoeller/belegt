@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { MIGRATIONEN } from "../db/migrieren.ts";
+import { MIGRATIONS_DIR } from "../db/migrations.ts";
 import { textFor } from "../matching/attributes.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -70,7 +70,7 @@ describe.skipIf(!testDatenbankUrl)("Mail nach der bestätigten Löschung", () =>
   it("nimmt mit der Migration auch schon gelöschte Mails aus der Suche", async () => {
     await t.db.execute(sql`update suchtexte set text = text || ' Geheimer' where dokument_id = ${id}`);
     expect(await search("inhaber", "Geheimer&gruppe=geloescht")).toContain(id);
-    const migration = await readFile(join(MIGRATIONEN, "0062_geloeschte_mail_text.sql"), "utf8");
+    const migration = await readFile(join(MIGRATIONS_DIR, "0062_geloeschte_mail_text.sql"), "utf8");
     await t.db.execute(sql.raw(migration.split("--> statement-breakpoint").at(-1)!));
     expect(await search("inhaber", "Geheimer&gruppe=geloescht")).not.toContain(id);
   });
