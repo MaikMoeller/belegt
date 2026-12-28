@@ -241,7 +241,7 @@ function* ordnerDurchgehen(
   }
 }
 
-export { isPst as istPst } from "../documents/mail-archive.ts";
+export { isPst as istPst } from "../mail-archive.ts";
 
 /**
  * Jede Mail der PST als .eml; was sich nicht lesen lässt, meldet unlesbar, die übrigen Mails kommen trotzdem. progress

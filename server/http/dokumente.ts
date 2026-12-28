@@ -16,7 +16,6 @@ import {
   wasEverNonFree,
 } from "../documents/documents.ts";
 import { findExistingDocument, ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
-import { MAIL_ARCHIVE_UPLOAD } from "../documents/mail-archive.ts";
 import {
   EinordnungEingabe,
   einordnen,
@@ -38,6 +37,7 @@ import {
   zurueckziehen as loeschungZurueckziehen,
   regelVerletzt,
 } from "../loeschung/loeschung.ts";
+import { MAIL_ARCHIVE_UPLOAD } from "../mail-archive.ts";
 import { nachweisZu } from "../nachweis/nachweis.ts";
 import { nachweisPdf } from "../nachweis/nachweis-pdf.ts";
 import { filterAus } from "../ordnung/filter.ts";
