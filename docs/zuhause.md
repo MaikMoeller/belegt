@@ -1,8 +1,8 @@
 ---
 title: "Zu Hause betreiben"
 description: >-
-  Belegt auf einem Heimserver, von außen erreichbar über einen VPS mit WireGuard und Caddy, ohne offene Ports am Router;
-  dazu Sicherung außer Haus, Stromausfall und Scanner im LAN.
+  Belegt auf einem Heimserver, erreichbar über einen VPS mit WireGuard und Caddy, ohne offene Ports am Router,
+  mit Sicherung außer Haus.
 ---
 
 # Zu Hause betreiben
@@ -78,8 +78,10 @@ BELEGT_TRUSTED_PROXIES=10.8.0.1
 
 `BELEGT_TRUSTED_PROXIES` braucht es für die Begrenzung der Anmeldeversuche: Belegt sieht als Verbindung die Adresse des
 VPS im Tunnel und nimmt die Adresse des Browsers nur dann aus `X-Forwarded-For`, wenn die Verbindung von dort kommt;
-ohne den Eintrag teilen sich alle einen Zähler. Den Header `x-belegt-client-ip`, den Belegt intern daraus setzt,
-entfernt der Server aus jeder eingehenden Anfrage selbst; Caddy muss dafür nichts tun.
+ohne den Eintrag teilen sich alle einen Zähler.
+
+Den Header `x-belegt-client-ip`, den Belegt intern daraus setzt, entfernt der Server aus jeder eingehenden Anfrage
+selbst; Caddy muss dafür nichts tun.
 
 Docker kann den Port erst an `10.8.0.2` binden, wenn der Tunnel steht. Damit das auch nach einem Neustart klappt, startet
 Docker nach WireGuard (`systemctl edit docker`):
@@ -92,7 +94,7 @@ Wants=wg-quick@wg0.service
 
 Zu Hause gehst du genauso über `https://belegt.example.de`; die Anfragen nehmen dann den Weg über den VPS.
 
-Liefert ein Mailserver auf dem VPS das [SMTP-Journal](eingang.md#smtp-journal), geht es ebenfalls durch den Tunnel:
+Liefert ein Mailserver auf dem VPS das [SMTP-Journal](smtp-journal.md), geht es ebenfalls durch den Tunnel:
 `SMTP_PORT=10.8.0.2:2525` und als Ziel des Journals `10.8.0.2:2525`.
 
 ## Caddy auf dem VPS
@@ -116,16 +118,17 @@ nicht, weil der [Export aus Paperless-ngx](umzug.md) groß sein darf. Gilt HSTS 
 ## Mit Tailscale
 
 Statt WireGuard von Hand geht es mit [Tailscale](https://tailscale.com) (auch mit dem selbst betriebenen Headscale):
-Tailscale auf VPS und Heimserver, dann wie oben mit den Adressen aus dem Tailnet: `BELEGT_PORT=<Tailscale-Adresse des
-Heimservers>:3000`, `BELEGT_TRUSTED_PROXIES=<Tailscale-Adresse des VPS>`, in Caddy
-`reverse_proxy <Tailscale-Adresse des Heimservers>:3000` und in der Unit `tailscaled.service` statt `wg-quick@wg0`.
+Tailscale auf VPS und Heimserver, dann wie mit WireGuard, mit den Adressen aus dem Tailnet: `BELEGT_PORT=<Tailscale-Adresse des
+Heimservers>:3000`, `BELEGT_TRUSTED_PROXIES=<Tailscale-Adresse des VPS>`, in Caddy `reverse_proxy <Tailscale-Adresse des
+Heimservers>:3000` und in der Unit `tailscaled.service` statt `wg-quick@wg0`.
+
 Brauchen nur die eigenen Geräte Zugriff, geht es auch ganz ohne VPS: Tailscale auf jedem Gerät, Belegt ist dann nur im
 Tailnet erreichbar.
 
 ## Sicherung außer Haus
 
 Ein Einbruch, Brand oder Überspannung trifft Rechner und Sicherung im selben Haus. Der
-[Backup-Container](betrieb.md#sichern) sichert deshalb besser auf ein zweites System, etwa per SFTP durch den Tunnel auf
+[Backup-Container](sicherung.md#sichern) sichert deshalb besser auf ein zweites System, etwa per SFTP durch den Tunnel auf
 den VPS:
 
 ```bash
@@ -133,7 +136,7 @@ RESTIC_REPOSITORY=sftp:restic@10.8.0.1:/srv/restic/belegt
 ```
 
 Dafür bei den Diensten `backup` und `restore` den Ordner `~/.ssh` in
-[`compose.override.yml`](betrieb.md#eigene-volumes) einhängen und den Schlüssel dieses Benutzers beim
+[`compose.override.yml`](netz.md#eigene-volumes) einhängen und den Schlüssel dieses Benutzers beim
 Benutzer `restic` auf dem VPS eintragen. Ebenso geht ein S3-Speicher bei einem Anbieter (`s3:…`). Das
 `RESTIC_PASSWORD` und `.env` gehören zusätzlich an einen Ort außerhalb des Hauses, sonst lässt sich die Sicherung
 nicht öffnen.
