@@ -6,7 +6,7 @@ import { documentsTable, emailsTable, mailAttachmentLinksTable, mailAttachmentsT
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { findExistingDocument, ingestDocumentOnce } from "../documents/duplicates.ts";
 import { detectMimeType } from "../documents/mime-type.ts";
-import { hashSperren, keepFiles } from "../speicher/file-locks.ts";
+import { hashSperren, keepFiles } from "../storage/file-locks.ts";
 import { limitAttachments } from "./attachment-limit.ts";
 import { type Delivery, type Envelope, journalReportOf, recordDelivery } from "./deliveries.ts";
 import { type Anhang, emlLesen, type Mail, ohneAngaben } from "./eml.ts";

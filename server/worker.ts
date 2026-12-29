@@ -1,6 +1,7 @@
 import { deleteExpiredAccesses } from "./access-log/access-log.ts";
 import { createAiSuggestions } from "./ai/suggestions.ts";
-import { archivfassungenErzeugen } from "./archivfassung/archivfassung.ts";
+import { createPendingArchiveCopies } from "./archive-copies/archive-copies.ts";
+import { checkChain } from "./audit/chain.ts";
 import { benachrichtigen } from "./benachrichtigungen/benachrichtigen.ts";
 import { mailAusEnv, type Versender } from "./benachrichtigungen/versand.ts";
 import { extractPendingContent, removeBccFromTexts } from "./content/content.ts";
@@ -9,11 +10,11 @@ import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
 import { assertNotNewer } from "./db/migrations.ts";
 import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
+import { entfernenNachholen } from "./deletion/deletion.ts";
 import { validateInvoices } from "./e-invoice/validation.ts";
 import { readEnv } from "./env.ts";
 import { sendPendingForwardings } from "./forwarding/forwarding.ts";
 import { trainClassifier } from "./learning/learning.ts";
-import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
 import { mailboxLoops } from "./mail/mailbox-loops.ts";
 import { oauthAusEnv } from "./mail/oauth.ts";
@@ -22,18 +23,17 @@ import { ordnerEinlesen, type Zustand } from "./ordner/ordner.ts";
 import { naechsterImport } from "./paperless/ausfuehren.ts";
 import { generatePreviews } from "./preview/preview.ts";
 import { protectProcessMemory } from "./process-memory.ts";
-import { kettePruefen } from "./pruefung/kette.ts";
 import { onShutdown } from "./shutdown.ts";
-import { speicherAusEnv } from "./speicher/auswahl.ts";
-import { sperrenAbgleichen } from "./speicher/objektsperren.ts";
-import type { SperrbarerSpeicher } from "./speicher/s3.ts";
-import { storageRetryLoop } from "./speicher/storage-retry-loop.ts";
+import { storageFromEnv } from "./storage/configuration.ts";
+import { syncObjectLocks } from "./storage/object-locks.ts";
+import type { LockableStorage } from "./storage/s3.ts";
+import { storageRetryLoop } from "./storage/storage-retry-loop.ts";
 import { generateThumbnails } from "./thumbnails/thumbnails.ts";
+import { recordTimestamp } from "./timestamps/timestamps.ts";
 import { dateiTeilen } from "./trennen/trennen.ts";
 import { checkForUpdate } from "./version-check/version-check.ts";
 import { zustellen } from "./webhooks/webhooks.ts";
 import { runWorkflows } from "./workflows/execute.ts";
-import { zeitstempelSetzen } from "./zeitstempel/zeitstempel.ts";
 
 /*
  * Worker als eigener Prozess: ruft die Postfächer alle ABRUF_MINUTEN ab und führt danach fällige Aktionen dort aus, gleicht die Firmenpostfächer ab, stellt alle 15 Sekunden Webhooks zu, liest
@@ -51,7 +51,7 @@ await assertNotNewer(sql);
 // Mehr Rechte als nötig: Warnung im Log, Betrieb wie bisher (docs/absicherung.md, „Getrennte Datenbankrollen“)
 const warning = databaseAccessWarning(await readDatabaseAccess(sql));
 if (warning) console.warn(`Worker: ${warning}`);
-const { speicher: storage, sperrbar: lockableStorage } = speicherAusEnv(env);
+const { storage, lockableStorage } = storageFromEnv(env);
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -139,10 +139,10 @@ async function learningLoop() {
 }
 
 /** Mit S3: Sperren im Bucket bis zum Fristende verlängern, jede Minute */
-async function objectLockLoop(storage: SperrbarerSpeicher) {
+async function objectLockLoop(storage: LockableStorage) {
   const position = { ab: "" };
   for (;;) {
-    const r = await sperrenAbgleichen(db, storage, position).catch((err) => ({
+    const r = await syncObjectLocks(db, storage, position).catch((err) => ({
       gesetzt: 0,
       fehler: errorMessage(err),
       weiter: "",
@@ -167,7 +167,7 @@ async function fileRemovalLoop() {
 /** Mit TSA_URL: einmal am Tag ein Zeitstempel über den Kopf der Kette, wenn etwas dazukam */
 async function timestampLoop(serviceUrl: string) {
   for (;;) {
-    await zeitstempelSetzen(db, serviceUrl, { abstandStunden: 24 }).then(
+    await recordTimestamp(db, serviceUrl, { intervalHours: 24 }).then(
       (z) => z && console.log(`Zeitstempel über Eintrag ${z.seq}: ${z.zeit.toISOString()}`),
       (err) => console.error(`Zeitstempel fehlgeschlagen: ${errorMessage(err)}`),
     );
@@ -236,14 +236,14 @@ async function thumbnailLoop() {
 /** Mit Tesseract und ARCHIVFASSUNG: durchsuchbare PDFs von Scans, alle 30 Sekunden; bei vollem Stapel gleich weiter */
 async function archiveCopyLoop() {
   for (;;) {
-    const r = await archivfassungenErzeugen({ db, speicher: storage }).catch((err) => ({
-      erzeugt: 0,
-      fehler: 0,
-      meldung: errorMessage(err),
+    const r = await createPendingArchiveCopies({ db, speicher: storage }).catch((err) => ({
+      created: 0,
+      failed: 0,
+      message: errorMessage(err),
     }));
-    if (r.erzeugt || r.fehler) console.log(`Archivfassungen: ${r.erzeugt} erzeugt, ${r.fehler} nicht möglich`);
-    if ("meldung" in r) console.error(`Archivfassungen: ${r.meldung}`);
-    if (r.erzeugt + r.fehler < 3) await Bun.sleep(30_000);
+    if (r.created || r.failed) console.log(`Archivfassungen: ${r.created} erzeugt, ${r.failed} nicht möglich`);
+    if ("message" in r) console.error(`Archivfassungen: ${r.message}`);
+    if (r.created + r.failed < 3) await Bun.sleep(30_000);
   }
 }
 
@@ -304,11 +304,11 @@ async function paperlessImportLoop() {
 
 /**
  * Prüfung von Kette, Kopf und Siegeln einmal am Tag, gespeichert für Startseite und Benachrichtigungen
- * (server/pruefung/kette.ts); ob sie fällig ist, steht in der Datenbank und übersteht einen Neustart
+ * (server/audit/chain.ts); ob sie fällig ist, steht in der Datenbank und übersteht einen Neustart
  */
 async function chainCheckLoop() {
   for (;;) {
-    await kettePruefen(db, "system:worker", { faelligAm: new Date() })
+    await checkChain(db, "system:worker", { dueAt: new Date() })
       .then((run) => {
         if (run)
           console.log(

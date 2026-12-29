@@ -28,7 +28,7 @@ export const istProgrammFehler = (err: unknown): err is Error => err instanceof 
 /**
  * Startet ein Programm mit Eingabe auf stdin und gibt stdout zurück, ohne die Umgebung der App (server/child-process.ts).
  * Nach dem Zeitlimit oder über der Speichergrenze wird es beendet. Mit processGroup läuft es in einer eigenen Prozessgruppe,
- * und beide Grenzen beenden auch die Programme, die es selbst startet (etwa Tesseract im Kind von archivfassungImKind);
+ * und beide Grenzen beenden auch die Programme, die es selbst startet (etwa Tesseract im Kind von createArchiveCopyInWorker);
  * sonst rechneten die ohne Grenze weiter. Was es auf stderr schreibt, steht in keiner Meldung: Es kann die Datei zitieren.
  */
 export function runProcess(

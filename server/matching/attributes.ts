@@ -2,7 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { READABLE_MIME_TYPES } from "../content/content.ts";
 import type { Database } from "../db/client.ts";
 import { mailBody } from "../db/mail-body.ts";
-import { nichtGeloescht } from "../loeschung/loeschung.ts";
+import { nichtGeloescht } from "../deletion/deletion.ts";
 
 /*
  * Der Text, gegen den Zuordnungsregeln prüfen und aus dem der Klassifikator lernt: Dateiname, Kopf und Text der Mail

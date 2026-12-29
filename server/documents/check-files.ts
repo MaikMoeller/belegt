@@ -8,7 +8,7 @@ import type { DocumentEnvironment } from "./documents.ts";
 const GRACE_MS = 86_400_000;
 const MAX_NAMES = 20;
 
-/** Was dateispeicher (Kern) und s3Speicher zusätzlich können */
+/** Was dateispeicher (Kern) und createS3Storage zusätzlich können */
 interface ListableStore {
   name(sha256: string): string;
   auflisten(): AsyncIterable<Speichereintrag | { art: "objekt"; name: string; geaendert: Date }>;

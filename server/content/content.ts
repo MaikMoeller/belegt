@@ -11,7 +11,7 @@ import { looksLikeMail } from "../mail/bcc.ts";
 import { withoutBcc } from "../mail/mail-head.ts";
 import { MBOX_MIME_TYPE } from "../mail-archive.ts";
 import { isTransientPdfError, localizePdfError, pdfText } from "../pdf/reader.ts";
-import { loadOriginal } from "../speicher/original.ts";
+import { loadOriginal } from "../storage/original.ts";
 import { isUnavailable } from "../unavailable.ts";
 import { parseInvoiceContent, sanitizeStoredText } from "./invoice.ts";
 import { isOcrAvailable, MAX_PAGES, pdfScanText, readImageText, runProcess } from "./ocr.ts";

@@ -1,8 +1,8 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { checkChain } from "../audit/chain.ts";
 import { listIntegrityFindings } from "../documents/documents.ts";
-import { kettePruefen } from "../pruefung/kette.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { asLegacyMail, bypassTriggers } from "./test-mail-text.ts";
@@ -95,7 +95,7 @@ describe.skipIf(!testDatenbankUrl)("Angriffe auf den Text einer Mail", { timeout
     ];
     expect(await listIntegrityFindings(t.db)).toEqual(expected);
     // Die tägliche Prüfung speichert denselben Befund
-    expect(await kettePruefen(t.db, "test")).toMatchObject({ ok: false, befunde: 1, befundListe: expected });
+    expect(await checkChain(t.db, "test")).toMatchObject({ ok: false, befunde: 1, befundListe: expected });
     await bypassTriggers(t.sql, async (tx) => {
       await tx`delete from mail_texts where dokument_id = ${id}`;
       await tx`insert into mail_texts (dokument_id, text, salt) values (${id}, ${before.text}, ${before.salt})`;

@@ -5,7 +5,7 @@ import { readEnv } from "./env.ts";
 import { listenHost, smtpOptions, smtpServer } from "./mail/smtp.ts";
 import { protectProcessMemory } from "./process-memory.ts";
 import { onShutdown } from "./shutdown.ts";
-import { speicherAusEnv } from "./speicher/auswahl.ts";
+import { storageFromEnv } from "./storage/configuration.ts";
 
 /*
  * SMTP-Journal als eigener Prozess: nimmt Mails per SMTP an und archiviert sie (server/mail/smtp.ts). Migrationen
@@ -19,7 +19,7 @@ await assertNotNewer(sql);
 // Mehr Rechte als nötig: Warnung im Log, Betrieb wie bisher (docs/absicherung.md, „Getrennte Datenbankrollen“)
 const warning = databaseAccessWarning(await readDatabaseAccess(sql));
 if (warning) console.warn(`SMTP-Journal: ${warning}`);
-const { speicher: storage } = speicherAusEnv(env);
+const { storage } = storageFromEnv(env);
 const options = smtpOptions(env);
 const server = smtpServer({ db, speicher: storage }, options);
 server.on("error", async (err) => {

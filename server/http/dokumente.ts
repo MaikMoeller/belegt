@@ -5,7 +5,9 @@ import { SORT_ORDERS } from "../../shared/archive-view.ts";
 import { TOO_MANY_MAIL_FILTERS } from "../../shared/mail-search.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, isDocumentScopeError } from "../access/document-visibility.ts";
-import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
+import { archiveCopyForDocument, hasArchiveCopy } from "../archive-copies/archive-copies.ts";
+import { evidenceForDocument } from "../audit/document-evidence.ts";
+import { renderEvidencePdf } from "../audit/evidence-pdf.ts";
 import type { AuthenticatedUser } from "../auth.ts";
 import {
   ClassificationInput,
@@ -20,6 +22,14 @@ import {
 import { retentionState } from "../classification/retention-extension.ts";
 import { contentForDocument } from "../content/content.ts";
 import {
+  beantragen,
+  bestaetigen,
+  fuerDokument,
+  listen as loeschungenListen,
+  zurueckziehen as loeschungZurueckziehen,
+  regelVerletzt,
+} from "../deletion/deletion.ts";
+import {
   countDocuments,
   documentHistory,
   listDocuments,
@@ -29,17 +39,7 @@ import {
 import { findExistingDocument, ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
 import { invoiceCheck } from "../e-invoice/validation.ts";
 import { exportSelectedDocuments, ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
-import {
-  beantragen,
-  bestaetigen,
-  fuerDokument,
-  listen as loeschungenListen,
-  zurueckziehen as loeschungZurueckziehen,
-  regelVerletzt,
-} from "../loeschung/loeschung.ts";
 import { MAIL_ARCHIVE_UPLOAD } from "../mail-archive.ts";
-import { nachweisZu } from "../nachweis/nachweis.ts";
-import { nachweisPdf } from "../nachweis/nachweis-pdf.ts";
 import { organizationForDocument } from "../organization/assignments.ts";
 import { listFields } from "../organization/catalog.ts";
 import { parseOrganizationFilter } from "../organization/filters.ts";
@@ -239,7 +239,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
       vormalsAnders: await wasEverNonFree(umgebung.db, dokument.id),
       loeschung: await fuerDokument(umgebung.db, dokument.id),
       ansicht: await hasPreview(umgebung.db, dokument.id),
-      archivfassung: await hatArchivfassung(umgebung.db, dokument.id),
+      archivfassung: await hasArchiveCopy(umgebung.db, dokument.id),
       ...(await organizationForDocument(umgebung.db, dokument.id)),
     } satisfies DocumentDetail);
   });
@@ -345,7 +345,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)
       return c.json({ fehler: "Das Dokument ist gelöscht" }, 410);
-    const pdf = await archivfassungZu(umgebung.db, dokument.id);
+    const pdf = await archiveCopyForDocument(umgebung.db, dokument.id);
     if (!pdf) return c.json({ fehler: "Keine Archivfassung" }, 404);
     const name = `${(dokument.dateiname ?? dokument.sha256).replace(/\.[^.]*$/, "")} (durchsuchbar).pdf`;
     return c.body(new Uint8Array(pdf), 200, {
@@ -385,15 +385,15 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
   // Nachweis über das Original (docs/pruefung.md#nachweis): JSON für Programme, PDF für Menschen
   app.get("/api/dokumente/:id/nachweis", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const n = id.success ? await nachweisZu(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
+    const n = id.success ? await evidenceForDocument(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
     return n ? c.json(n) : c.json({ fehler: "Nicht gefunden" }, 404);
   });
 
   app.get("/api/dokumente/:id/nachweis.pdf", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const n = id.success ? await nachweisZu(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
+    const n = id.success ? await evidenceForDocument(umgebung.db, id.data, nachweisSicht(c.get("nutzer"))) : null;
     if (!n) return c.json({ fehler: "Nicht gefunden" }, 404);
-    return c.body(Buffer.from(await nachweisPdf(n)), 200, {
+    return c.body(Buffer.from(await renderEvidencePdf(n)), 200, {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="nachweis-asn-${n.dokument.asn}.pdf"`,
     });

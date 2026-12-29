@@ -25,6 +25,7 @@ noch nicht hat, gelten für diese.
 | Ableitung, abgeleitetes Dokument | `derivation` | `Derivation`, `deriveDocuments`; Oberfläche: „Derivations“. |
 | Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
 | Aktion (Workflow) | `action` | `WorkflowAction`. |
+| Archivfassung | `archiveCopy` | Ordner `server/archive-copies/`, `ArchiveCopy`, `createPendingArchiveCopies`, `archiveCopyForDocument`. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
 | App-Umgebung | `AppEnvironment` | Abhängigkeiten und Optionen des HTTP-Servers. Namen in HTTP- und Better-Auth-Verträgen bleiben bestehen. |
@@ -62,12 +63,15 @@ noch nicht hat, gelten für diese.
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
 | Lauf (Workflow) | `run` | `WorkflowRun`; Oberfläche: „Run“. |
 | Maschinelles Lernen | `learning` | Aus eingeordneten Dokumenten lernt der `classifier`; das Ergebnis heißt `LearnedSuggestion`. |
+| Löschung | `deletion` | Ordner `server/deletion/`, Typen `Deletion` und `ListedDeletion`. Die Funktionen des Moduls (etwa `beantragen`, `bestaetigen`) behalten vorerst ihre Namen. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
 | Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
+| Objektsperre (S3) | `objectLock` | `syncObjectLocks`; betrifft die Speicherfrist eines S3-Objekts, im Unterschied zur Sperre `hold`. |
 | Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. Oberfläche: „Open with“. |
 | Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Definitionen in `server/organization/`, die Zuweisung zu Dokumenten in `assignments`. Die Feldgrenzen `von` und `bis` entsprechen den Suffixen der URL-Filter. Oberfläche: „Tags und Felder“, „Tags and fields“. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
+| Prüfung, Nachweis | `audit`, `evidence` | `checkChain` für die Prüfung der Kette, `DocumentEvidence` für den Nachweis zum Original. |
 | Recht | `permission` | Oberfläche: „Permission“. |
 | Regel (Vorschlag beim Einordnen) | `rule` | `Rule`; der Vorschlag heißt `Suggestion`, vorschlagen `suggest`. |
 | Rolle | `role` | `owner` (Inhaber), `taxAdvisor` (Steuerberatung), `auditor` (Prüfer), `employee` (Mitarbeiter) für Variablen und Funktionen; die Werte (`"inhaber"`, `"pruefer"` …) bleiben. |
@@ -79,6 +83,7 @@ noch nicht hat, gelten für diese.
 | eigene Mails | `ownMail` | Mails mit einer Mailadresse aus dem Sichtbereich als Absender, „An“ oder „Cc“. |
 | Siegel | `seal` | Oberfläche: „Seal“. |
 | Sortierung | `SortOrder` | `SORT_ORDERS`. |
+| Speicher | `storage` | `storageFromEnv`, `LockableStorage`. Die Namen der Schnittstelle `Dateispeicher` aus dem GoBD-Kern und Werte gespeicherter Pfade bleiben bestehen. |
 | Sperre | `hold` | Ein gesperrtes Dokument: `held`. Oberfläche: „Hold“. |
 | Startseite | `start` | Oberfläche: „Start“. `startCounts` und `startRoutes`. |
 | Steuerpflichtiger | `taxpayer` | `Taxpayer`. |
@@ -94,6 +99,7 @@ noch nicht hat, gelten für diese.
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
 | Zeitlimit eines Auftrags | `deadline` | Zeitpunkt, bis zu dem ein Auftrag fertig sein muss; die Dauer heißt `timeoutMs`. |
 | Zeitraum (Datumsfilter) | `dateRange` | `DateRange`. Die Oberfläche sagt „Period“; der Code sagt „range“, damit es nicht mit der Frist (`RetentionPeriod`) verwechselt wird. |
+| Zeitstempel | `timestamp` | `recordTimestamp`, `TimestampToken`; HTTP- und Exportnamen sowie SQL-Felder bleiben wie gespeichert. |
 | Zugang | `access` | `loadAccess`, `listAccess`, `revokeAccess`. |
 | Zugriff, Zugriffsprotokoll | `access`, `accessLog` | `recordAccesses`, `listAccesses`, `AccessLogSettings`; die Art heißt `AccessKind`. Nicht mit dem Zugang (`access`) einer Person verwechseln. |
 | Zuordnung, Zuordnungsregel | `matching` | `MatchingRule`, `MatchAlgorithm`; „unscharf“ heißt `fuzzy`. Oberfläche: „Matching“. |
@@ -103,7 +109,7 @@ noch nicht hat, gelten für diese.
 
 ## Ausnahmen
 
-Diese Namen bleiben, wie sie sind, weil sie Eigennamen sind und kein gutes englisches Gegenstück haben:
+Diese Namen bleiben, wie sie sind, weil sie Eigennamen oder Bestandteile einer bestehenden Schnittstelle sind:
 
 - **GoBD**, **Z1** und **Z3**: die Grundsätze des Bundesfinanzministeriums und ihre Zugriffsarten. Die Oberfläche übersetzt
   sie auch nicht.

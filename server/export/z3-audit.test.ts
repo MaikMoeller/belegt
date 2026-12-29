@@ -1,8 +1,8 @@
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { classify } from "../classification/classification.ts";
+import { beantragen, bestaetigen } from "../deletion/deletion.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
-import { beantragen, bestaetigen } from "../loeschung/loeschung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { exportZ3 } from "./z3.ts";

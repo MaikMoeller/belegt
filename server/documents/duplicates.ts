@@ -4,7 +4,7 @@ import type { Document, ExistingDocument } from "../../shared/api/documents.ts";
 import { type DocumentVisibility, visibleDocumentCondition } from "../access/document-visibility.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { keepFiles } from "../speicher/file-locks.ts";
+import { keepFiles } from "../storage/file-locks.ts";
 import { type DocumentEnvironment, type DocumentIntake, insertDocument } from "./documents.ts";
 
 /*

@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { hasMailArchive } from "../access/document-visibility.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { loadSettings } from "../settings/settings.ts";
-import { listen as zeitstempelListen, token as zeitstempelToken } from "../zeitstempel/zeitstempel.ts";
+import { listTimestamps, loadTimestampToken } from "../timestamps/timestamps.ts";
 import { sanitizeNamePart } from "./selection.ts";
 import { AUDIT_LOG, auditLogCsv, selectAuditLog } from "./z3-audit.ts";
 import { columnNames, csv } from "./z3-csv.ts";
@@ -182,7 +182,7 @@ export async function exportZ3(
   const documents = await loadDocumentsInRange(environment, dateRange);
   const ids = documents.map((d) => d.id);
   const companySettings = await loadSettings(environment.db);
-  const timestamps = await zeitstempelListen(environment.db);
+  const timestamps = await listTimestamps(environment.db);
   // Dem Prüfer fehlen die Dateien, die er auch sonst nicht bekommt; ihre Zeile bleibt, ohne Pfad
   const withheld = documents.filter((d) => onlyPeriodDocuments && d.has_archive);
   const included = documents.filter((d) => !(onlyPeriodDocuments && d.has_archive));
@@ -258,7 +258,7 @@ export async function exportZ3(
     }
     // Zeitstempel über die Kette: wer sie prüft, braucht das Token und das Zertifikat des Dienstes
     for (const z of timestamps) {
-      const t = await zeitstempelToken(environment.db, z.id);
+      const t = await loadTimestampToken(environment.db, z.id);
       if (!t) continue;
       const bytes = new Uint8Array(t.token);
       checksums.push(`${sha256Hex(bytes)}  zeitstempel/${z.seq}.tst`);
