@@ -212,7 +212,7 @@ export async function sendPendingForwardings(
     let text: string | null = null;
     try {
       const load = async () => new Uint8Array(await storage.laden(document.sha256));
-      // Blindkopien bekommt ein Programm nie (docs/zugaenge.md)
+      // Blindkopien bekommt ein Programm nie (docs/mitarbeiter-mails.md)
       const withheld = await originalWithheld(db, { ...document.angaben, mimeType: document.mimeType }, null, load);
       if (withheld) {
         await updateForwarding(db, forwarding.id, { stand: "entfallen", fehler: WITHHELD[withheld] });

@@ -2,7 +2,7 @@ import type { LearnedSuggestion } from "../../shared/api/documents.ts";
 import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
 
 /*
- * Reihenfolge der Vorschläge (docs/eingang.md#vorschläge): Regel vor Zuordnungsregel vor gelerntem Vorschlag vor
+ * Reihenfolge der Vorschläge (docs/einordnen.md#vorschläge): Regel vor Zuordnungsregel vor gelerntem Vorschlag vor
  * Sprachmodell. Regeln und Zuordnungsregeln hat der Inhaber selbst festgelegt; was sie schon vorschlagen, zeigt der
  * gelernte Vorschlag nicht noch einmal, auch nicht abweichend. Das Sprachmodell bleibt ein eigener Vorschlag mit Titel
  * und Datum und steht zuletzt.

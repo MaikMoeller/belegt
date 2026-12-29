@@ -1,6 +1,6 @@
 import { sniff } from "@speicherstadt/gobd-kern/dateityp";
+import { isPst, MBOX_MIME_TYPE, PST_MIME_TYPE } from "../mail-archive.ts";
 import { cfbRootEntryNames } from "./cfb.ts";
-import { isPst, MBOX_MIME_TYPE, PST_MIME_TYPE } from "./mail-archive.ts";
 import { isDatedMbox } from "./mbox-start.ts";
 import { detectOfficeMimeType } from "./office.ts";
 

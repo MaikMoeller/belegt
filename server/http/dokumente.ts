@@ -37,9 +37,9 @@ import {
   wasEverNonFree,
 } from "../documents/documents.ts";
 import { findExistingDocument, ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
-import { MAIL_ARCHIVE_UPLOAD } from "../documents/mail-archive.ts";
 import { invoiceCheck } from "../e-invoice/validation.ts";
 import { exportSelectedDocuments, ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
+import { MAIL_ARCHIVE_UPLOAD } from "../mail-archive.ts";
 import { organizationForDocument } from "../organization/assignments.ts";
 import { listFields } from "../organization/catalog.ts";
 import { parseOrganizationFilter } from "../organization/filters.ts";
