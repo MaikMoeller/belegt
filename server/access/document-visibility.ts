@@ -3,7 +3,7 @@ import type { Scope } from "../../shared/roles.ts";
 import type { AuthenticatedUser } from "../auth.ts";
 import { lockAuditLog, type Transaction } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
-import { isArchiveReference, isArchiveRow } from "../documents/mail-archive.ts";
+import { isArchiveReference, isArchiveRow } from "../mail-archive.ts";
 import type { AccessDateRange } from "./invitations.ts";
 
 /*
