@@ -7,7 +7,7 @@ import { loadNotificationSettings } from "./settings.ts";
 import type { MailSender } from "./smtp.ts";
 
 /*
- * Benachrichtigungen per Mail, im Worker (docs/betrieb.md#benachrichtigungen): sammelt die Meldungen der eingeschalteten
+ * Benachrichtigungen per Mail, im Worker (docs/benachrichtigungen.md#benachrichtigungen): sammelt die Meldungen der eingeschalteten
  * Anlässe, entprellt sie und schickt sie an Inhaber und weitere Empfänger. Jeder Versuch steht im Protokoll
  * (benachrichtigungen, nur ergänzen), mit Betreff, nie mit dem Text. Ohne SMTP-Versand (MAIL_SMTP_URL) geschieht nichts.
  */

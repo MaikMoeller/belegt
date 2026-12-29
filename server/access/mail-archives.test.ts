@@ -1,11 +1,11 @@
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { MAIL_ARCHIVE_UPLOAD, PST_MIME_TYPE } from "../documents/mail-archive.ts";
+import { MAIL_ARCHIVE_UPLOAD, PST_MIME_TYPE } from "../mail-archive.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { zugangAnlegen } from "../test-zugaenge.ts";
 
-/* Ganze Mailarchive sehen nur Zugänge ohne Einschränkung (docs/zugaenge.md#mailarchive) */
+/* Ganze Mailarchive sehen nur Zugänge ohne Einschränkung (docs/mitarbeiter-mails.md#mailarchive) */
 describe.skipIf(!testDatenbankUrl)("Ganze Mailarchive", { timeout: 60_000 }, () => {
   let t: Awaited<ReturnType<typeof testApp>>;
   let owner: string;
