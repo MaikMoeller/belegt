@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { classify } from "../classification/classification.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
-import { einordnen } from "../einordnung/einordnung.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { sperrenAbgleichen } from "./objektsperren.ts";
@@ -21,7 +21,7 @@ describe.skipIf(!testDatenbankUrl)("Sperren im Bucket bei Dateien, die sich nich
         source: "upload",
         actor: "a",
       });
-      await einordnen(t.db, dokument!.id, { art: "beleg", entstanden: "2026-01-01" }, "a");
+      await classify(t.db, dokument!.id, { art: "beleg", entstanden: "2026-01-01" }, "a");
       hashes.push(dokument!.sha256);
     }
     const broken = new Set([...hashes].sort().slice(0, 8));

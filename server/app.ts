@@ -30,7 +30,7 @@ import { seitenbilderRouten } from "./http/seitenbilder.ts";
 import { startRoutes } from "./http/start.ts";
 import { staticRoutes } from "./http/static.ts";
 import { teilenRouten } from "./http/teilen.ts";
-import { workflowsRouten } from "./http/workflows.ts";
+import { workflowRoutes } from "./http/workflows.ts";
 import { zugangPruefen, zugangRouten } from "./http/zugang.ts";
 
 export { MAX_UPLOAD } from "./http/common.ts";
@@ -105,7 +105,7 @@ export function createApp(environment?: AppEnvironment) {
     dokumenteRouten(app, environment);
     archiveViewRoutes(app, environment);
     startRoutes(app, environment);
-    workflowsRouten(app, environment);
+    workflowRoutes(app, environment);
     fristvorlagenRouten(app, environment);
     retentionExtensionRoutes(app, environment);
     seitenRouten(app, environment);

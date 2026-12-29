@@ -4,11 +4,11 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { PDFDocument } from "pdf-lib";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { classify } from "../classification/classification.ts";
 import { lockAuditLog, withActor } from "../db/actor.ts";
 import { checkFiles } from "../documents/check-files.ts";
 import type { DocumentEnvironment } from "../documents/documents.ts";
 import { ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
-import { einordnen } from "../einordnung/einordnung.ts";
 import { mailAufnehmen } from "../mail/import.ts";
 import { deriveDocuments } from "../page-editing/derivations.ts";
 import { dokumentUebernehmen } from "../paperless/kern.ts";
@@ -43,7 +43,7 @@ describe.skipIf(!testDatenbankUrl)("Entfernen der Datei und gleichzeitige Aufnah
     ingestDocumentOnce(e, { bytes, fileName: `u${++n}.txt`, source: "upload", actor: "a" });
   const free = async (text = `Frei ${++n}`) => {
     const { document: dokument } = await upload(bytesOf(text));
-    await einordnen(env.db, dokument!.id, { art: "frei", entstanden: "2026-05-05" }, "a");
+    await classify(env.db, dokument!.id, { art: "frei", entstanden: "2026-05-05" }, "a");
     return { ...dokument!, bytes: bytesOf(text) };
   };
   const problems = async () => (await checkFiles(env)).befunde;

@@ -9,9 +9,10 @@ import { parseEncryptionKey } from "./crypto.ts";
 import { connectDatabase } from "./db/client.ts";
 import { assertNotNewer } from "./db/migrations.ts";
 import { databaseAccessWarning, readDatabaseAccess } from "./db/permissions.ts";
+import { validateInvoices } from "./e-invoice/validation.ts";
 import { readEnv } from "./env.ts";
-import { erechnungenPruefen } from "./erechnung/pruefung.ts";
-import { klassifikatorLernen } from "./lernen/lernen.ts";
+import { sendPendingForwardings } from "./forwarding/forwarding.ts";
+import { trainClassifier } from "./learning/learning.ts";
 import { entfernenNachholen } from "./loeschung/loeschung.ts";
 import { releaseHeldLocks } from "./mail/abruf-sperre.ts";
 import { mailboxLoops } from "./mail/mailbox-loops.ts";
@@ -31,8 +32,7 @@ import { generateThumbnails } from "./thumbnails/thumbnails.ts";
 import { dateiTeilen } from "./trennen/trennen.ts";
 import { checkForUpdate } from "./version-check/version-check.ts";
 import { zustellen } from "./webhooks/webhooks.ts";
-import { weitergeben } from "./weitergabe/weitergabe.ts";
-import { workflowsAusfuehren } from "./workflows/ausfuehren.ts";
+import { runWorkflows } from "./workflows/execute.ts";
 import { zeitstempelSetzen } from "./zeitstempel/zeitstempel.ts";
 
 /*
@@ -72,7 +72,7 @@ async function webhookDeliveryLoop() {
 /** Originale an Adressen senden (Workflow-Aktion), alle 15 Sekunden; bei vollem Stapel gleich weiter */
 async function forwardingLoop() {
   for (;;) {
-    const r = await weitergeben(
+    const r = await sendPendingForwardings(
       { db, speicher: storage },
       { schluessel: encryptionKey, basisUrl: env.BETTER_AUTH_URL },
     ).catch((err) => {
@@ -106,12 +106,12 @@ async function contentProcessingLoop() {
 /** Workflows für neue und eingeordnete Dokumente, alle 5 Sekunden; bei vollem Stapel gleich weiter */
 async function workflowLoop() {
   for (;;) {
-    const r = await workflowsAusfuehren(db).catch((err) => {
+    const r = await runWorkflows(db).catch((err) => {
       console.error(`Workflows fehlgeschlagen: ${errorMessage(err)}`);
-      return { ausgefuehrt: 0, fehler: 0, wartet: 0 };
+      return { executed: 0, failed: 0, waiting: 0 };
     });
-    if (r.ausgefuehrt || r.fehler) console.log(`Workflows: ${r.ausgefuehrt} ausgeführt, ${r.fehler} fehlgeschlagen`);
-    if (r.ausgefuehrt + r.fehler < 50) await Bun.sleep(5_000);
+    if (r.executed || r.failed) console.log(`Workflows: ${r.executed} ausgeführt, ${r.failed} fehlgeschlagen`);
+    if (r.executed + r.failed < 50) await Bun.sleep(5_000);
   }
 }
 
@@ -130,8 +130,8 @@ async function matchingLoop() {
 /** Lernt aus den Einordnungen neu, wenn sich etwas getan hat (oder eine Löschung das Modell entfernt hat), alle 10 Minuten */
 async function learningLoop() {
   for (;;) {
-    await klassifikatorLernen(db).then(
-      (r) => r.gelernt && console.log(`Gelernte Vorschläge: aus ${r.beispiele} Dokumenten gelernt`),
+    await trainClassifier(db).then(
+      (r) => r.trained && console.log(`Gelernte Vorschläge: aus ${r.examples} Dokumenten gelernt`),
       (err) => console.error(`Lernen fehlgeschlagen: ${errorMessage(err)}`),
     );
     await Bun.sleep(600_000);
@@ -208,7 +208,7 @@ async function previewLoop(url: string) {
 /** Mit VALIDATOR_URL: E-Rechnungen mit dem Validator der KoSIT prüfen, alle 30 Sekunden; bei vollem Stapel gleich weiter */
 async function invoiceValidationLoop(url: string) {
   for (;;) {
-    const r = await erechnungenPruefen({ db, speicher: storage }, url).catch((err) => ({
+    const r = await validateInvoices({ db, speicher: storage }, url).catch((err) => ({
       geprueft: 0,
       ungueltig: 0,
       meldung: errorMessage(err),

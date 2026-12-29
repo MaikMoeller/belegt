@@ -7,6 +7,17 @@ import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, isDocumentScopeError } from "../access/document-visibility.ts";
 import { archivfassungZu, hatArchivfassung } from "../archivfassung/archivfassung.ts";
 import type { AuthenticatedUser } from "../auth.ts";
+import {
+  ClassificationInput,
+  classify,
+  createHold,
+  HoldInput,
+  ListGroup,
+  listHolds,
+  releaseHold,
+  retentionOverview,
+} from "../classification/classification.ts";
+import { retentionState } from "../classification/retention-extension.ts";
 import { contentForDocument } from "../content/content.ts";
 import {
   countDocuments,
@@ -16,18 +27,7 @@ import {
   wasEverNonFree,
 } from "../documents/documents.ts";
 import { findExistingDocument, ingestDocumentOnce, sha256Of } from "../documents/duplicates.ts";
-import {
-  EinordnungEingabe,
-  einordnen,
-  Gruppe,
-  SperreEingabe,
-  sperreAnlegen,
-  sperreAufheben,
-  sperrenListen,
-  uebersicht,
-} from "../einordnung/einordnung.ts";
-import { retentionState } from "../einordnung/retention-extension.ts";
-import { pruefungZu } from "../erechnung/pruefung.ts";
+import { invoiceCheck } from "../e-invoice/validation.ts";
 import { exportSelectedDocuments, ZIP_MAX_BYTES, ZIP_MAX_DOCUMENTS } from "../export/selection.ts";
 import {
   beantragen,
@@ -40,10 +40,10 @@ import {
 import { MAIL_ARCHIVE_UPLOAD } from "../mail-archive.ts";
 import { nachweisZu } from "../nachweis/nachweis.ts";
 import { nachweisPdf } from "../nachweis/nachweis-pdf.ts";
-import { filterAus } from "../ordnung/filter.ts";
-import { isTooManyMailFilters } from "../ordnung/mail-filter.ts";
-import { felderListen } from "../ordnung/ordnung.ts";
-import { ordnungZu } from "../ordnung/zuordnung.ts";
+import { organizationForDocument } from "../organization/assignments.ts";
+import { listFields } from "../organization/catalog.ts";
+import { parseOrganizationFilter } from "../organization/filters.ts";
+import { isTooManyMailFilters } from "../organization/mail-filter.ts";
 import { getPreview, hasPreview } from "../preview/preview.ts";
 import { thumbnailMimeType } from "../thumbnails/raster.ts";
 import { getThumbnail } from "../thumbnails/thumbnails.ts";
@@ -202,12 +202,12 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     );
     const seite = Seite.safeParse(c.req.query("seite") ?? "1");
     if (!seite.success) return c.json({ fehler: "Ungültige Seite" }, 400);
-    const gruppe = Gruppe.catch("alle").parse(c.req.query("gruppe") ?? "alle");
+    const gruppe = ListGroup.catch("alle").parse(c.req.query("gruppe") ?? "alle");
     const sortierung = z.enum(SORT_ORDERS).safeParse(c.req.query("sortierung") ?? "neu");
     if (!sortierung.success) return c.json({ fehler: "Ungültige Sortierung" }, 400);
     const parameter = c.req.queries();
-    const felder = Object.keys(parameter).some((k) => k.startsWith("feld.")) ? await felderListen(umgebung.db) : [];
-    const ordnung = filterAus(parameter, felder);
+    const felder = Object.keys(parameter).some((k) => k.startsWith("feld.")) ? await listFields(umgebung.db) : [];
+    const ordnung = parseOrganizationFilter(parameter, felder);
     if (!ordnung) return c.json({ fehler: "Ungültiger Filter" }, 400);
     const abfrage = {
       search: c.req.query("suche"),
@@ -240,7 +240,7 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
       loeschung: await fuerDokument(umgebung.db, dokument.id),
       ansicht: await hasPreview(umgebung.db, dokument.id),
       archivfassung: await hatArchivfassung(umgebung.db, dokument.id),
-      ...(await ordnungZu(umgebung.db, dokument.id)),
+      ...(await organizationForDocument(umgebung.db, dokument.id)),
     } satisfies DocumentDetail);
   });
 
@@ -248,12 +248,12 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     const id = Id.safeParse(c.req.param("id"));
     const dokument = id.success ? await loadDocument(umgebung.db, id.data) : null;
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
-    const eingabe = EinordnungEingabe.safeParse(await c.req.json().catch(() => null));
+    const eingabe = ClassificationInput.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success) return c.json({ fehler: "Ungültige Einordnung", details: eingabe.error.issues }, 400);
     try {
       const nutzer = c.get("nutzer");
       const sicht = documentVisibilityFor(nutzer);
-      return c.json(await einordnen(umgebung.db, dokument.id, eingabe.data, akteur(nutzer), sicht), 201);
+      return c.json(await classify(umgebung.db, dokument.id, eingabe.data, akteur(nutzer), sicht), 201);
     } catch (err) {
       if (isDocumentScopeError(err)) return c.json({ fehler: err.message }, 409);
       // Ein Trigger lehnt ab (etwa: schon gelöscht); seine Meldung ist für Menschen geschrieben
@@ -303,21 +303,21 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     return ok ? c.json({ ok: true }) : c.json({ fehler: "Kein offener Antrag mit dieser ID" }, 404);
   });
 
-  app.get("/api/sperren", async (c) => c.json(await sperrenListen(umgebung.db)));
+  app.get("/api/sperren", async (c) => c.json(await listHolds(umgebung.db)));
 
   app.post("/api/sperren", async (c) => {
-    const eingabe = SperreEingabe.safeParse(await c.req.json().catch(() => null));
+    const eingabe = HoldInput.safeParse(await c.req.json().catch(() => null));
     if (!eingabe.success) return c.json({ fehler: "Ungültige Sperre", details: eingabe.error.issues }, 400);
-    return c.json(await sperreAnlegen(umgebung.db, eingabe.data, akteur(c.get("nutzer"))), 201);
+    return c.json(await createHold(umgebung.db, eingabe.data, akteur(c.get("nutzer"))), 201);
   });
 
   app.post("/api/sperren/:id/aufheben", async (c) => {
     const id = Id.safeParse(c.req.param("id"));
-    const sperre = id.success ? await sperreAufheben(umgebung.db, id.data, akteur(c.get("nutzer"))) : null;
+    const sperre = id.success ? await releaseHold(umgebung.db, id.data, akteur(c.get("nutzer"))) : null;
     return sperre ? c.json(sperre) : c.json({ fehler: "Keine offene Sperre mit dieser ID" }, 404);
   });
 
-  app.get("/api/fristen/uebersicht", async (c) => c.json(await uebersicht(umgebung.db, heute())));
+  app.get("/api/fristen/uebersicht", async (c) => c.json(await retentionOverview(umgebung.db, heute())));
 
   originalRoute(app, umgebung);
 
@@ -377,9 +377,9 @@ export function dokumenteRouten(app: App, umgebung: AppEnvironment) {
     const dokument = id.success ? await loadDocument(umgebung.db, id.data) : null;
     if (!dokument) return c.json({ fehler: "Nicht gefunden" }, 404);
     // null, solange der Worker die Datei noch nicht gelesen hat oder es nichts zu lesen gibt (Bilder); pruefung ist
-    // das Ergebnis des KoSIT-Validators für eine E-Rechnung, null ohne (server/erechnung/pruefung.ts)
+    // das Ergebnis des KoSIT-Validators für eine E-Rechnung, null ohne (server/e-invoice/validation.ts)
     const inhalt = await contentForDocument(umgebung.db, dokument.id);
-    return c.json(inhalt && ({ ...inhalt, pruefung: await pruefungZu(umgebung.db, dokument.id) } satisfies Content));
+    return c.json(inhalt && ({ ...inhalt, pruefung: await invoiceCheck(umgebung.db, dokument.id) } satisfies Content));
   });
 
   // Nachweis über das Original (docs/pruefung.md#nachweis): JSON für Programme, PDF für Menschen

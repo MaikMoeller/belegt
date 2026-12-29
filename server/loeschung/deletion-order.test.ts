@@ -2,14 +2,14 @@ import { existsSync } from "node:fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { classify, createHold, currentClassification, releaseHold } from "../classification/classification.ts";
+import { extendRetention } from "../classification/retention-extension.ts";
 import { lockAuditLog, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import { listIntegrityFindings } from "../documents/documents.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
-import { aktuelle, einordnen, sperreAnlegen, sperreAufheben } from "../einordnung/einordnung.ts";
-import { extendRetention } from "../einordnung/retention-extension.ts";
 import { createNote } from "../notes/notes.ts";
-import { sammeln } from "../ordnung/zuordnung.ts";
+import { applyBulkOrganizationChange } from "../organization/assignments.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { beantragen, bestaetigen, zurueckziehen } from "./loeschung.ts";
@@ -41,7 +41,7 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
       { db, speicher: t.speicher },
       { bytes, fileName: `r${n}.txt`, source: "upload", actor: "a" },
     );
-    await einordnen(db, r.document!.id, { art, entstanden }, "a");
+    await classify(db, r.document!.id, { art, entstanden }, "a");
     return r.document!;
   };
   const requested = async () => {
@@ -71,7 +71,7 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
   it("bestätigt keine Löschung an einer Sperre vorbei, die gerade angelegt wird", async () => {
     const d = await requested();
     const status = await behindChain([
-      () => sperreAnlegen(db, { grund: "Prüfung", von: "2012-01-01", bis: "2012-12-31" }, "a"),
+      () => createHold(db, { grund: "Prüfung", von: "2012-01-01", bis: "2012-12-31" }, "a"),
       () => bestaetigen(db, t.speicher, d.request.id, "b"),
     ]);
     await sql`update sperren set aufgehoben_am = now() where aufgehoben_am is null`;
@@ -81,24 +81,27 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
 
   it("bestätigt keine Löschung an einer Einordnung mit laufender Frist vorbei, und umgekehrt", async () => {
     const [first, second] = [await requested(), await requested()];
-    const classify = (id: string) => () => einordnen(db, id, { art: "buecher", entstanden: "2025-05-05" }, "a");
+    const classifyLater = (id: string) => () => classify(db, id, { art: "buecher", entstanden: "2025-05-05" }, "a");
     const confirm = (id: string) => () => bestaetigen(db, t.speicher, id, "b");
-    expect(await behindChain([classify(first.id), confirm(first.request.id)])).toEqual(["fulfilled", "rejected"]);
-    expect(await behindChain([confirm(second.request.id), classify(second.id)])).toEqual(["fulfilled", "rejected"]);
+    expect(await behindChain([classifyLater(first.id), confirm(first.request.id)])).toEqual(["fulfilled", "rejected"]);
+    expect(await behindChain([confirm(second.request.id), classifyLater(second.id)])).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
     expect([first, second].map((d) => existsSync(t.speicher.pfad(d.sha256)))).toEqual([true, false]);
-    expect((await aktuelle(db, second.id))?.art).toBe("beleg");
+    expect((await currentClassification(db, second.id))?.art).toBe("beleg");
   });
 
   it("lässt die zuletzt gespeicherte Einordnung gelten, auch aus einer Transaktion, die früher begann", async () => {
     const d = await document("frei");
     await withActor(db, "sammel", async (tx) => {
-      await einordnen(db, d.id, { art: "frei", entstanden: "2020-01-01" }, "einzeln");
+      await classify(db, d.id, { art: "frei", entstanden: "2020-01-01" }, "einzeln");
       await tx.execute(`insert into einordnungen (dokument_id, art, entstanden, frist_bis)
                         values ('${d.id}', 'beleg', '2026-05-05', '2034-12-31')`);
     });
     const [last] = await sql`select new_value ->> 'art' as art from audit_log
       where table_name = 'einordnungen' and new_value ->> 'dokument_id' = ${d.id} order by seq desc limit 1`;
-    expect([last?.art, (await aktuelle(db, d.id))?.art]).toEqual(["beleg", "beleg"]);
+    expect([last?.art, (await currentClassification(db, d.id))?.art]).toEqual(["beleg", "beleg"]);
   });
 
   // Vorher nahmen beide ihre Sperre am Dokument vor der Hash-Kette, die Löschung danach: Deadlock (40P01)
@@ -167,8 +170,8 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
     });
     await extendRetention(db, d.id, { art: "keine" }, "a");
     expect((await sql`select belegt_verlaengert_bis(${d.id}) as bis`)[0]).toEqual({ bis: null });
-    await einordnen(db, d.id, { art: "buecher", entstanden: "2025-05-05" }, "a");
-    expect((await aktuelle(db, d.id))?.art).toBe("buecher");
+    await classify(db, d.id, { art: "buecher", entstanden: "2025-05-05" }, "a");
+    expect((await currentClassification(db, d.id))?.art).toBe("buecher");
   });
 
   it("bricht bei allen Wegen gleichzeitig nichts wegen eines Deadlocks ab und hält die Regeln ein", async () => {
@@ -186,14 +189,14 @@ describe.skipIf(!testDatenbankUrl)("Reihenfolge von Einordnen, Sperren, Verläng
       [
         ...documents.flatMap((d, i) => [
           () => bestaetigen(db, t.speicher, d.request.id, "b"),
-          () => (i % 2 ? einordnen(db, d.id, { art: "beleg", entstanden: "2026-02-02" }, "a") : upload(i)),
+          () => (i % 2 ? classify(db, d.id, { art: "beleg", entstanden: "2026-02-02" }, "a") : upload(i)),
           () => (i % 3 ? extendRetention(db, d.id, { art: "unbefristet" }, "a") : createNote(db, d.id, "Hallo", "a")),
         ]),
-        () => sammeln(db, ids, note as never, "a"),
-        () => sammeln(db, [...ids].reverse(), note as never, "a"),
+        () => applyBulkOrganizationChange(db, ids, note as never, "a"),
+        () => applyBulkOrganizationChange(db, [...ids].reverse(), note as never, "a"),
         async () => {
-          const s = await sperreAnlegen(db, { grund: "Prüfung", von: "2012-01-01", bis: "2012-12-31" }, "a");
-          await sperreAufheben(db, s.id, "a");
+          const s = await createHold(db, { grund: "Prüfung", von: "2012-01-01", bis: "2012-12-31" }, "a");
+          await releaseHold(db, s.id, "a");
         },
       ].map((f) => f()),
     );

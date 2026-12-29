@@ -24,6 +24,7 @@ noch nicht hat, gelten für diese.
 | Ähnliche Dokumente | `similar` | `similarDocuments`; Oberfläche: „Similar documents“. |
 | Ableitung, abgeleitetes Dokument | `derivation` | `Derivation`, `deriveDocuments`; Oberfläche: „Derivations“. |
 | Akteur | `actor` | Wer eine Änderung auslöst; steht im Audit-Log. |
+| Aktion (Workflow) | `action` | `WorkflowAction`. |
 | Art | `kind` | Nur mit Zusatz, damit klar ist, wovon: `RetentionKind` (Aufbewahrungsart), `DateKind` (Datumsart). |
 | Ansicht (gespeichert) | `view` | `ArchiveView`; Ansichten zählt die Oberfläche als „Saved views“. |
 | App-Umgebung | `AppEnvironment` | Abhängigkeiten und Optionen des HTTP-Servers. Namen in HTTP- und Better-Auth-Verträgen bleiben bestehen. |
@@ -41,8 +42,9 @@ noch nicht hat, gelten für diese.
 | Eingabe (einer Anfrage) | `Input` | Als Endung des Schemas: `NoteInput`, `SettingsInput`. |
 | Eingang | `inbox` | |
 | Einladung | `invitation` | `createInvitation`, `redeemInvitation`, `withdrawInvitation`. Die Header `x-belegt-einladung` und `x-belegt-einrichtungscode` bleiben. |
-| Einordnung | `classification` | Einordnen: `classify`. |
+| Einordnung | `classification` | Einordnen: `classify`. Das Server-Modul enthält auch die Fristvorschau, die Verlängerung und Sperren. |
 | Einstellungen | `settings` | `loadSettings`, `saveSettings`. |
+| E-Rechnung | `eInvoice` | `EInvoiceCheck`, `EInvoiceMessage`; Ordner `e-invoice/`. XRechnung, ZUGFeRD und Factur-X sind Namen von Formaten. |
 | Export | `export` | `exportSelectedDocuments` für die Auswahl und `exportZ3` für den Z3-Export. Dateinamen und Spalten im Export bleiben mit bestehenden Exporten kompatibel. |
 | Farbe | `color` | `COLORS`; die Namen der Farben (`"grau"`, `"rot"`) bleiben, sie stehen in der Datenbank. |
 | Firmenpostfach, Firmenzugang | `companyMailbox`, `companyAccess` | Alle Postfächer einer Firma mit einem Zugang, je Anbieter (`CompanyProvider`: `microsoft`, `google`); Oberfläche: „Company access“. |
@@ -58,9 +60,12 @@ noch nicht hat, gelten für diese.
 | KI, Sprachmodell | `ai` | `askAi`, `AiConfig`. Die Oberfläche sagt „language model“; der Code sagt kurz `ai`, wie schon `AiSuggestion` in `shared/api`. |
 | Korrespondent | `correspondent` | Oberfläche: „Correspondent“. |
 | Kürzel (im Suchfeld) | `shortcut` | `von:`, `from:` und die übrigen: `parseMailSearch`. |
+| Lauf (Workflow) | `run` | `WorkflowRun`; Oberfläche: „Run“. |
+| Maschinelles Lernen | `learning` | Aus eingeordneten Dokumenten lernt der `classifier`; das Ergebnis heißt `LearnedSuggestion`. |
 | Merkmale | `attributes` | `MailAttributes`, `DocumentAttributes`: was eine Bedingung prüft. |
 | Notiz | `note` | `createNote`, `withdrawNote` (zurückziehen); Oberfläche: „Note“. |
-| Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Oberfläche: „Tags und Felder“, „Tags and fields“. |
+| Öffnen mit … | `openWith` | `OpenWith` für die App-Einstellungen, `redeemOpenWithLink` für den Originalabruf. Oberfläche: „Open with“. |
+| Ordnung | `organization` | Tags, Dokumenttypen, Korrespondenten und Felder; Definitionen in `server/organization/`, die Zuweisung zu Dokumenten in `assignments`. Die Feldgrenzen `von` und `bis` entsprechen den Suffixen der URL-Filter. Oberfläche: „Tags und Felder“, „Tags and fields“. |
 | Postfach | `mailbox` | Oberfläche: „Mailbox“. |
 | Postfachaktion | `mailboxAction` | `queueMailboxAction`, `runMailboxActions`; die gespeicherten Aktionen und Statuswerte bleiben erhalten. |
 | Recht | `permission` | Oberfläche: „Permission“. |
@@ -77,12 +82,14 @@ noch nicht hat, gelten für diese.
 | Sperre | `hold` | Ein gesperrtes Dokument: `held`. Oberfläche: „Hold“. |
 | Startseite | `start` | Oberfläche: „Start“. `startCounts` und `startRoutes`. |
 | Steuerpflichtiger | `taxpayer` | `Taxpayer`. |
+| Teilen per Link | `sharing`, `sharedLink` | Ordner `sharing/`, Antworttyp `SharedLink`. Beide Linkarten beruhen auf einer Freigabe (`createLinkGrant`). |
 | Verlängerung (der Aufbewahrung) | `extension` | `RetentionExtension`, `extendRetention`; bis wann ein Dokument damit bleibt: `keptUntil`. Oberfläche: „Extended retention“. |
 | Umschlag (SMTP) | `envelope` | Absender und Empfänger aus `MAIL FROM` und `RCPT TO`: `Envelope`. |
 | Verfahrensdokumentation | `procedureDocumentation` | Oberfläche: „Procedure documentation“. |
 | Versionsprüfung (Hinweis auf neue Versionen) | `versionCheck` | `loadVersionCheck`, `checkForUpdate`. |
 | Vorschau (Office-Dokument als PDF) | `preview` | `generatePreviews`, `getPreview`; die Oberfläche sagt „Preview“. |
 | Vorschaubild | `thumbnail` | `generateThumbnails`; Oberfläche: „Thumbnail“. |
+| Weitergabe | `forwarding` | `Forwarding`, `sendPendingForwardings`. Gespeicherte Statuswerte und die in Workflow-Vorlagen eingesetzten Platzhalter wie `{titel}` und `{datum}` behalten ihre Schreibweise. |
 | Workflow | `workflow` | Quellen eines Dokuments: `WORKFLOW_SOURCES`. |
 | Zahl mit Wort („2 Dokumente“) | `countLabel` | |
 | Zeitlimit eines Auftrags | `deadline` | Zeitpunkt, bis zu dem ein Auftrag fertig sein muss; die Dauer heißt `timeoutMs`. |
@@ -102,7 +109,14 @@ Diese Namen bleiben, wie sie sind, weil sie Eigennamen sind und kein gutes engli
   sie auch nicht.
 - **§ 147 AO**, **Art. 97 § 19a EGAO**: die Vorschriften, die Fristen und Übergang festlegen. Sie stehen in
   Kommentaren und Fehlertexten.
+- **Gelernter Klassifikator**: Die JSON-Schlüssel des gespeicherten Modells bleiben erhalten, damit bestehende
+  Modelle geladen werden können. Auch die Antwortfelder für gelernte Vorschläge bleiben Teil des API-Vertrags.
+- **Ergebnis der E-Rechnungsprüfung**: Die JSON-Felder wie `gueltig` und `meldungen` sind Teil der API und der
+  gespeicherten Prüfergebnisse. Die Statusfelder `geprueft`, `ungueltig` und `meldung` bleiben im Ergebnis für
+  den Worker erhalten.
+- **Linkfreigaben**: Die gespeicherten Zwecke `"oeffnen"` und `"teilen"` sowie die API-, SQL- und
+  Berichtsfelder wie `gueltigBis` und `letzterAbruf` sind Teil der jeweiligen Verträge.
 - **ASN**: die Abkürzung ist schon englisch (Archive Serial Number).
 - **Technische Schlüssel**: JSON- und URL-Schlüssel sowie Namen in SQL (einschließlich der Zuordnung von
-  Drizzle-Feldern) behalten ihre Schreibweise. Statusfelder wie `erzeugt`, `fehler` und `meldung` im Ergebnis der
-  Vorschau- und Bildverarbeitung bleiben für die vorhandenen Aufrufer erhalten.
+  Drizzle-Feldern) behalten ihre Schreibweise. Statusfelder wie `erzeugt`, `geprueft` und `meldung` im Ergebnis der
+  Vorschau-, Bild- und Rechnungsverarbeitung bleiben für die vorhandenen Aufrufer erhalten.

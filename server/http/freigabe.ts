@@ -1,8 +1,8 @@
 import type { IssuedLink } from "../../shared/api/documents.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { einloesen, freigeben, zielAdresse } from "../freigabe/freigabe.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { originalWithheld, WITHHELD } from "../mail/original-access.ts";
+import { createLinkGrant, openWithUrl, redeemOpenWithLink } from "../sharing/open-with.ts";
 import { type App, type AppEnvironment, akteur, encodeFileName, Id } from "./common.ts";
 
 /** „Öffnen mit …“: Link anlegen (angemeldet) und die Datei über den Link holen (ohne Anmeldung, nur mit dem Link) */
@@ -24,8 +24,8 @@ export function freigabeRouten(app: App, umgebung: AppEnvironment) {
       );
     const withheld = await originalWithheld(umgebung.db, dokument, null, load);
     if (withheld) return c.json({ fehler: `${WITHHELD[withheld]}; kein Programm bekommt es` }, 409);
-    const { token, gueltigBis } = await freigeben(umgebung.db, dokument.id, akteur(c.get("nutzer")));
-    const url = zielAdresse(oeffnenMit.url, {
+    const { token, gueltigBis } = await createLinkGrant(umgebung.db, dokument.id, akteur(c.get("nutzer")));
+    const url = openWithUrl(oeffnenMit.url, {
       url: `${basis}/api/freigabe/${token}`,
       name: dokument.dateiname ?? dokument.sha256,
     });
@@ -33,7 +33,7 @@ export function freigabeRouten(app: App, umgebung: AppEnvironment) {
   });
 
   app.get("/api/freigabe/:token", async (c) => {
-    const dokumentId = await einloesen(umgebung.db, c.req.param("token"));
+    const dokumentId = await redeemOpenWithLink(umgebung.db, c.req.param("token"));
     const dokument = dokumentId ? await loadDocument(umgebung.db, dokumentId) : null;
     if (!dokument) return c.json({ fehler: "Der Link ist ungültig oder abgelaufen" }, 404);
     if ((await fuerDokument(umgebung.db, dokument.id))?.bestaetigtAm)

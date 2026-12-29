@@ -101,7 +101,7 @@ export async function readContent(
 
 /**
  * Das XML einer E-Rechnung: die Datei selbst (XRechnung) oder das in ein PDF eingebettete (ZUGFeRD, Factur-X); null,
- * wenn es keine E-Rechnung ist. Für die Prüfung mit dem KoSIT-Validator (server/erechnung/)
+ * wenn es keine E-Rechnung ist. Für die Prüfung mit dem KoSIT-Validator (server/e-invoice/)
  */
 export async function invoiceXml(bytes: Uint8Array, storedMimeType: string): Promise<string | null> {
   const mimeType = contentMimeType(bytes, storedMimeType);

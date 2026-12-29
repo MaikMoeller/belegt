@@ -4,11 +4,11 @@ import type { ResolvedSuggestion } from "../../shared/api/organization.ts";
 import { canSeeEnvelopes } from "../../shared/roles.ts";
 import { documentVisibilityFor, hasHiddenMail, listVisibleDocumentIds } from "../access/document-visibility.ts";
 import { aiSuggestionFor } from "../ai/suggestions.ts";
+import { listedCorrespondent } from "../classification/set-correspondent.ts";
 import { contentForDocument } from "../content/content.ts";
 import { loadDocument } from "../documents/documents.ts";
-import { listedCorrespondent } from "../einordnung/korrespondent-setzen.ts";
-import { gelerntInSicht, gelerntVorschlagZu } from "../lernen/lernen.ts";
-import { gelerntOhneDoppelte } from "../lernen/reihenfolge.ts";
+import { learnedSuggestionFor, restrictLearnedSuggestionToScope } from "../learning/learning.ts";
+import { excludePreviouslySuggested } from "../learning/suggestion-order.ts";
 import { fuerDokument } from "../loeschung/loeschung.ts";
 import { journalReportOf, listDeliveries } from "../mail/deliveries.ts";
 import { isEmptyMail } from "../mail/empty-mail.ts";
@@ -24,7 +24,7 @@ import {
 } from "../mail/regeln.ts";
 import { MailReturnError, MailReturnInput, returnMail } from "../mail/return-mail.ts";
 import { matchingSuggestionFor } from "../matching/suggestions.ts";
-import { istKonflikt, vorschlagImSichtbereich } from "../ordnung/ordnung.ts";
+import { isConflictError, restrictSuggestionToScope } from "../organization/catalog.ts";
 import { importVorschlagZu } from "../paperless/kern.ts";
 
 import { accessReporter } from "./access-log.ts";
@@ -142,16 +142,16 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
     const [regelRoh, zuordnungRoh, gelerntRoh, inhalt, kiRoh, aus] = await Promise.all([
       vorschlag(umgebung.db, id.data),
       matchingSuggestionFor(umgebung.db, id.data),
-      gelerntVorschlagZu(umgebung.db, id.data),
+      learnedSuggestionFor(umgebung.db, id.data),
       contentForDocument(umgebung.db, id.data),
       aiSuggestionFor(umgebung.db, id.data),
       importVorschlagZu(umgebung.db, id.data),
     ]);
     // Ein Mitarbeiter sieht nur Tags, Typen und Korrespondenten seines Sichtbereichs, auch nicht die Namen der Regeln,
-    // die übersprungen wurden (server/ordnung/ordnung.ts)
+    // die übersprungen wurden (server/organization/catalog.ts)
     const sicht = documentVisibilityFor(c.get("nutzer"));
-    const imBereich = <V extends Parameters<typeof vorschlagImSichtbereich>[0]>(v: V | null | undefined) =>
-      v ? vorschlagImSichtbereich(v, sicht) : null;
+    const imBereich = <V extends Parameters<typeof restrictSuggestionToScope>[0]>(v: V | null | undefined) =>
+      v ? restrictSuggestionToScope(v, sicht) : null;
     // Regel, Titel und Begründung stützen sich bei einem Anhang auf seine Mail: nur für Zugänge, die auch sie sehen
     const mailHidden = await hasHiddenMail(umgebung.db, id.data, sicht);
     const rule = regelRoh && !mailHidden ? { ...regelRoh, ordnung: imBereich(regelRoh.ordnung) } : null;
@@ -163,7 +163,7 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
           ? { ...gefiltert, uebersprungen: [] }
           : null
         : gefiltert;
-    const gelernt = await gelerntInSicht(umgebung.db, id.data, imBereich(gelerntRoh), sicht);
+    const gelernt = await restrictLearnedSuggestionToScope(umgebung.db, id.data, imBereich(gelerntRoh), sicht);
     const listedName = async (name: string | null) =>
       sicht?.scope && name ? ((await listedCorrespondent(umgebung.db, name, sicht))?.name ?? null) : name;
     const listed = async <T extends { korrespondent: string | null }>(v: T): Promise<T> => ({
@@ -176,13 +176,13 @@ function suggestionRoute(app: App, umgebung: AppEnvironment) {
       ...(mailHidden ? { titel: null, begruendung: "" } : {}),
       ordnung: imBereich(kiRoh.ordnung),
     };
-    // Reihenfolge: Regel, Zuordnungsregel, gelernt, Sprachmodell (server/lernen/reihenfolge.ts). zuordnung: aus den
+    // Reihenfolge: Regel, Zuordnungsregel, gelernt, Sprachmodell (server/learning/suggestion-order.ts). zuordnung: aus den
     // Zuordnungsregeln; gelernt: aus den eigenen Einordnungen; ki: Sprachmodell (nur mit KI_URL); import: Titel,
     // Korrespondent und Entstehung aus Paperless-ngx. Übernommen wird nur, was ein Mensch bestätigt
     return c.json({
       vorschlag: regel,
       zuordnung,
-      gelernt: gelerntOhneDoppelte(gelernt, [regel ?? {}, { ordnung: zuordnung }]),
+      gelernt: excludePreviouslySuggested(gelernt, [regel ?? {}, { ordnung: zuordnung }]),
       erechnung: erechnung && { ...erechnung, verkaeufer: await listedName(erechnung.verkaeufer) },
       ki,
       import: aus && (await listed(aus)),
@@ -201,7 +201,7 @@ function ruleRoutes(app: App, umgebung: AppEnvironment) {
       return c.json(await regelAnlegen(umgebung.db, eingabe.data, akteur(c.get("nutzer"))), 201);
     } catch (err) {
       // Unbekannter Tag, Dokumenttyp oder Feld im Vorschlag, oder ein Wert, der nicht zum Feld passt
-      if (!istKonflikt(err)) throw err;
+      if (!isConflictError(err)) throw err;
       return c.json({ fehler: err.message }, "ungueltig" in err ? 400 : 409);
     }
   });

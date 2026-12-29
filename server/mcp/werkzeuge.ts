@@ -1,17 +1,17 @@
 import { toolError } from "@speicherstadt/mcp";
 import { z } from "zod";
 import type { AuthenticatedUser } from "../auth.ts";
+import { ClassificationInput, classify, currentClassification, ListGroup } from "../classification/classification.ts";
 import { contentForDocument, documentText } from "../content/content.ts";
 import { type DocumentEnvironment, listDocuments, loadDocument } from "../documents/documents.ts";
 import { ingestDocumentOnce } from "../documents/duplicates.ts";
-import { aktuelle, EinordnungEingabe, einordnen, Gruppe } from "../einordnung/einordnung.ts";
 import { fuerDokument, regelVerletzt } from "../loeschung/loeschung.ts";
 import { mailZuDokument } from "../mail/import.ts";
 import { createNote, NoteInput, notesFor } from "../notes/notes.ts";
-import { korrespondentenListen } from "../ordnung/korrespondenten.ts";
-import { isTooManyMailFilters, MailFilterInput, toMailFilter } from "../ordnung/mail-filter.ts";
-import { dokumenttypenListen, felderListen, istKonflikt, tagsListen } from "../ordnung/ordnung.ts";
-import { ordnungZu, sammeln } from "../ordnung/zuordnung.ts";
+import { applyBulkOrganizationChange, organizationForDocument } from "../organization/assignments.ts";
+import { isConflictError, listDocumentTypes, listFields, listTags } from "../organization/catalog.ts";
+import { listCorrespondents } from "../organization/correspondents.ts";
+import { isTooManyMailFilters, MailFilterInput, toMailFilter } from "../organization/mail-filter.ts";
 import { auditActorFor, MAX_UPLOAD, todayInBerlin } from "../runtime.ts";
 
 /**
@@ -69,14 +69,14 @@ export const WERKZEUGE: Werkzeug[] = [
     accesses: false,
     eingabe: z.object({
       suche: z.string().max(500).optional(),
-      gruppe: Gruppe.optional(),
+      gruppe: ListGroup.optional(),
       limit: z.number().int().min(1).max(100).default(20),
       ...MailFilterInput.shape,
     }),
     ausfuehren: async (
       { db },
       _n,
-      e: { suche?: string; gruppe?: z.infer<typeof Gruppe>; limit: number } & z.infer<typeof MailFilterInput>,
+      e: { suche?: string; gruppe?: z.infer<typeof ListGroup>; limit: number } & z.infer<typeof MailFilterInput>,
     ) => ({
       ergebnis: (
         await listDocuments(db, {
@@ -115,11 +115,11 @@ export const WERKZEUGE: Werkzeug[] = [
     ausfuehren: async (umgebung, _n, e: { id: string }) => {
       const d = await dokumentOderFehler(umgebung, e.id);
       const [einordnung, loeschung, mail, inhalt, ordnung] = await Promise.all([
-        aktuelle(umgebung.db, d.id),
+        currentClassification(umgebung.db, d.id),
         fuerDokument(umgebung.db, d.id),
         mailZuDokument(umgebung.db, d.id),
         contentForDocument(umgebung.db, d.id),
-        ordnungZu(umgebung.db, d.id),
+        organizationForDocument(umgebung.db, d.id),
       ]);
       return {
         ...d,
@@ -237,12 +237,12 @@ export const WERKZEUGE: Werkzeug[] = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     schreibt: true,
     accesses: false,
-    eingabe: EinordnungEingabe.extend({ id: Id }),
-    ausfuehren: async (umgebung, nutzer, e: z.infer<typeof EinordnungEingabe> & { id: string }) => {
+    eingabe: ClassificationInput.extend({ id: Id }),
+    ausfuehren: async (umgebung, nutzer, e: z.infer<typeof ClassificationInput> & { id: string }) => {
       const { id, ...eingabe } = e;
       const d = await dokumentOderFehler(umgebung, id);
       try {
-        return await einordnen(umgebung.db, d.id, eingabe, auditActorFor(nutzer));
+        return await classify(umgebung.db, d.id, eingabe, auditActorFor(nutzer));
       } catch (err) {
         const meldung = regelVerletzt(err);
         if (meldung) throw toolError(meldung);
@@ -263,10 +263,10 @@ export const WERKZEUGE: Werkzeug[] = [
     eingabe: z.object({}),
     ausfuehren: async ({ db }) => {
       const [t, typen, korrespondenten, felder] = await Promise.all([
-        tagsListen(db),
-        dokumenttypenListen(db),
-        korrespondentenListen(db),
-        felderListen(db),
+        listTags(db),
+        listDocumentTypes(db),
+        listCorrespondents(db),
+        listFields(db),
       ]);
       return {
         tags: t.map(({ id, name }) => ({ id, name })),
@@ -297,14 +297,14 @@ export const WERKZEUGE: Werkzeug[] = [
         throw toolError("Keine Änderung: tagsHinzu, tagsWeg, dokumenttyp, korrespondent oder felder angeben");
       const d = await dokumentOderFehler(umgebung, id);
       try {
-        const r = await sammeln(umgebung.db, [d.id], aenderung, auditActorFor(nutzer));
+        const r = await applyBulkOrganizationChange(umgebung.db, [d.id], aenderung, auditActorFor(nutzer));
         const ergebnis = r.ergebnisse[0];
         if (!r.ok) throw toolError(ergebnis?.ok === false ? ergebnis.fehler : "Nicht möglich");
       } catch (err) {
-        if (istKonflikt(err)) throw toolError(err.message);
+        if (isConflictError(err)) throw toolError(err.message);
         throw err;
       }
-      return ordnungZu(umgebung.db, d.id);
+      return organizationForDocument(umgebung.db, d.id);
     },
   },
 ];

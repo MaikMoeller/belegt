@@ -14,7 +14,8 @@ import { smtpVersender } from "../server/benachrichtigungen/versand.ts";
 import { extractPendingContent } from "../server/content/content.ts";
 import { connectDatabase } from "../server/db/client.ts";
 import { migrateAndGrantPermissions } from "../server/db/migrations.ts";
-import { erechnungenPruefen } from "../server/erechnung/pruefung.ts";
+import { validateInvoices } from "../server/e-invoice/validation.ts";
+import { sendPendingForwardings } from "../server/forwarding/forwarding.ts";
 import type { Oeffnen } from "../server/mail/abruf.ts";
 import { imapOeffnen } from "../server/mail/imapflow.ts";
 import { smtpServer } from "../server/mail/smtp.ts";
@@ -26,8 +27,7 @@ import { naechsterImport } from "../server/paperless/ausfuehren.ts";
 import { testPaperless } from "../server/paperless/test-paperless.ts";
 import { generatePreviews } from "../server/preview/preview.ts";
 import { generateThumbnails } from "../server/thumbnails/thumbnails.ts";
-import { weitergeben } from "../server/weitergabe/weitergabe.ts";
-import { workflowsAusfuehren } from "../server/workflows/ausfuehren.ts";
+import { runWorkflows } from "../server/workflows/execute.ts";
 import { POSTFACH_PASSWORT, POSTFACH_UNTERBROCHEN } from "./postfach-zugang.ts";
 
 /*
@@ -193,12 +193,15 @@ function immerWieder(lauf: () => Promise<unknown>) {
 // Liest die Inhalte neuer Dokumente
 immerWieder(() => extractPendingContent({ db, speicher }));
 // Workflows
-immerWieder(() => workflowsAusfuehren(db));
+immerWieder(() => runWorkflows(db));
 /** Nachgebauter Empfänger für „Original an Adresse senden“: nimmt mit dem richtigen Token an, sonst 401 */
 const empfaengerAbfragen = async (_url: string, init: RequestInit) =>
   new Response(null, { status: new Headers(init.headers).get("authorization") === "Bearer e2e-token" ? 201 : 401 });
 immerWieder(() =>
-  weitergeben({ db, speicher }, { schluessel, basisUrl: "http://localhost:5185", abfragen: empfaengerAbfragen }),
+  sendPendingForwardings(
+    { db, speicher },
+    { schluessel, basisUrl: "http://localhost:5185", abfragen: empfaengerAbfragen },
+  ),
 );
 // Zuordnungsregeln. Gelernte Vorschläge prüft Vitest gegen Postgres; hier tauchten sie je nach Reihenfolge der Specs
 // bei Dokumenten anderer Tests auf
@@ -233,7 +236,7 @@ const validatorAbfragen = async (_url: string, init: RequestInit) => {
     { status: ungueltig ? 406 : 200 },
   );
 };
-immerWieder(() => erechnungenPruefen({ db, speicher }, "http://validator.invalid", { abfragen: validatorAbfragen }));
+immerWieder(() => validateInvoices({ db, speicher }, "http://validator.invalid", { fetchRequest: validatorAbfragen }));
 immerWieder(() => generatePreviews({ db, speicher }, "http://vorschau.invalid", { abfragen: vorschauAbfragen }));
 // Ein nachgebautes Sprachmodell: schlägt für Dateien mit „ki-“ im Namen einen Geschäftsbrief vor, sonst nichts Brauchbares
 const kiAbfragen = async (_url: string, init: RequestInit) => {

@@ -6,7 +6,7 @@ import { textFor } from "../matching/attributes.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
 import { tokenAnlegen } from "../test-zugaenge.ts";
-import { workflowsAusfuehren } from "../workflows/ausfuehren.ts";
+import { runWorkflows } from "../workflows/execute.ts";
 import { asLegacyMail } from "./test-mail-text.ts";
 
 /*
@@ -110,7 +110,7 @@ describe.skipIf(!testDatenbankUrl)("Text alter und neuer Mails", { timeout: 60_0
   });
 
   it("Bedingung eines Workflows", async () => {
-    expect(await workflowsAusfuehren(t.db, { ocr: false })).toMatchObject({ ausgefuehrt: 2, fehler: 0 });
+    expect(await runWorkflows(t.db, { ocr: false })).toMatchObject({ executed: 2, failed: 0 });
   });
 
   it("Datenträger (Z3): gleiche Zeilen und Originale, im Protokoll statt des Textes seine Prüfsumme", async () => {

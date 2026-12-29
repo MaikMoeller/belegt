@@ -6,7 +6,7 @@ import { archivfassungenErzeugen } from "../archivfassung/archivfassung.ts";
 import { extractPendingContent } from "../content/content.ts";
 import { isOcrAvailable } from "../content/ocr.ts";
 import { type DocumentEnvironment, ingestDocument } from "../documents/documents.ts";
-import { erechnungenPruefen } from "../erechnung/pruefung.ts";
+import { validateInvoices } from "../e-invoice/validation.ts";
 import { generatePreviews } from "../preview/preview.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -60,7 +60,7 @@ const STEPS: Record<string, Step> = {
     done: "gueltig",
     file: async (n) => ({ bytes: strToU8(xml(n)), fileName: `${n}.xml` }),
     prepare: (t, id) => t.sql`insert into inhalte (dokument_id, erechnung) values (${id}, '{}')`,
-    run: (env) => erechnungenPruefen(env, "http://v", { abfragen: async () => new Response(REPORT) }),
+    run: (env) => validateInvoices(env, "http://v", { fetchRequest: async () => new Response(REPORT) }),
   },
   ...(isOcrAvailable() && {
     Archivfassung: {

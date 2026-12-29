@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { einordnen } from "../einordnung/einordnung.ts";
+import { classify } from "../classification/classification.ts";
 import { beantragen } from "../loeschung/loeschung.ts";
 import { pdfText } from "../pdf/reader.ts";
 import { testApp } from "../test-app.ts";
@@ -70,7 +70,7 @@ describe.skipIf(!testDatenbankUrl)("Nachweis eines Dokuments gegen Postgres", ()
 
   it("nennt eine Löschung mit Person, Zeitpunkt und Eintrag, im JSON und im PDF", async () => {
     expect(((await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as Nachweis).loeschung).toBeNull();
-    await einordnen(t.db, id, { art: "frei", entstanden: "2026-05-05" }, "nutzer:anna");
+    await classify(t.db, id, { art: "frei", entstanden: "2026-05-05" }, "nutzer:anna");
     const l = await beantragen(t.db, t.speicher, id, "nutzer:anna");
     const [entry] = await t.sql`select max(seq)::int as seq from audit_log where row_id = ${l.id}`;
     const n = (await (await anfrage(`/api/dokumente/${id}/nachweis`)).json()) as Nachweis;

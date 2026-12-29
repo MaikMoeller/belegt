@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { FieldType } from "../../shared/organization.ts";
+import { classifyInTransaction } from "../classification/classification.ts";
+import { correspondentByName, setCorrespondent } from "../classification/set-correspondent.ts";
 import { type Transaction, withActor } from "../db/actor.ts";
 import type { Database } from "../db/client.ts";
 import {
@@ -12,9 +14,7 @@ import {
   notesTable,
 } from "../db/schema.ts";
 import { type DocumentEnvironment, insertDocument } from "../documents/documents.ts";
-import { einordnenIn } from "../einordnung/einordnung.ts";
-import { korrespondentMitNamen, korrespondentSetzen } from "../einordnung/korrespondent-setzen.ts";
-import { dokumenttypMitNamen, feldwertSpalten } from "../ordnung/ordnung.ts";
+import { documentTypeByName, encodeFieldValue } from "../organization/catalog.ts";
 import { keepFiles } from "../speicher/file-locks.ts";
 import {
   type Feldabbildung,
@@ -195,7 +195,7 @@ async function schonImArchiv(db: Database, sha256: string): Promise<string | nul
 async function ordnungSetzen(tx: Transaction, dokumentId: string, v: Vorbereitet, d: PaperlessDokument) {
   const rest: string[] = [];
   const setzen = (ex: Transaction, feld: Zielfeld, wert: unknown) =>
-    ex.insert(fieldValuesTable).values({ dokumentId, feldId: feld.id, ...feldwertSpalten(feld, wert) });
+    ex.insert(fieldValuesTable).values({ dokumentId, feldId: feld.id, ...encodeFieldValue(feld, wert) });
   for (const { feldId, wert } of d.felder) {
     const f = v.felder.get(feldId);
     if (!f) continue;
@@ -261,18 +261,18 @@ export async function dokumentUebernehmen(
     await keepFiles(tx, umgebung.speicher, [{ sha256, bytes }]);
     const dok = await insertDocument(tx, sha256, { bytes, fileName: d.dateiname, source: "import", tags: d.tags });
     if (d.dokumenttyp?.trim()) {
-      const typ = await dokumenttypMitNamen(tx, d.dokumenttyp);
+      const typ = await documentTypeByName(tx, d.dokumenttyp);
       await tx.insert(documentDocumentTypesTable).values({ dokumentId: dok.id, dokumenttypId: typ.id });
     }
     // Korrespondent aus Paperless-ngx in die Liste (vorhandene Schreibweise ohne Groß- und Kleinschreibung) und zum Dokument
-    if (v0.korrespondent) await korrespondentSetzen(tx, dok.id, (await korrespondentMitNamen(tx, v0.korrespondent)).id);
+    if (v0.korrespondent) await setCorrespondent(tx, dok.id, (await correspondentByName(tx, v0.korrespondent)).id);
     await ordnungSetzen(tx, dok.id, v, d);
     const art = artFuer(v, d);
     if (art) {
       const [eingang] = await tx.execute<{ tag: string }>(
         sql`select (now() at time zone 'Europe/Berlin')::date::text as tag`,
       );
-      await einordnenIn(tx, dok.id, {
+      await classifyInTransaction(tx, dok.id, {
         art,
         entstanden: v0.entstanden ?? eingang!.tag,
         titel: v0.titel ?? undefined,

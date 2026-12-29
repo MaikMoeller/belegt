@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Scope } from "../../shared/roles.ts";
 import type { Database } from "../db/client.ts";
 import { listDocuments } from "../documents/documents.ts";
-import { tagsListen } from "../ordnung/ordnung.ts";
+import { listTags } from "../organization/catalog.ts";
 import { startCounts } from "../start/start.ts";
 import { testApp } from "../test-app.ts";
 import { testDatenbankUrl } from "../test-db.ts";
@@ -64,7 +64,7 @@ describe.skipIf(!testDatenbankUrl)("Eigene Mails in einem großen Archiv", { tim
     const sicht = { scope: bereich, userId: "x" };
     const user = { id: "x", role: "mitarbeiter" as const, sichtbereich: bereich };
     const steps: [string, () => Promise<unknown>][] = [
-      ["Tags", () => tagsListen(db, sicht)],
+      ["Tags", () => listTags(db, sicht)],
       ["Liste", () => listDocuments(db, { today: "2026-12-24", scope: sicht })],
       ["Startseite", () => startCounts(db, user, { today: "2026-12-24" })],
       // Eine Seite der Liste fragt für jedes Vorschaubild einzeln
