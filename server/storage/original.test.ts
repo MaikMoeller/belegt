@@ -22,6 +22,8 @@ interface Step {
   file: (n: number) => Promise<{ bytes: Uint8Array; fileName: string }>;
   prepare?: (t: App, id: string) => Promise<unknown>;
   run: (env: DocumentEnvironment) => Promise<unknown>;
+  /** Feld, in dem der Schritt den Ausfall meldet; ohne Angabe „meldung“ */
+  messageKey?: string;
 }
 
 const docx = (n: number) =>
@@ -69,6 +71,7 @@ const STEPS: Record<string, Step> = {
       file: pdf,
       prepare: (t, id) => t.sql`insert into inhalte (dokument_id, text, ocr) values (${id}, 'Text', true)`,
       run: (env) => createPendingArchiveCopies(env),
+      messageKey: "message",
     } satisfies Step,
   }),
 };
@@ -98,14 +101,15 @@ describe.skipIf(!testDatenbankUrl).each(Object.entries(STEPS))(
     it("hält bei einem Ausfall nichts fest, überspringt danach nur die fehlenden und holt sie später nach", async () => {
       const down = () => Promise.reject(new Error("S3 weg"));
       const outage = { ...t, speicher: { ...t.speicher, laden: down, pruefen: down } };
-      expect(await step.run(outage)).toMatchObject({ meldung: "Speicher nicht erreichbar" });
+      const unreachable = { [step.messageKey ?? "meldung"]: "Speicher nicht erreichbar" };
+      expect(await step.run(outage)).toMatchObject(unreachable);
       expect(await t.sql.unsafe(`select 1 from ${step.table}`)).toHaveLength(0);
 
       // Netzlaufwerk nicht eingehängt: Dort liegt ein leerer Ordner
       const root = dirname(dirname(t.speicher.pfad(docs[0]!.sha256)));
       await rename(root, `${root}-weg`);
       await mkdir(root);
-      expect(await step.run(t)).toMatchObject({ meldung: "Speicher nicht erreichbar" });
+      expect(await step.run(t)).toMatchObject(unreachable);
       expect(await t.sql.unsafe(`select 1 from ${step.table}`)).toHaveLength(0);
       await rm(root, { recursive: true });
       await rename(`${root}-weg`, root);
